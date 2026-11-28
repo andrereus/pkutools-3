@@ -87,6 +87,13 @@ export default defineNuxtConfig({
       weights: [400, 500, 600, 700]
     }
   },
+  nitro: {
+    externals: {
+      // @lucide/vue has no exports map, so Node would load its CommonJS build,
+      // which can't require() the ESM-only vue in the server output.
+      inline: ['@lucide/vue']
+    }
+  },
   vite: {
     plugins: [tailwindcss()],
     optimizeDeps: {
