@@ -19,25 +19,25 @@
     "changelog:new": "node scripts/changelog-new.mjs"
   },
   "dependencies": {
-    "@lucide/vue": "^1.74.0",
-    "@nuxt/fonts": "^1.2.0",
-    "@nuxtjs/i18n": "^10.6.0",
-    "@nuxtjs/seo": "^6.0.1",
+    "@lucide/vue": "^1.82.0",
+    "@nuxt/fonts": "^1.2.1",
+    "@nuxtjs/i18n": "^10.7.0",
+    "@nuxtjs/seo": "^6.1.0",
     "@pinia/nuxt": "^1.0.3",
-    "@takumi-rs/core": "^2.20.0",
+    "@takumi-rs/core": "^2.22.1",
     "@tanstack/vue-table": "^9.3.1",
-    "apexcharts": "^8.9.0",
+    "apexcharts": "^8.9.1",
     "date-fns": "^4.4.0",
     "firebase": "^13.4.0",
     "firebase-admin": "^13.10.0",
     "fuse.js": "^7.5.0",
-    "nuxt": "^4.6.4",
-    "nuxt-headlessui": "^1.2.2",
+    "nuxt": "^4.7.0",
+    "nuxt-headlessui": "^1.2.3",
     "nuxt-lucide-icons": "^2.1.0",
     "pinia": "^4.1.0",
-    "vue": "^3.5.45",
+    "vue": "^3.5.46",
     "vue-qrcode-reader": "^5.7.3",
-    "vue-router": "^5.5.1",
+    "vue-router": "^5.5.3",
     "vue3-apexcharts": "^1.11.3",
     "zod": "^4.6.7"
   },
@@ -50,6 +50,6 @@
     "prettier": "^3.10.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   }
 }
