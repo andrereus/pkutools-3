@@ -193,7 +193,6 @@
     "add-photo": "Foto hinzufügen",
     "remove-photo": "Foto entfernen",
     "image-preview": "Lebensmittel-Bildvorschau",
-    "image-premium-only": "Bildanalyse ist mit Premium verfügbar. Siehe Einstellungen für Details.",
     "estimate-error-firebase": "Service nicht verfügbar. Bitte aktualisiere die Seite und versuche es erneut.",
     "estimate-error-premium": "Diese Funktion erfordert ein Abonnement.",
     "estimate-error-daily-limit": "Tageslimit von {limit} Schätzungen erreicht. Bitte versuche es morgen erneut.",
@@ -440,7 +439,6 @@
     "tier-basic-note-1": "* Tagebuch kann zurückgesetzt werden",
     "tier-basic-note-3": "** Unbegrenzte Community-Lebensmittel",
     "tier-unlimited-feature-ai": "20 KI-Schätzungen/Tag",
-    "tier-unlimited-feature-image": "KI-Bildanalyse",
     "per-month": "/Monat",
     "subscribe": "Abonnieren"
   },

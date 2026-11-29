@@ -193,7 +193,6 @@
     "add-photo": "Añadir foto",
     "remove-photo": "Eliminar foto",
     "image-preview": "Vista previa de la imagen del alimento",
-    "image-premium-only": "El análisis de imágenes está disponible con Premium. Ver configuración para más detalles.",
     "estimate-error-firebase": "Servicio no disponible. Por favor, actualiza la página e inténtalo de nuevo.",
     "estimate-error-premium": "Esta función requiere una suscripción.",
     "estimate-error-daily-limit": "Se alcanzó el límite diario de {limit} estimaciones. Por favor, inténtalo de nuevo mañana.",
@@ -440,7 +439,6 @@
     "tier-basic-note-1": "* El diario se puede restablecer",
     "tier-basic-note-3": "** Alimentos de la comunidad ilimitados",
     "tier-unlimited-feature-ai": "20 estimaciones IA/día",
-    "tier-unlimited-feature-image": "Análisis de imagen IA",
     "per-month": "/mes",
     "subscribe": "Unirme"
   },

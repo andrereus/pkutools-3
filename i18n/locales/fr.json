@@ -193,7 +193,6 @@
     "add-photo": "Ajouter une photo",
     "remove-photo": "Supprimer la photo",
     "image-preview": "Aperçu de l'image de l'aliment",
-    "image-premium-only": "L'analyse d'images est disponible avec Premium. Voir les paramètres pour plus de détails.",
     "estimate-error-firebase": "Service non disponible. Actualise la page et réessaie.",
     "estimate-error-premium": "Cette fonctionnalité nécessite un abonnement.",
     "estimate-error-daily-limit": "Limite quotidienne de {limit} estimations atteinte. Réessaie demain.",
@@ -440,7 +439,6 @@
     "tier-basic-note-1": "* Le journal peut être réinitialisé",
     "tier-basic-note-3": "** Aliments communautaires illimités",
     "tier-unlimited-feature-ai": "20 estimations IA/jour",
-    "tier-unlimited-feature-image": "Analyse d'image IA",
     "per-month": "/mois",
     "subscribe": "Rejoindre"
   },

@@ -235,11 +235,6 @@ const resizeAndConvertToBase64 = (file) => {
 const onImageSelected = (event) => {
   const file = event.target.files?.[0]
   if (!file) return
-  if (!isPremium.value) {
-    notifications.error(t('phe-calculator.image-premium-only'))
-    if (fileInputRef.value) fileInputRef.value.value = ''
-    return
-  }
   if (!file.type.startsWith('image/')) {
     notifications.error(t('phe-calculator.estimate-error-invalid-image'))
     if (fileInputRef.value) fileInputRef.value.value = ''
@@ -604,10 +599,6 @@ const onLabelImageSelected = async (event) => {
   const file = event.target.files?.[0]
   if (labelFileInputRef.value) labelFileInputRef.value.value = ''
   if (!file) return
-  if (!isPremium.value) {
-    notifications.error(t('phe-calculator.image-premium-only'))
-    return
-  }
   if (!file.type.startsWith('image/')) {
     notifications.error(t('phe-calculator.estimate-error-invalid-image'))
     return
@@ -1007,11 +998,7 @@ defineOgImage('Default', {
             class="rounded-full bg-black/5 px-3 py-1.5 text-sm font-semibold text-gray-900 shadow-xs hover:bg-black/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-500 dark:bg-white/15 dark:text-gray-300 dark:hover:bg-white/10 dark:focus-visible:outline-gray-400 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer h-9 flex items-center"
             :disabled="isBusy"
             :title="$t('phe-calculator.add-photo')"
-            @click="
-              isPremium
-                ? fileInputRef?.click()
-                : notifications.error(t('phe-calculator.image-premium-only'))
-            "
+            @click="fileInputRef?.click()"
           >
             <LucideCamera class="h-5 w-5" />
             <span class="ml-1">{{ $t('ai-calculator.analyze-photo') }}</span>
@@ -1074,11 +1061,7 @@ defineOgImage('Default', {
           type="button"
           class="mt-3 rounded-full bg-sky-500 px-3 py-1.5 text-sm font-semibold text-white shadow-xs hover:bg-sky-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500 dark:bg-sky-500 dark:shadow-none dark:hover:bg-sky-400 dark:focus-visible:outline-sky-500 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer h-9 flex items-center"
           :disabled="isBusy || remainingEstimates === 0"
-          @click="
-            isPremium
-              ? labelFileInputRef?.click()
-              : notifications.error(t('phe-calculator.image-premium-only'))
-          "
+          @click="labelFileInputRef?.click()"
         >
           <span>
             <template v-if="isReadingLabel">{{ $t('ai-calculator.reading-label') }}</template>

@@ -1,5 +1,26 @@
 [
   {
+    "revision": 135,
+    "publishedAt": "2026-11-29T15:14:43.745Z",
+    "category": "improved",
+    "en": {
+      "title": "AI Calculator",
+      "body": "The trial version now also includes estimates from a photo and the label scan. Both count toward the estimate limit."
+    },
+    "de": {
+      "title": "KI Rechner",
+      "body": "In der Testversion gibt es jetzt auch die Schätzung per Foto und den Etikett-Scan. Beide zählen zum Schätzungslimit."
+    },
+    "es": {
+      "title": "Calculadora IA",
+      "body": "La versión de prueba ahora también incluye la estimación por foto y el escaneo de etiqueta. Ambos cuentan para el límite de estimaciones."
+    },
+    "fr": {
+      "title": "Calculateur IA",
+      "body": "La version d'essai inclut maintenant aussi l'estimation par photo et le scan d'étiquette. Les deux comptent dans la limite d'estimations."
+    }
+  },
+  {
     "revision": 134,
     "publishedAt": "2026-11-15T09:20:33.246Z",
     "category": "improved",
