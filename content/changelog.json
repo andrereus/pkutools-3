@@ -1,5 +1,26 @@
 [
   {
+    "revision": 136,
+    "publishedAt": "2026-11-30T13:45:27.843Z",
+    "category": "improved",
+    "en": {
+      "title": "Community features discontinued",
+      "body": "The community features have been discontinued for now. This lets PKU Tools focus on its core features. Your own foods are kept, including shared ones. Suggestions for Food Search are still welcome."
+    },
+    "de": {
+      "title": "Community-Funktionen eingestellt",
+      "body": "Die Community-Funktionen wurden vorerst eingestellt. So kann sich PKU Tools auf die Kernfunktionen konzentrieren. Eigene Lebensmittel bleiben erhalten, auch geteilte. Vorschläge für die Lebensmittelsuche sind weiterhin willkommen."
+    },
+    "es": {
+      "title": "Funciones de la comunidad retiradas",
+      "body": "Las funciones de la comunidad se han retirado por ahora. Así PKU Tools puede centrarse en sus funciones principales. Tus alimentos propios se mantienen, también los compartidos. Las sugerencias para la Búsqueda de alimentos siguen siendo bienvenidas."
+    },
+    "fr": {
+      "title": "Fonctions de la communauté retirées",
+      "body": "Les fonctions de la communauté ont été retirées pour le moment. PKU Tools peut ainsi se concentrer sur ses fonctions principales. Tes aliments personnels sont conservés, y compris ceux partagés. Les suggestions pour la Recherche alimentaire restent les bienvenues."
+    }
+  },
+  {
     "revision": 135,
     "publishedAt": "2026-11-29T15:14:43.745Z",
     "category": "improved",

@@ -1,6 +1,6 @@
 <template>
   <h1>Politique de confidentialité</h1>
-  <p>Dernière mise à jour : 19 octobre 2026</p>
+  <p>Dernière mise à jour : 30 novembre 2026</p>
 
   <h2>Qui est responsable</h2>
   <p>
@@ -209,50 +209,6 @@
     d'avis plus tard en effaçant les données de ce site dans ton navigateur.
   </p>
 
-  <h2>Partager un aliment avec la communauté</h2>
-  <p>
-    Tes aliments personnels sont privés. Tu peux en partager un avec la communauté en cochant
-    l'option de partage sur cet aliment. Seul cet aliment est partagé : ce que tu as saisi à son
-    sujet et la langue dans laquelle tu l'as partagé. Les commentaires que tu écris sur les aliments
-    de la communauté sont également partagés. Ton nom et ton e-mail n'en font jamais partie, et rien
-    qui t'identifie n'est affiché dans l'application, sauf un nom dans la communauté que tu choisis
-    toi-même.
-  </p>
-  <p>
-    Un aliment partagé porte ton identifiant interne. C'est ce qui le relie à ta propre copie, pour
-    que tu puisses continuer à le modifier. Tes évaluations et commentaires le portent aussi.
-  </p>
-  <p>
-    L'identifiant n'est pas affiché dans l'application et les autres utilisateurs connectés ne
-    peuvent pas le relier à ton nom ou à ton e-mail. Après la suppression de ton compte, il ne
-    renvoie plus à aucun compte actif, même si des copies temporaires peuvent subsister dans des
-    sauvegardes ou des journaux des prestataires pendant les durées décrites plus bas.
-  </p>
-  <p>
-    Si tu préfères ne pas laisser un aliment partagé derrière toi, supprime-le depuis Aliments
-    personnels avant de supprimer ton compte : cela retire aussi l'entrée de la communauté et ses
-    commentaires. Tes commentaires et évaluations sur les aliments d'autres personnes restent en
-    place.
-  </p>
-
-  <h2>Publications dans Actualités</h2>
-  <p>
-    Les publications dans Actualités sont partagées avec la communauté. Elles apparaissent dans la
-    langue dans laquelle tu les écris. Il en va de même pour tes commentaires et tes « J’aime » sur
-    les publications. Comme un aliment partagé, elles portent ton identifiant interne. Ton nom de
-    compte et ton e-mail n'en font jamais partie.
-  </p>
-  <p>
-    Tu peux ajouter un nom dans la communauté dans Actualités ou dans Paramètres. Il apparaît alors
-    sur tes publications et commentaires, y compris les plus anciens et les commentaires sur les
-    aliments. Si tu le retires, ils s'affichent de nouveau sans nom.
-  </p>
-  <p>
-    Tes publications avec leurs commentaires, tes commentaires sur les publications d'autres
-    personnes et ton nom dans la communauté sont supprimés avec ton compte. Tes « J’aime » restent
-    en place.
-  </p>
-
   <h2>E-mails</h2>
   <p>
     Les e-mails sur les nouveautés de l'application sont facultatifs et distincts de ton
@@ -272,10 +228,6 @@
     une copie peut donc encore exister pendant cette période. Les prestataires peuvent conserver
     leurs propres copies résiduelles dans des journaux ou des files de suppression, pendant les
     durées indiquées dans leurs politiques de confidentialité.
-  </p>
-  <p>
-    Les aliments partagés et leurs évaluations et commentaires restent, car d'autres personnes
-    peuvent les utiliser.
   </p>
 
   <h2>Tes droits</h2>
@@ -318,8 +270,7 @@
   <h2>Sécurité</h2>
   <p>
     Les données sont transmises via des connexions chiffrées et chaque compte n'accède qu'à ses
-    propres données et à ce qui a été partagé avec la communauté. Aucun service en ligne ne peut
-    garantir une sécurité absolue.
+    propres données. Aucun service en ligne ne peut garantir une sécurité absolue.
   </p>
 
   <h2>Modifications de cette politique</h2>

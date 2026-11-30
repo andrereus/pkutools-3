@@ -33,7 +33,7 @@ export const foodDetailRows = (
   if (source) {
     details.push({
       key: 'source',
-      label: t('community.detail-source'),
+      label: t('common.detail-source'),
       value: source,
       ...(food.materiallyEdited === true && { note: t('food-search.materially-edited') })
     })
@@ -43,7 +43,7 @@ export const foodDetailRows = (
   if (type) {
     details.push({
       key: 'factor',
-      label: t('community.detail-factor'),
+      label: t('common.detail-factor'),
       value: t(`phe-calculator.${type}`)
     })
   }

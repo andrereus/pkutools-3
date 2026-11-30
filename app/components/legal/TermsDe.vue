@@ -1,6 +1,6 @@
 <template>
   <h1>Nutzungsbedingungen</h1>
-  <p>Stand: 19. Oktober 2026</p>
+  <p>Stand: 30. November 2026</p>
 
   <h2>Über PKU Tools</h2>
   <p>
@@ -88,11 +88,6 @@
           <td>Schätzungen können überzeugend falsch sein. Prüfe alles, worauf es ankommt.</td>
         </tr>
         <tr>
-          <td><strong>Community</strong></td>
-          <td>Von anderen Nutzern eingetragen und von der Community bewertet.</td>
-          <td>Niemand prüft die Werte, bevor sie erscheinen.</td>
-        </tr>
-        <tr>
           <td><strong>Eigene Lebensmittel</strong></td>
           <td>Was du eingetragen hast.</td>
           <td>So genau wie deine Eingabe.</td>
@@ -116,22 +111,6 @@
   <p>
     Halte dein Konto sicher und nutze die App rechtmäßig. Prüfe alles, was für deine Gesundheit
     wichtig ist, und achte darauf, dass deine Zielwerte stimmen.
-  </p>
-
-  <h2>Mit der Community teilen</h2>
-  <p>
-    Teile nur Angaben und verfasse nur Beiträge und Kommentare, die du teilen darfst und für richtig
-    hältst. Trag dabei keine persönlichen Daten ein. Mit dem Teilen eines Lebensmittels oder dem
-    Verfassen eines Beitrags oder Kommentars räumst du dem Betreiber ein einfaches, unentgeltliches
-    Nutzungsrecht ein, diesen Inhalt zu speichern, anzuzeigen und anzupassen, solange es für den
-    Betrieb der Community-Datenbank nötig ist, auch nach der Löschung deines Kontos.
-  </p>
-  <p>
-    Geteilte Einträge und ihre Kommentare können nach der Kontolöschung verfügbar bleiben, weil
-    andere sich darauf stützen. Deine Beiträge und deine Kommentare zu Beiträgen werden mit deinem
-    Konto gelöscht. Nicht jeder Inhalt lässt sich prüfen. Melde deshalb bitte alles, was falsch ist
-    oder nicht dort stehen sollte. Inhalte und Community-Namen, die gegen diese Bedingungen
-    verstoßen, können entfernt oder gelöscht werden.
   </p>
 
   <h2>Verfügbarkeit</h2>

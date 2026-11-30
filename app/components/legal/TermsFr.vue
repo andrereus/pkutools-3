@@ -1,6 +1,6 @@
 <template>
   <h1>Conditions d'utilisation</h1>
-  <p>Dernière mise à jour : 19 octobre 2026</p>
+  <p>Dernière mise à jour : 30 novembre 2026</p>
 
   <h2>À propos de PKU Tools</h2>
   <p>
@@ -92,11 +92,6 @@
           </td>
         </tr>
         <tr>
-          <td><strong>Communauté</strong></td>
-          <td>Saisis par d'autres utilisateurs pour être partagés, et notés par la communauté.</td>
-          <td>Personne ne vérifie les valeurs avant leur publication.</td>
-        </tr>
-        <tr>
           <td><strong>Aliments personnels</strong></td>
           <td>Ce que tu as saisi.</td>
           <td>Leur exactitude dépend de celle de ta saisie.</td>
@@ -120,24 +115,6 @@
   <p>
     Garde ton compte sécurisé et utilise l'application de manière licite. Vérifie tout ce qui compte
     pour ta santé et assure-toi que les objectifs que tu saisis sont corrects.
-  </p>
-
-  <h2>Partager avec la communauté</h2>
-  <p>
-    Ne partage que des informations et n'écris que des publications et des commentaires que tu as le
-    droit de partager et que tu crois raisonnablement exacts. N'y mets pas de données personnelles.
-    En partageant un aliment ou en écrivant une publication ou un commentaire, tu accordes à
-    l'exploitant une licence non exclusive et gratuite pour stocker, afficher et adapter ce contenu
-    aussi longtemps que nécessaire au fonctionnement de la base communautaire, y compris après la
-    suppression de ton compte.
-  </p>
-  <p>
-    Les entrées partagées et leurs commentaires peuvent rester disponibles après la suppression de
-    ton compte, car d'autres personnes peuvent s'appuyer dessus. Tes publications et tes
-    commentaires sur les publications sont supprimés avec ton compte. Toutes les contributions ne
-    peuvent pas être vérifiées : signale donc tout ce qui est faux ou qui ne devrait pas s'y
-    trouver. Les contributions et les noms dans la communauté qui enfreignent ces conditions peuvent
-    être retirés ou supprimés.
   </p>
 
   <h2>Disponibilité</h2>

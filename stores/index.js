@@ -9,41 +9,8 @@ import {
   sendPasswordResetEmail,
   updateProfile
 } from 'firebase/auth'
-import {
-  getDatabase,
-  ref,
-  onValue,
-  query,
-  orderByChild,
-  limitToLast,
-  startAt,
-  endAt
-} from 'firebase/database'
+import { getDatabase, ref, onValue } from 'firebase/database'
 import { defineStore } from 'pinia'
-import { languageBounds } from '#shared/utils/community-post'
-
-// How many of the newest posts in the reader's language load at first. News
-// asks for more as the reader loads more.
-export const FEED_POSTS_PAGE = 20
-
-const FOLLOWED_POST_LISTENER = 'followedPost:'
-
-// A database key: no path separators or characters Firebase refuses.
-const DATABASE_KEY = /^[^.#$[\]/]{1,128}$/
-
-export const toList = (data) =>
-  data && typeof data === 'object'
-    ? Object.entries(data).map(([key, value]) => ({ ...value, '.key': key }))
-    : []
-
-const without = (record, key) =>
-  Object.fromEntries(Object.entries(record).filter(([entryKey]) => entryKey !== key))
-
-const timestamp = (value) => (Number.isSafeInteger(value) && value > 0 ? value : 0)
-
-// Whether someone else commented in a thread since the reader last read it:
-// opened its comments or wrote one there.
-const hasNewComment = (entry) => timestamp(entry?.lastOtherCommentAt) > timestamp(entry?.lastReadAt)
 
 const defaultSettings = {
   maxPhe: null,
@@ -92,38 +59,12 @@ export const useStore = defineStore('main', {
     // show what they have; the loaded flags stay false, so nothing that checks
     // settingsLoaded decides against the local defaults.
     userDataFailed: false,
-    communityFoods: [],
-    // The newest posts in the reader's language, as many as `feedQuery` asks for.
-    communityPosts: [],
-    feedQuery: { language: null, limit: FEED_POSTS_PAGE },
-    // False while the feed waits for the snapshot of its current query.
-    feedLoaded: false,
-    // Single posts followed whatever their age: the reader's own and those
-    // they commented on, where someone else wrote since, and the one the
-    // current link points to. Notifications and links always find their post
-    // this way.
-    followedCommunityPosts: {},
-    linkedPostId: null,
-    // Opt-in community names by user ID, shown on posts and comments.
-    communityNames: {},
-    // What the account has seen. `news` is its last News visit and newest app
-    // update seen, for the blue dots and the bell. `foods` and `posts` hold a
-    // read state per thread, by key: `lastReadAt`, when it last opened the
-    // comments or wrote one, and `lastOtherCommentAt`, the newest comment by
-    // someone else, kept by the server on its own posts and on others' content
-    // it commented on. Together they show where something is new without
-    // loading every thread.
+    // What the account has seen: `news` is its last News visit and newest app
+    // update seen, for the blue dots and the bell.
     readState: {
       loaded: false,
-      news: { lastReadAt: null, lastSeenRevision: null },
-      foods: {},
-      posts: {}
+      news: { lastReadAt: null, lastSeenRevision: null }
     },
-    // Accounts whose posts and comments show as PKU Tools, by user ID.
-    adminIds: {},
-    // Only decides whether admin pages are offered; the server checks again.
-    // Null until the admin list has loaded.
-    isAdmin: null,
     unsubscribeFunctions: {}
   }),
   actions: {
@@ -268,176 +209,33 @@ export const useStore = defineStore('main', {
       bindRef('ownFood', ref(db, `${userId}/ownFood`))
       bindRef('settings', ref(db, `${userId}/settings`))
 
-      // Community foods - global listener (not user-specific)
-      const communityFoodsUnsubscribe = onValue(ref(db, 'communityFoods'), (snapshot) => {
-        const data = snapshot.val()
-        if (data && typeof data === 'object') {
-          this.communityFoods = Object.entries(data).map(([key, value]) => ({
-            ...value,
-            '.key': key
-          }))
-        } else {
-          this.communityFoods = []
-        }
-      })
-      this.unsubscribeFunctions['communityFoods'] = communityFoodsUnsubscribe
-
-      this.bindFeedPosts(db)
-
-      this.unsubscribeFunctions['communityProfiles'] = onValue(
-        ref(db, 'communityProfiles'),
-        (snapshot) => {
-          const data = snapshot.val()
-          this.communityNames = Object.fromEntries(
-            Object.entries(data && typeof data === 'object' ? data : {}).flatMap(
-              ([userId, profile]) =>
-                typeof profile?.communityName === 'string' && profile.communityName.trim()
-                  ? [[userId, profile.communityName]]
-                  : []
-            )
-          )
-        }
-      )
-
       const marker = (value) => (Number.isSafeInteger(value) && value > 0 ? value : null)
-      const recordOf = (value) => (value && typeof value === 'object' ? value : {})
       this.unsubscribeFunctions['readState'] = onValue(
-        ref(db, `${userId}/readState`),
+        ref(db, `${userId}/readState/news`),
         (snapshot) => {
           const data = snapshot.val()
           this.readState = {
             loaded: true,
             news: {
-              lastReadAt: marker(data?.news?.lastReadAt),
-              lastSeenRevision: marker(data?.news?.lastSeenRevision)
-            },
-            foods: recordOf(data?.foods),
-            posts: recordOf(data?.posts)
+              lastReadAt: marker(data?.lastReadAt),
+              lastSeenRevision: marker(data?.lastSeenRevision)
+            }
           }
-          this.syncFollowedPosts(db)
         },
         () => {
           // The browser's News marker stands in, as for a signed-out visitor.
           this.readState = { ...this.readState, loaded: true }
         }
       )
-
-      this.unsubscribeFunctions['admins'] = onValue(
-        ref(db, 'admins'),
-        (snapshot) => {
-          const data = snapshot.val()
-          this.adminIds = Object.fromEntries(
-            Object.entries(data && typeof data === 'object' ? data : {}).filter(
-              ([, value]) => value === true
-            )
-          )
-          this.isAdmin = this.adminIds[userId] === true
-        },
-        () => {
-          this.adminIds = {}
-          this.isAdmin = false
-        }
-      )
-    },
-    // The newest posts in one language. Rebound when the language or the
-    // number asked for changes.
-    // Only a signed-in reader has a feed. The database is reached after that
-    // check: during server rendering nobody is signed in and Firebase does not
-    // exist.
-    bindFeedPosts(db) {
-      this.unsubscribeFunctions['communityPosts']?.()
-      delete this.unsubscribeFunctions['communityPosts']
-      const { language, limit } = this.feedQuery
-      this.feedLoaded = false
-      if (!this.user || !language) return
-      db ??= getDatabase()
-      const bounds = languageBounds(language)
-      this.unsubscribeFunctions['communityPosts'] = onValue(
-        query(
-          ref(db, 'communityPosts'),
-          orderByChild('languageCreatedAt'),
-          startAt(bounds.start),
-          endAt(bounds.end),
-          limitToLast(limit)
-        ),
-        (snapshot) => {
-          this.communityPosts = toList(snapshot.val())
-          this.feedLoaded = true
-        },
-        () => {
-          // Nothing more arrives; the page stops waiting for it.
-          this.feedLoaded = true
-        }
-      )
-    },
-    setFeedQuery(language, limit = this.feedQuery.limit) {
-      if (this.feedQuery.language === language && this.feedQuery.limit === limit) return
-      if (this.feedQuery.language !== language) this.communityPosts = []
-      this.feedQuery = { language, limit }
-      this.bindFeedPosts()
-    },
-    // Follows the post the current link points to, so it can be shown wherever
-    // it is. A new link replaces the previous one.
-    followLinkedPost(postId) {
-      if (typeof postId !== 'string' || !DATABASE_KEY.test(postId)) return
-      if (this.linkedPostId === postId) return
-      this.linkedPostId = postId
-      this.syncFollowedPosts()
-    },
-    // One listener per followed post: the reader's own and those they
-    // commented on, where someone else wrote since, and the one a link asked
-    // for. A followed post stays for the session once its comments are read, so
-    // its card does not disappear while open; the next start leaves it out.
-    syncFollowedPosts(db) {
-      if (!this.user) return
-      db ??= getDatabase()
-      const threads = this.readState.posts
-      const known = Object.keys(threads).filter((postId) => DATABASE_KEY.test(postId))
-      const linked = this.linkedPostId ? [this.linkedPostId] : []
-      const pending = known.filter((postId) => hasNewComment(threads[postId]))
-      const kept = new Set([...known, ...linked])
-      for (const name of Object.keys(this.unsubscribeFunctions)) {
-        if (!name.startsWith(FOLLOWED_POST_LISTENER)) continue
-        const postId = name.slice(FOLLOWED_POST_LISTENER.length)
-        if (kept.has(postId)) continue
-        this.unsubscribeFunctions[name]()
-        delete this.unsubscribeFunctions[name]
-        this.followedCommunityPosts = without(this.followedCommunityPosts, postId)
-      }
-      for (const postId of new Set([...pending, ...linked])) {
-        const name = `${FOLLOWED_POST_LISTENER}${postId}`
-        if (this.unsubscribeFunctions[name]) continue
-        this.unsubscribeFunctions[name] = onValue(
-          ref(db, `communityPosts/${postId}`),
-          (snapshot) => {
-            const data = snapshot.val()
-            const others = without(this.followedCommunityPosts, postId)
-            this.followedCommunityPosts =
-              data && typeof data === 'object'
-                ? { ...others, [postId]: { ...data, '.key': postId } }
-                : others
-          }
-        )
-      }
     },
     resetUserData() {
       this.pheDiary = []
       this.labValues = []
       this.ownFood = []
-      this.communityFoods = []
-      this.communityPosts = []
-      this.followedCommunityPosts = {}
-      this.linkedPostId = null
-      this.feedLoaded = false
-      this.communityNames = {}
       this.readState = {
         loaded: false,
-        news: { lastReadAt: null, lastSeenRevision: null },
-        foods: {},
-        posts: {}
+        news: { lastReadAt: null, lastSeenRevision: null }
       }
-      this.adminIds = {}
-      this.isAdmin = null
       this.settings = { ...defaultSettings }
       this.settingsLoaded = false
       this.pheDiaryLoaded = false

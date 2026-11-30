@@ -57,13 +57,11 @@ const splitResult = ref(null)
 const consumedWeightDraft = ref(null)
 const weight = ref(null)
 const saveToOwnFood = ref(false)
-const shareWithCommunity = ref(false)
 const ownFoodNote = ref(null)
 
 // A new estimate or label is a new food, so the own-food option starts over
 const resetOwnFoodOption = () => {
   saveToOwnFood.value = false
-  shareWithCommunity.value = false
   ownFoodNote.value = null
 }
 
@@ -105,11 +103,6 @@ const correctionLength = computed(() => correctionHint.value.trim().length)
 const isCorrectionTooLong = computed(() => correctionLength.value > MAX_INPUT_LENGTH)
 
 const isLabelResult = computed(() => result.value?.source === 'label')
-
-// A read label is a calculation from printed values, so it can be shared. An
-// estimate is a guess and stays in the user's own foods (see
-// SHAREABLE_FOOD_SOURCES) — the option is not offered for it at all.
-const canShareResult = computed(() => isLabelResult.value)
 
 const labelFoodTypes = computed(() => [
   { title: t('phe-calculator.other'), value: 'other' },
@@ -747,7 +740,6 @@ const saveIngredients = async () => {
             phe: logEntry.pheReference,
             kcal: logEntry.kcalReference,
             note: logEntry.note,
-            shared: false,
             source: logEntry.source,
             ...(logEntry.nutrients && { nutrients: logEntry.nutrients }),
             ...(logEntry.factor && { factor: logEntry.factor })
@@ -775,7 +767,6 @@ const save = async () => {
 
   // Capture the options once for both records.
   const shouldSaveToOwnFood = saveToOwnFood.value
-  const shouldShareWithCommunity = canShareResult.value && shareWithCommunity.value
   const entryDate = selectedDate.value
   const saveNotes = resolveSaveNotes({
     useOwnFoodNote: isLabelResult.value,
@@ -851,7 +842,6 @@ const save = async () => {
         phe: logEntry.pheReference,
         kcal: logEntry.kcalReference,
         note: saveNotes.ownFood,
-        shared: shouldShareWithCommunity,
         source: logEntry.source,
         ...(logEntry.nutrients && { nutrients: logEntry.nutrients }),
         ...(logEntry.factor && { factor: logEntry.factor })
@@ -871,7 +861,6 @@ const save = async () => {
     // the diary write is still running.
     if (ownFoodOutcome && !ownFoodOutcome.failure) {
       saveToOwnFood.value = false
-      shareWithCommunity.value = false
     }
     console.error('Save error:', error)
   } finally {
@@ -1175,8 +1164,6 @@ defineOgImage('Default', {
       <SaveToOwnFood
         v-model="saveToOwnFood"
         v-model:note="ownFoodNote"
-        v-model:shared="shareWithCommunity"
-        :can-share="canShareResult"
         :show-note="isLabelResult"
       />
 
@@ -1287,11 +1274,11 @@ defineOgImage('Default', {
                 class="-my-1 ml-auto inline-flex shrink-0 cursor-pointer items-center gap-0.5 rounded-md py-1 text-sm font-medium text-gray-700 hover:text-gray-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 dark:text-gray-300 dark:hover:text-white"
                 :aria-expanded="row.ingredient.showNutrients"
                 :aria-label="
-                  $t(row.ingredient.showNutrients ? 'news.hide-details' : 'news.show-details')
+                  $t(row.ingredient.showNutrients ? 'common.hide-details' : 'common.show-details')
                 "
                 @click="row.ingredient.showNutrients = !row.ingredient.showNutrients"
               >
-                <span aria-hidden="true">{{ $t('news.more') }}</span>
+                <span aria-hidden="true">{{ $t('common.more') }}</span>
                 <LucideChevronDown
                   class="h-4 w-4 transition-transform"
                   :class="row.ingredient.showNutrients ? 'rotate-180' : ''"
@@ -1318,9 +1305,9 @@ defineOgImage('Default', {
         </li>
       </ul>
 
-      <!-- One option for every food in the list. An estimate is never shared,
-           and its note is the model's explanation. -->
-      <SaveToOwnFood v-model="saveToOwnFood" class="mt-4" :can-share="false" :show-note="false" />
+      <!-- One option for every food in the list. An estimate's note is the
+           model's explanation. -->
+      <SaveToOwnFood v-model="saveToOwnFood" class="mt-4" :show-note="false" />
 
       <PrimaryButton
         :text="$t('common.add')"

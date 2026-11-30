@@ -3,14 +3,7 @@ import { hasMaterialFoodChange } from '../../shared/utils/material-food'
 type FoodRecord = Record<string, unknown>
 
 // Source and collection fields are immutable; the conversion factor is editable.
-const IMMUTABLE_DIARY_FIELDS = [
-  'itemId',
-  'createdAt',
-  'source',
-  'sourceId',
-  'addedFrom',
-  'communityFoodKey'
-] as const
+const IMMUTABLE_DIARY_FIELDS = ['itemId', 'createdAt', 'source', 'sourceId', 'addedFrom'] as const
 const IMMUTABLE_DIARY_FIELD_SET = new Set<string>(IMMUTABLE_DIARY_FIELDS)
 const RETAINED_WHEN_OMITTED = ['nutrients', 'factor'] as const
 

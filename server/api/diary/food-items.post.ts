@@ -98,26 +98,6 @@ export default defineAuthedHandler(async ({ event, userId }) => {
     }
   }
 
-  // If communityFoodKey provided, increment usage count (fire and forget)
-  for (const { communityFoodKey } of logEntriesData) {
-    if (!communityFoodKey) continue
-    const communityFoodRef = db.ref(`communityFoods/${communityFoodKey}`)
-    communityFoodRef
-      .once('value')
-      .then((snapshot) => {
-        if (snapshot.exists()) {
-          const currentUsage = snapshot.val().usageCount || 0
-          // Returned into the chain so a failed write reaches the catch below
-          // rather than escaping as an unhandled rejection
-          return communityFoodRef.update({ usageCount: currentUsage + 1 })
-        }
-      })
-      .catch(() => {
-        // Usage tracking is not critical, so a failed read or write is dropped
-        // rather than failing the diary write it is attached to
-      })
-  }
-
   if (existingEntryKey) {
     // TODO: Make full-day log updates concurrency-safe.
     // Update existing entry - add new log items

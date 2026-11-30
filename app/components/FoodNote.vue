@@ -1,6 +1,6 @@
 <script setup>
-// A food's note, the same wherever the food is shown: on News and admin
-// cards, and in the Food Search and Own Food dialogs.
+// A food's note, the same wherever the food is shown, such as in the Food
+// Search and Own Food dialogs.
 defineProps({ note: { type: String, required: true } })
 </script>
 

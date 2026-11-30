@@ -31,7 +31,7 @@ export const foodSourceLabel = (
   const key = food?.source ? SOURCE_LABEL_KEYS[food.source] : undefined
   if (!key) return null
 
-  // The barcode identifies the exact product, which is what makes a shared food
+  // The barcode identifies the exact product, which is what makes the food
   // verifiable — worth showing next to the origin it came from.
   const code = food?.source === 'barcode' && food.sourceId ? food.sourceId : null
   const origin = code ? `${t(key)} · ${code}` : t(key)

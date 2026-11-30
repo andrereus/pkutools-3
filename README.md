@@ -13,8 +13,7 @@ PKU Tools is an All-in-One Nutrition App for PKU — a Progressive Web App (PWA)
 - **📅 Diary**: Daily food log with date navigation, progress bars, and smart suggestions based on eating history
 - **📖 Diet Report**: Charts and sortable tables of dietary patterns over time, plus an averages card for a period you pick (CSV export)
 - **📈 Blood Values**: Track and visualize Phe and tyrosine lab results with interactive charts (export as CSV, SVG, or PNG)
-- **🍎 Own & Community Foods**: Save custom food entries (included in search) and share with the PKU community (voting and quality control)
-- **💬 News**: Posts, likes and comments from the PKU community in your language, with an optional community name and notices for new comments, plus app updates
+- **🍎 Own Foods**: Save custom food entries (included in search)
 
 ### User Experience
 
@@ -162,7 +161,6 @@ pnpm build
 - Realtime Database enabled
 - Authentication (Google + Email/Password)
 - Database rules configured (`database.rules.json`)
-- Admins: add `admins/<uid>: true` in the Realtime Database to open the admin page for that account
 - AI Logic enabled (Gemini Developer API)
 - App Check with reCAPTCHA Enterprise: site key in `FIREBASE_APP_CHECK_SITE_KEY`
 
@@ -204,9 +202,9 @@ Both keys are server-side only, never exposed to client.
 
 **Server API**: All write operations require Firebase ID token authentication, validate with Zod schemas, and handle license validation server-side.
 
-**Food Values**: Phe and calories throughout, plus protein, fat, carbs, sugars, fiber and salt where a source reports them. Each food records its source, which decides whether it can be shared. Rules in [app/utils/nutrition.ts](app/utils/nutrition.ts).
+**Food Values**: Phe and calories throughout, plus protein, fat, carbs, sugars, fiber and salt where a source reports them. Each food records its source. Rules in [app/utils/nutrition.ts](app/utils/nutrition.ts).
 
-**Food Database**: Search merges the static JSON files in `/public/data/` with the user's own and community foods from Firebase. The BLS ships one file per locale, so nobody downloads names they cannot read.
+**Food Database**: Search merges the static JSON files in `/public/data/` with the user's own foods from Firebase. The BLS ships one file per locale, so nobody downloads names they cannot read.
 
 **Database Creation**: The files are generated, not hand-edited — `scripts/bls-convert.py` and `scripts/usda-convert.py` build them from the downloads placed in `data-src/` (not committed) and document their translation, calculation and drop rules.
 

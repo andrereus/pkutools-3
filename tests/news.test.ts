@@ -5,15 +5,8 @@ import { dateToTime, streakMilestones } from '../app/utils/milestones'
 import { parseNewsSeenMarker } from '../app/composables/useNewsSeen'
 import { format } from 'date-fns'
 import {
-  communityFoodAppearsInNews,
-  communityFoodNotices,
-  communityThreadNotices,
-  hasHiddenFoodsInNews
-} from '../app/composables/useNewsContext'
-import {
   emptySeen,
   filterNewsItems,
-  hasEnoughCommunityItemsForFilter,
   isUnread,
   newsCountToReveal,
   seenAfterVisit,
@@ -102,168 +95,6 @@ describe('changelog file', () => {
   it('has no two entries claiming the same title at the same instant', () => {
     const seen = new Set(changelog.map((entry) => `${entry.publishedAt}::${entry.en?.title}`))
     expect(seen.size).toBe(changelog.length)
-  })
-})
-
-// News hides poorly rated foods by default, but readers can reveal them for
-// feedback. The same toggle applies to contributors and other readers.
-describe('which community foods appear', () => {
-  const createdAt = Date.UTC(2026, 7, 31, 12)
-  const appears = communityFoodAppearsInNews
-
-  it('shows a food in the reader language', () => {
-    expect(appears({ language: 'de', likes: 2, createdAt }, 'de')).toBe(true)
-  })
-
-  // A food is only searchable in the language it was published in, so showing
-  // it elsewhere would advertise something the reader cannot then find.
-  it('hides one published in another language', () => {
-    expect(appears({ language: 'fr', createdAt }, 'de')).toBe(false)
-  })
-
-  it('hides one the community voted out', () => {
-    expect(appears({ language: 'de', likes: 0, dislikes: 3, createdAt }, 'de')).toBe(false)
-    expect(appears({ language: 'de', likes: 1, dislikes: 3, createdAt }, 'de')).toBe(true)
-  })
-
-  it('only reveals contributor foods when the toggle is on, too', () => {
-    const food = { language: 'de', dislikes: 3, createdAt, contributorId: 'owner-1' }
-    expect(appears(food, 'de')).toBe(false)
-    expect(appears(food, 'de', true)).toBe(true)
-    expect(appears(food, 'de', false)).toBe(false)
-  })
-
-  it('can reveal and hide even a strongly disliked food without changing its rating', () => {
-    const food = { language: 'de', likes: 0, dislikes: 100, createdAt, contributorId: 'owner-1' }
-    expect(appears(food, 'de')).toBe(false)
-    expect(appears(food, 'de', true)).toBe(true)
-    expect(appears(food, 'de', false)).toBe(false)
-    expect(food.dislikes).toBe(100)
-  })
-
-  it('still rejects other languages and invalid timestamps when hidden foods are shown', () => {
-    const food = { language: 'de', dislikes: 3, createdAt, contributorId: 'owner-1' }
-    expect(appears(food, 'fr', true)).toBe(false)
-    expect(appears({ ...food, createdAt: Number.NaN }, 'de', true)).toBe(false)
-    expect(appears({ ...food, createdAt: undefined }, 'de', true)).toBe(false)
-  })
-
-  it('also keeps a food reachable after its contributor account is removed', () => {
-    const food = { language: 'de', dislikes: 3, createdAt }
-    expect(appears(food, 'de')).toBe(false)
-    expect(appears(food, 'de', true)).toBe(true)
-  })
-
-  it('rejects a food whose timestamp could poison the read cursor', () => {
-    expect(appears({ language: 'de', createdAt: Number.NaN }, 'de')).toBe(false)
-    expect(appears({ language: 'de', createdAt: 'not-a-number' }, 'de')).toBe(false)
-  })
-
-  // Deriving the entry from the food is what makes this automatic: a withdrawn
-  // food has no record, so it has no entry, with nothing left to clean up.
-  it('has nothing to show for a food that no longer exists', () => {
-    expect([].filter((food) => appears(food, 'de'))).toHaveLength(0)
-  })
-})
-
-describe('availability of the hidden-food toggle', () => {
-  const food = { language: 'de', createdAt: 100, likes: 0, dislikes: 3 }
-
-  it('appears only when there are rating-hidden foods', () => {
-    expect(hasHiddenFoodsInNews([], 'de')).toBe(false)
-    expect(hasHiddenFoodsInNews([{ ...food, dislikes: 2 }], 'de')).toBe(false)
-    expect(hasHiddenFoodsInNews([{ ...food, likes: 1 }], 'de')).toBe(false)
-    expect(hasHiddenFoodsInNews([food], 'de')).toBe(true)
-  })
-
-  it('ignores foods in other languages and malformed records that cannot be revealed', () => {
-    expect(hasHiddenFoodsInNews([food], 'en')).toBe(false)
-    expect(hasHiddenFoodsInNews([{ ...food, createdAt: Number.NaN }], 'de')).toBe(false)
-    expect(hasHiddenFoodsInNews([{ ...food, createdAt: undefined }], 'de')).toBe(false)
-  })
-
-  it('stays available when the hidden food is shown, for contributors and other readers', () => {
-    const contributorFood = { ...food, contributorId: 'owner-1' }
-    expect(communityFoodAppearsInNews(contributorFood, 'de', true)).toBe(true)
-    expect(hasHiddenFoodsInNews([contributorFood], 'de')).toBe(true)
-    expect(hasHiddenFoodsInNews([food], 'de')).toBe(true)
-  })
-})
-
-describe('contributor feedback notices', () => {
-  const food = {
-    '.key': 'food1',
-    name: 'Rice cakes',
-    contributorId: 'owner-1',
-    language: 'en',
-    createdAt: 100,
-    likes: 2,
-    dislikes: 4
-  }
-
-  it('reports the current net dislikes and the transition to hidden', () => {
-    expect(communityFoodNotices([food], 'owner-1')).toEqual([
-      {
-        key: 'own-flag-food1',
-        foodKey: 'food1',
-        language: 'en',
-        name: 'Rice cakes',
-        netDislikes: 2,
-        isHidden: false,
-        hasNegativeFeedback: true
-      }
-    ])
-    expect(communityFoodNotices([{ ...food, dislikes: 5 }], 'owner-1')[0]).toMatchObject({
-      netDislikes: 3,
-      isHidden: true
-    })
-    expect(communityFoodNotices([{ ...food, dislikes: 3 }], 'owner-1')).toEqual([])
-  })
-
-  it('settles a comment notice once the comments were opened, keeping the rating warning', () => {
-    const commented = {
-      ...food,
-      commentCount: 1,
-      lastCommunityCommentAt: 300,
-      lastContributorCommentAt: 200
-    }
-    expect(communityFoodNotices([commented], 'owner-1')[0]).toMatchObject({
-      pendingCommentAt: 300
-    })
-    const [notice] = communityFoodNotices([commented], 'owner-1', { food1: { lastReadAt: 400 } })
-    expect(notice).not.toHaveProperty('pendingCommentAt')
-    expect(notice).toMatchObject({ hasNegativeFeedback: true })
-    expect(
-      communityFoodNotices([{ ...commented, dislikes: 2 }], 'owner-1', {
-        food1: { lastReadAt: 400 }
-      })
-    ).toEqual([])
-  })
-
-  it('only notifies the contributor while they are signed in', () => {
-    expect(communityFoodNotices([food], 'reader-2')).toEqual([])
-    expect(communityFoodNotices([food], null)).toEqual([])
-    expect(communityFoodNotices([food])).toEqual([])
-  })
-
-  it('keeps the published language so a notice can link to another locale', () => {
-    expect(communityFoodNotices([{ ...food, language: 'fr' }], 'owner-1')[0]).toMatchObject({
-      foodKey: 'food1',
-      language: 'fr'
-    })
-  })
-
-  it('does not offer links to malformed records that cannot appear in News', () => {
-    expect(
-      communityFoodNotices(
-        [
-          { ...food, '.key': undefined },
-          { ...food, createdAt: Number.NaN },
-          { ...food, language: 'unknown' }
-        ],
-        'owner-1'
-      )
-    ).toEqual([])
   })
 })
 
@@ -429,29 +260,10 @@ describe('what counts as unread', () => {
     expect(isUnread(item('older', daysAgo(200)), emptySeen())).toBe(true)
   })
 
-  it('never marks a food shared by the current reader unread', () => {
-    const food = { ...item('own-food', daysAgo(1)), isOwn: true }
-    expect(isUnread(food, emptySeen())).toBe(false)
-    expect(isUnread(food, { lastReadAt: daysAgo(2), lastSeenRevision: null })).toBe(false)
-  })
-
-  it('still marks a newer food shared by another reader unread', () => {
-    const food = { ...item('community-food', daysAgo(1)), isOwn: false }
-    expect(isUnread(food, emptySeen())).toBe(true)
-    expect(isUnread(food, { lastReadAt: daysAgo(2), lastSeenRevision: null })).toBe(true)
-  })
-
-  it('never marks a rating-hidden food unread, even when manually revealed', () => {
-    const food = { ...item('hidden-food', daysAgo(1)), isHidden: true }
-    expect(isUnread(food, emptySeen())).toBe(false)
-    expect(isUnread(food, { lastReadAt: daysAgo(2), lastSeenRevision: null })).toBe(false)
-    expect(isUnread({ ...food, isHidden: false }, emptySeen())).toBe(true)
-  })
-
   it('calls only items newer than the last chronological marker unread', () => {
     const seen = { lastReadAt: daysAgo(5), lastSeenRevision: 10 }
     expect(isUnread(item('new-note', daysAgo(2)), seen)).toBe(true)
-    expect(isUnread(item('seen-food', daysAgo(5)), seen)).toBe(false)
+    expect(isUnread(item('seen-streak', daysAgo(5)), seen)).toBe(false)
     expect(isUnread(item('older-streak', daysAgo(20)), seen)).toBe(false)
   })
 
@@ -472,7 +284,7 @@ describe('what a visit records', () => {
   it('records the newest time and release-note revision independently', () => {
     expect(
       seenAfterVisit([
-        item('newer-food', 500),
+        item('newer-note', 500),
         item('backdated-note', 10, 117),
         item('streak', 200)
       ])
@@ -511,52 +323,32 @@ describe('feed pagination', () => {
   })
 })
 
-describe('revealing a food from a notice', () => {
-  const items = Array.from({ length: 45 }, (_, index) => ({ key: `food-${index}` }))
+describe('revealing a linked card', () => {
+  const items = Array.from({ length: 45 }, (_, index) => ({ key: `note-${index}` }))
 
   it('includes an older target beyond the first page', () => {
-    const count = newsCountToReveal(items, 20, 'food-35')
+    const count = newsCountToReveal(items, 20, 'note-35')
     expect(count).toBe(36)
-    expect(visibleNewsItems(items, count!, true)).toContainEqual({ key: 'food-35' })
+    expect(visibleNewsItems(items, count!, true)).toContainEqual({ key: 'note-35' })
   })
 
   it('keeps already revealed items visible when the target is near the top', () => {
-    expect(newsCountToReveal(items, 40, 'food-2')).toBe(40)
+    expect(newsCountToReveal(items, 40, 'note-2')).toBe(40)
   })
 
-  it('does not change pagination for a food that has been removed', () => {
+  it('does not change pagination for a card that no longer exists', () => {
     expect(newsCountToReveal(items, 20, 'removed')).toBeNull()
   })
 })
 
 describe('post-type filters', () => {
-  const food = (key: number) => ({ key: `food-${key}`, kind: 'food-shared' as const })
-  const post = (key: number) => ({ key: `post-${key}`, kind: 'post' as const })
-  const note = { key: 'note-1', kind: 'note' as const }
+  const note = (key: number) => ({ key: `note-${key}`, kind: 'note' as const })
   const streak = { key: 'streak-3', kind: 'streak' as const }
 
-  it('offers a Community filter once it reaches the minimum useful size', () => {
-    expect(
-      hasEnoughCommunityItemsForFilter([note, ...Array.from({ length: 4 }, (_, i) => food(i))])
-    ).toBe(false)
-    expect(
-      hasEnoughCommunityItemsForFilter([
-        note,
-        post(1),
-        ...Array.from({ length: 4 }, (_, i) => food(i))
-      ])
-    ).toBe(true)
-  })
-
   it('filters the real post kinds without changing their order', () => {
-    const items = [food(1), note, post(1), streak, food(2)]
+    const items = [note(1), streak, note(2)]
     expect(filterNewsItems(items, 'all')).toEqual(items)
-    expect(filterNewsItems(items, 'community').map((item) => item.key)).toEqual([
-      'food-1',
-      'post-1',
-      'food-2'
-    ])
-    expect(filterNewsItems(items, 'note')).toEqual([note])
+    expect(filterNewsItems(items, 'note')).toEqual([note(1), note(2)])
     expect(filterNewsItems(items, 'streak')).toEqual([streak])
   })
 })
@@ -573,12 +365,12 @@ describe('chronological ordering', () => {
   })
 
   it('does not move a backdated unread note out of date order', () => {
-    const items = [item('newer-food', 1), item('late-note', 10, 117), item('older-food', 20)]
+    const items = [item('newer-streak', 1), item('late-note', 10, 117), item('older-streak', 20)]
     const seen = { lastReadAt: at(5), lastSeenRevision: 116 }
 
-    expect(items.map((entry) => entry.key)).toEqual(['newer-food', 'late-note', 'older-food'])
+    expect(items.map((entry) => entry.key)).toEqual(['newer-streak', 'late-note', 'older-streak'])
     expect(items.filter((entry) => isUnread(entry, seen)).map((entry) => entry.key)).toEqual([
-      'newer-food',
+      'newer-streak',
       'late-note'
     ])
   })
@@ -605,39 +397,5 @@ describe('timezone-free first render', () => {
       timeZone: 'Pacific/Kiritimati'
     })
     expect(local).toBe('2026-08-29')
-  })
-})
-
-describe('notices for conversations the reader joined', () => {
-  const post = {
-    '.key': 'post1',
-    authorId: 'author-1',
-    text: 'Any rice cake tips?',
-    language: 'en',
-    createdAt: 100,
-    lastCommunityCommentAt: 300,
-    lastAuthorCommentAt: 400
-  }
-
-  const threadsAt = (readAt: number) => ({
-    posts: { post1: { lastReadAt: readAt, lastOtherCommentAt: 400 } }
-  })
-
-  it('reports a comment by someone else after the reader last read the thread', () => {
-    expect(communityThreadNotices([], [post], 'reader-1', threadsAt(300))).toEqual([
-      {
-        key: 'thread-post-post1',
-        postKey: 'post1',
-        language: 'en',
-        name: 'Any rice cake tips?',
-        pendingCommentAt: 400
-      }
-    ])
-  })
-
-  it('stays quiet once the thread was opened, for threads not joined and for the owner', () => {
-    expect(communityThreadNotices([], [post], 'reader-1', threadsAt(500))).toEqual([])
-    expect(communityThreadNotices([], [post], 'reader-1', {})).toEqual([])
-    expect(communityThreadNotices([], [post], 'author-1', threadsAt(300))).toEqual([])
   })
 })

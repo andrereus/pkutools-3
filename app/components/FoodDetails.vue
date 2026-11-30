@@ -2,10 +2,9 @@
 import { foodDetailRows } from '../utils/food-details'
 
 // A food's details as label–value rows: the nutrients it has in a two-column
-// grid, then source and Phe calculation. The same in News, admin,
-// Food Search and Own Food.
+// grid, then source and Phe calculation. The same in Food Search and Own Food.
 const props = defineProps({
-  /** Any record with nutrients and provenance: own, shared or reference food. */
+  /** Any record with nutrients and provenance: own or reference food. */
   food: { type: Object, required: true },
   /** Grams the nutrient values are shown for. */
   weight: { type: Number, default: 100 }

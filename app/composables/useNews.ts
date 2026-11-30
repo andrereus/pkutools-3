@@ -1,24 +1,11 @@
 import { useNewsContext, type NewsEntry } from './useNewsContext'
 import { useChangelogNotes } from './useChangelogNotes'
-import { newsEntryTimestamp } from '../utils/news-grouping'
 
-// Merges the release notes with community and diary-derived entries.
+// Merges the release notes with diary-derived entries.
 
 /** The whole page, release notes included. */
 export const useNews = () => {
-  const {
-    locale,
-    foodEntries,
-    postEntries,
-    milestoneEntries,
-    notices,
-    postNotices,
-    threadNotices,
-    commentEntries,
-    showHiddenFoods,
-    hasHiddenFoods,
-    userIsAuthenticated
-  } = useNewsContext()
+  const { locale, milestoneEntries, userIsAuthenticated } = useNewsContext()
   const { notes, ready: notesReady } = useChangelogNotes({ server: true })
 
   const noteEntries = computed<NewsEntry[]>(() =>
@@ -43,22 +30,13 @@ export const useNews = () => {
 
   /** Everything this reader can see, newest first. */
   const items = computed<NewsEntry[]>(() =>
-    [
-      ...noteEntries.value,
-      ...foodEntries.value,
-      ...postEntries.value,
-      ...milestoneEntries.value
-    ].sort((left, right) => newsEntryTimestamp(right) - newsEntryTimestamp(left))
+    [...noteEntries.value, ...milestoneEntries.value].sort(
+      (left, right) => right.createdAt - left.createdAt
+    )
   )
 
   return {
     items,
-    notices,
-    postNotices,
-    threadNotices,
-    commentEntries,
-    showHiddenFoods,
-    hasHiddenFoods,
     userIsAuthenticated,
     notesReady
   }

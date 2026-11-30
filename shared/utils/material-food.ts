@@ -1,6 +1,6 @@
-// The fields whose meaning is endorsed when a food is shared and whose origin
-// matters when a diary snapshot is edited. Keeping this comparison in shared/
-// gives the client confirmation and the server write exactly the same boundary.
+// The fields whose change moves a food's values away from their origin. Keeping
+// this comparison in shared/ gives the client confirmation and the server write
+// exactly the same boundary.
 
 export const NUTRIENT_KEYS = ['protein', 'fat', 'carbs', 'sugar', 'fiber', 'salt'] as const
 
@@ -42,7 +42,7 @@ const nutrientValue = (nutrients: unknown, key: (typeof NUTRIENT_KEYS)[number]):
 export const nutrientsEqual = (left: unknown, right: unknown): boolean =>
   NUTRIENT_KEYS.every((key) => numbersEqual(nutrientValue(left, key), nutrientValue(right, key)))
 
-// A factor-only correction is a material change for community votes.
+// A factor-only correction is a material change too.
 export const hasMaterialFoodChange = (
   before: MaterialFoodValues,
   after: MaterialFoodValues

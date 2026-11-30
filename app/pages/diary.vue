@@ -61,7 +61,6 @@ const defaultItem = {
   phe: null,
   kcal: null,
   note: null,
-  communityFoodKey: null,
   nutrients: null,
   factor: null,
   source: null,
@@ -98,17 +97,19 @@ const showEmojiRefresh = computed(() => {
 })
 
 // Premium extra: one replacement per opened dialog for an emoji that fits the
-// name but isn't wanted. Free users get a new emoji by editing the name. Own
-// Food exempts published foods from this gate because their icon is public;
-// a diary emoji is a private snapshot, so no exemption applies here.
+// name but isn't wanted. Free users get a new emoji by editing the name.
 const canRerollEmoji = computed(() => {
   const name = editedItem.value.name?.trim()
   return isPremium.value && !!editedItem.value.emoji && !!name && !hasRerolledEmoji.value
 })
 
-// The corner button either updates the emoji after a name change or spends the
-// premium reroll
-const showEmojiAction = computed(() => showEmojiRefresh.value || canRerollEmoji.value)
+// The corner button generates an emoji for an entry that has none (legacy or a
+// failed generation), updates it after a name change, or spends the premium
+// reroll, as in Own Food
+const showEmojiAction = computed(() => {
+  if (editedIndex.value === -1 || !editedItem.value.name?.trim()) return false
+  return !editedItem.value.emoji || showEmojiRefresh.value || canRerollEmoji.value
+})
 
 const refreshEmoji = async () => {
   const name = editedItem.value.name?.trim()
@@ -126,6 +127,7 @@ const refreshEmoji = async () => {
     const emoji = await fetchEmojiForFood(name, previousEmoji)
     if (emoji && emoji !== previousEmoji) {
       editedItem.value.emoji = emoji
+      editedItem.value.icon = null
       // Advance the basis so the button hides until the name is edited again;
       // on a failed fetch it stays so the user can retry
       emojiBasisName.value = name
@@ -505,8 +507,7 @@ const deleteItem = async () => {
           const restoredItem = await ensureEmojiForLogEntry(deletedItem)
           await addFoodItemToDiary({
             date: entryDate,
-            ...restoredItem,
-            communityFoodKey: restoredItem.communityFoodKey || undefined
+            ...restoredItem
           })
         } catch (error) {
           console.error('Undo error:', error)
@@ -574,7 +575,6 @@ const save = async () => {
       editedItem.value.note && editedItem.value.note.trim() !== ''
         ? editedItem.value.note.trim()
         : null,
-    communityFoodKey: editedItem.value.communityFoodKey || null,
     nutrients: editedItem.value.nutrients || null,
     // Original provenance and collection history survive; only the monotonic
     // edit flag changes.
@@ -596,9 +596,7 @@ const save = async () => {
       // Add new item - validates server-side with Zod
       await addFoodItemToDiary({
         date: entryDate,
-        ...newLogEntry,
-        // Pass communityFoodKey to increment usage count (will be stored in entry)
-        communityFoodKey: newLogEntry.communityFoodKey || undefined
+        ...newLogEntry
       })
     }
     notifications.success(t('common.saved'))
@@ -645,9 +643,8 @@ const nextDay = () => {
 
 const isToday = computed(() => date.value === format(new Date(), 'yyyy-MM-dd'))
 
-// The News section's posts and release notes start loading with the page, not
-// once the log has appeared, so the section is usually there with it.
-const newsPosts = useDayPosts(date, isToday)
+// The News section's release notes start loading with the page, not once the
+// log has appeared, so the section is usually there with it.
 const { notes: newsNotes } = useChangelogNotes()
 
 const goToday = () => {
@@ -1004,14 +1001,8 @@ defineOgImage('Default', {
               </div>
             </div>
 
-            <!-- Notifications on today, then what happened that day in News,
-                 so an empty day is not blank -->
-            <DiaryDayDigest
-              :date="date"
-              :is-today="isToday"
-              :posts="newsPosts"
-              :notes="newsNotes"
-            />
+            <!-- What happened that day in News, so an empty day is not blank -->
+            <DiaryDayDigest :date="date" :is-today="isToday" :notes="newsNotes" />
 
             <div
               v-if="selectedDayLog.length === 0"
@@ -1089,16 +1080,15 @@ defineOgImage('Default', {
                           class="food-icon"
                           alt="Food Icon"
                         />
-                        <img
+                        <span
                           v-if="
                             (item.icon === undefined || item.icon === null || item.icon === '') &&
                             (item.emoji === undefined || item.emoji === null)
                           "
-                          :src="'/images/food-icons/organic-food.svg'"
-                          width="25"
-                          class="food-icon"
-                          alt="Food Icon"
-                        />
+                          class="ml-0.5 mr-1 text-xl opacity-50 inline-block align-middle leading-none"
+                          aria-hidden="true"
+                          >🍽</span
+                        >
                         <span
                           v-if="
                             (item.icon === undefined || item.icon === null || item.icon === '') &&
@@ -1181,7 +1171,7 @@ defineOgImage('Default', {
         ref="dialog2"
         :title="formTitle"
         :meta="editedItemTime"
-        :emoji="editedItem.emoji || ''"
+        :emoji="editedIndex > -1 ? editedItem.emoji || '🍽' : ''"
         :emoji-refreshable="showEmojiAction"
         :emoji-refreshing="isRefreshingEmoji"
         :loading="isSaving"

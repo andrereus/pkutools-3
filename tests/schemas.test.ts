@@ -3,11 +3,7 @@ import {
   DiaryEntrySchema,
   LabValueSchema,
   OwnFoodSchema,
-  OwnFoodSaveSchema,
   OwnFoodUpdateSchema,
-  CommunityVoteSchema,
-  CommunityFoodCommentSchema,
-  CommunityFoodCommentDeleteSchema,
   CreateDaySchema,
   UpdateDaySchema,
   UpdateFoodItemSchema,
@@ -140,8 +136,7 @@ describe('DiaryEntrySchema', () => {
       icon: null,
       pheReference: null,
       kcalReference: null,
-      note: null,
-      communityFoodKey: null
+      note: null
     })
     expect(result.success).toBe(true)
   })
@@ -170,9 +165,8 @@ describe('DiaryEntrySchema', () => {
 })
 
 // Provenance travels with an entry so the diary and the diet report can say
-// where a value came from, and so a later feature can decide what may be
-// re-shared. Zod strips whatever it doesn't declare, so anything missing here
-// is silently dropped on its way to Firebase.
+// where a value came from. Zod strips whatever it doesn't declare, so anything
+// missing here is silently dropped on its way to Firebase.
 describe('DiaryEntrySchema provenance', () => {
   it('accepts nutrients, factor, source and sourceId', () => {
     const result = DiaryEntrySchema.parse({
@@ -256,8 +250,7 @@ describe('DiaryEntrySchema provenance', () => {
     ).toBe(true)
   })
 
-  // Own foods carry the same provenance, which is what a later feature reads to
-  // decide whether an entry may be shared with the community.
+  // Own foods carry the same provenance.
   it('carries the same fields on own food', () => {
     const result = OwnFoodSchema.parse({
       name: 'Protein shake',
@@ -317,8 +310,8 @@ describe('DiaryEntrySchema provenance', () => {
     expect(DiaryEntrySchema.safeParse({ ...validEntry, source: 'community' }).success).toBe(true)
   })
 
-  // Own foods and community foods are the collections; nothing adds them from
-  // one, so the field is not part of their shape.
+  // Own foods are the collection; nothing adds them from one, so the field is
+  // not part of their shape.
   it('leaves addedFrom off an own food', () => {
     const result = OwnFoodSchema.parse({
       name: 'Protein shake',
@@ -377,30 +370,9 @@ describe('LabValueSchema', () => {
 })
 
 describe('OwnFoodSchema', () => {
-  // Nothing reaches the community database without the user opting in.
-  it('defaults `shared` to false', () => {
-    const result = OwnFoodSchema.parse({ name: 'My shake', phe: 12, kcal: 90 })
-    expect(result.shared).toBe(false)
-  })
-
-  it('keeps an explicit shared:true', () => {
-    expect(OwnFoodSchema.parse({ name: 'My shake', phe: 12, kcal: 90, shared: true }).shared).toBe(
-      true
-    )
-  })
-
   it('rejects negative nutrition values', () => {
     expect(OwnFoodSchema.safeParse({ name: 'x', phe: -1, kcal: 0 }).success).toBe(false)
     expect(OwnFoodSchema.safeParse({ name: 'x', phe: 0, kcal: -1 }).success).toBe(false)
-  })
-
-  it('restricts the community language to the four supported locales', () => {
-    const base = { name: 'x', phe: 1, kcal: 1 }
-    for (const locale of ['en', 'de', 'es', 'fr']) {
-      expect(OwnFoodSaveSchema.safeParse({ ...base, locale }).success).toBe(true)
-    }
-    expect(OwnFoodSaveSchema.safeParse({ ...base, locale: 'it' }).success).toBe(false)
-    expect(OwnFoodSaveSchema.safeParse({ ...base, locale: 'EN' }).success).toBe(false)
   })
 
   it('requires a non-empty entry key on update', () => {
@@ -435,52 +407,6 @@ describe('OwnFoodSchema', () => {
     })
 
     expect(result.data.factor).toBe(27)
-  })
-})
-
-describe('CommunityVoteSchema', () => {
-  it('accepts exactly +1 and -1', () => {
-    expect(CommunityVoteSchema.safeParse({ communityFoodKey: 'k', vote: 1 }).success).toBe(true)
-    expect(CommunityVoteSchema.safeParse({ communityFoodKey: 'k', vote: -1 }).success).toBe(true)
-  })
-
-  // Votes feed a ServerValue.increment, so an out-of-range value would move the
-  // score by an arbitrary amount and could hide a food outright.
-  it('rejects any other vote weight', () => {
-    for (const vote of [0, 2, -2, 100, 1.0001, '1', true, null]) {
-      expect(CommunityVoteSchema.safeParse({ communityFoodKey: 'k', vote }).success).toBe(false)
-    }
-  })
-
-  it('requires a community food key', () => {
-    expect(CommunityVoteSchema.safeParse({ communityFoodKey: '', vote: 1 }).success).toBe(false)
-  })
-})
-
-describe('CommunityFoodCommentSchema', () => {
-  it('distinguishes a new comment from an edit by its optional comment id', () => {
-    expect(
-      CommunityFoodCommentSchema.safeParse({ communityFoodKey: 'food', comment: 'New' }).success
-    ).toBe(true)
-    expect(
-      CommunityFoodCommentSchema.safeParse({
-        communityFoodKey: 'food',
-        commentId: 'comment',
-        comment: 'Edited'
-      }).success
-    ).toBe(true)
-  })
-
-  it('requires the exact comment id for deletion', () => {
-    expect(
-      CommunityFoodCommentDeleteSchema.safeParse({
-        communityFoodKey: 'food',
-        commentId: 'comment'
-      }).success
-    ).toBe(true)
-    expect(CommunityFoodCommentDeleteSchema.safeParse({ communityFoodKey: 'food' }).success).toBe(
-      false
-    )
   })
 })
 

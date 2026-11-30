@@ -747,17 +747,19 @@ const showLogEmojiRefresh = computed(() => {
 })
 
 // Premium extra: one replacement per opened dialog for an emoji that fits the
-// name but isn't wanted. Free users get a new emoji by editing the name. Own
-// Food exempts published foods from this gate because their icon is public;
-// a log item's emoji is a private snapshot, so no exemption applies here.
+// name but isn't wanted. Free users get a new emoji by editing the name.
 const canRerollLogEmoji = computed(() => {
   const name = editedLogItem.value.name?.trim()
   return isPremium.value && !!editedLogItem.value.emoji && !!name && !hasRerolledLogEmoji.value
 })
 
-// The corner button either updates the emoji after a name change or spends the
-// premium reroll
-const showLogEmojiAction = computed(() => showLogEmojiRefresh.value || canRerollLogEmoji.value)
+// The corner button generates an emoji for an entry that has none (legacy or a
+// failed generation), updates it after a name change, or spends the premium
+// reroll, as in Own Food
+const showLogEmojiAction = computed(() => {
+  if (editedLogIndex.value === -1 || !editedLogItem.value.name?.trim()) return false
+  return !editedLogItem.value.emoji || showLogEmojiRefresh.value || canRerollLogEmoji.value
+})
 
 const refreshLogEmoji = async () => {
   const name = editedLogItem.value.name?.trim()
@@ -775,6 +777,7 @@ const refreshLogEmoji = async () => {
     const emoji = await fetchEmojiForFood(name, previousEmoji)
     if (emoji && emoji !== previousEmoji) {
       editedLogItem.value.emoji = emoji
+      editedLogItem.value.icon = null
       // Advance the basis so the button hides until the name is edited again;
       // on a failed fetch it stays so the user can retry
       logEmojiBasisName.value = name
@@ -919,8 +922,6 @@ const saveLogEdit = async () => {
       editedLogItem.value.note && editedLogItem.value.note.trim() !== ''
         ? editedLogItem.value.note.trim()
         : null,
-    // Preserve the community food link so re-adds keep counting usage
-    communityFoodKey: editedLogItem.value.communityFoodKey || null,
     nutrients: editedLogItem.value.nutrients || null,
     ...diaryProvenanceAfterEdit(editedLogItem.value, materialChange)
   }
@@ -1371,16 +1372,15 @@ defineOgImage('Default', {
                   class="food-icon"
                   alt="Food Icon"
                 />
-                <img
+                <span
                   v-if="
                     (item.icon === undefined || item.icon === null || item.icon === '') &&
                     (item.emoji === undefined || item.emoji === null)
                   "
-                  :src="'/images/food-icons/organic-food.svg'"
-                  width="25"
-                  class="food-icon"
-                  alt="Food Icon"
-                />
+                  class="ml-0.5 mr-1 text-xl opacity-50 inline-block align-middle leading-none"
+                  aria-hidden="true"
+                  >🍽</span
+                >
                 <span
                   v-if="
                     (item.icon === undefined || item.icon === null || item.icon === '') &&
@@ -1436,7 +1436,7 @@ defineOgImage('Default', {
           ref="dialog2"
           :title="logFormTitle"
           :meta="editedLogItemTime"
-          :emoji="editedLogItem.emoji || ''"
+          :emoji="editedLogIndex > -1 ? editedLogItem.emoji || '🍽' : ''"
           :emoji-refreshable="showLogEmojiAction"
           :emoji-refreshing="isRefreshingLogEmoji"
           :buttons="[

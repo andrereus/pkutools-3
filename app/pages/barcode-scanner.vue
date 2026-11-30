@@ -39,7 +39,6 @@ const select = ref('other')
 const selectedDate = ref(format(new Date(), 'yyyy-MM-dd'))
 const isSaving = ref(false)
 const saveToOwnFood = ref(false)
-const shareWithCommunity = ref(false)
 const note = ref(null)
 // Open Food Facts has products with nutriments but no name. The name is what
 // every entry is found by later, so it is asked for rather than guessed.
@@ -217,7 +216,6 @@ const onDetect = async (detectedCodes) => {
       // A new product is a new decision — the own-food option starts unchecked
       // rather than carrying over from the product scanned before it.
       saveToOwnFood.value = false
-      shareWithCommunity.value = false
       note.value = null
       nameOverride.value = ''
       // Every product starts on the general factor, which is the highest one.
@@ -453,7 +451,6 @@ const save = async () => {
   // while that request is in flight and would replace the product underneath
   // it; both records have to describe the one the button was pressed for.
   const shouldSaveToOwnFood = saveToOwnFood.value
-  const shouldShareWithCommunity = shareWithCommunity.value
   // The date picker stays editable too, and the entry belongs to the day that
   // was selected when the button was pressed
   const entryDate = selectedDate.value
@@ -482,7 +479,6 @@ const save = async () => {
         phe: logEntry.pheReference,
         kcal: Number(logEntry.kcalReference) || 0,
         note: entryNote,
-        shared: shouldShareWithCommunity,
         source: 'barcode',
         sourceId: logEntry.sourceId,
         factor: logEntry.factor,
@@ -504,7 +500,6 @@ const save = async () => {
     // the diary write is still running.
     if (ownFoodOutcome && !ownFoodOutcome.failure) {
       saveToOwnFood.value = false
-      shareWithCommunity.value = false
     }
     console.error('Save error:', error)
   } finally {
@@ -722,12 +717,7 @@ defineOgImage('Default', {
           </div>
         </div>
 
-        <SaveToOwnFood
-          v-if="userIsAuthenticated"
-          v-model="saveToOwnFood"
-          v-model:note="note"
-          v-model:shared="shareWithCommunity"
-        />
+        <SaveToOwnFood v-if="userIsAuthenticated" v-model="saveToOwnFood" v-model:note="note" />
 
         <PrimaryButton
           v-if="userIsAuthenticated"

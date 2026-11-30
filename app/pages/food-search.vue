@@ -2,12 +2,6 @@
 import { useStore } from '../../stores/index'
 import Fuse from 'fuse.js'
 import { format } from 'date-fns'
-import {
-  communityFoodScore,
-  isCommunityFoodHidden,
-  isShareableSource
-} from '../utils/community-food'
-import { isHiddenByAdmin } from '../utils/hidden-content'
 import { roundReference, scaleToWeight, isReported } from '../utils/nutrition'
 
 const store = useStore()
@@ -15,7 +9,7 @@ const { t, locale } = useI18n()
 const dialog = ref(null)
 const localePath = useLocalePath()
 const notifications = useNotifications()
-const { addFoodItemToDiary, voteCommunityFood } = useApi()
+const { addFoodItemToDiary } = useApi()
 const { ensureEmojiForLogEntry } = useFoodEmoji()
 
 // Reactive state
@@ -25,22 +19,15 @@ const weight = ref(100)
 const name = ref('')
 const emoji = ref('🌱')
 const icon = ref(null)
-const isOwnFood = ref(false)
-const isCommunityFood = ref(false)
-const communityFoodKey = ref(null)
-const isSharedOwnFood = ref(false)
-const isRemovedOwnFood = ref(false)
-const ownFoodCommunityKey = ref(null)
-const selectedOwnFoodKey = ref(null)
 const advancedFood = ref(null)
 const visibleCount = ref(100)
 const loading = ref(false)
 const fuseInstance = ref(null)
 const cachedStaticFood = ref(null)
 const nutrients = ref(null)
-// Where the selected food's values originally came from. For an own or
-// community food that is the origin its contributor recorded — a barcode, a
-// label, a hand-entered number — not the list it was picked from.
+// Where the selected food's values originally came from. For an own food that
+// is the origin recorded when it was saved — a barcode, a label, a
+// hand-entered number — not the list it was picked from.
 const foodSource = ref(null)
 const foodSourceId = ref(null)
 const foodFactor = ref(null)
@@ -51,32 +38,15 @@ const foodMateriallyEdited = ref(false)
 const showUsda = ref(true)
 const showBls = ref(true)
 const showOwn = ref(true)
-const showCommunity = ref(true)
-const sourceRefs = { usda: showUsda, bls: showBls, own: showOwn, community: showCommunity }
+const sourceRefs = { usda: showUsda, bls: showBls, own: showOwn }
 const isSaving = ref(false)
-const isVoting = ref(false)
-const commentsExpanded = ref(false)
 const kcalReference = ref(null)
 const selectedDate = ref(format(new Date(), 'yyyy-MM-dd'))
 const note = ref(null)
 
 // Computed properties
 const userIsAuthenticated = computed(() => store.user !== null)
-const userId = computed(() => store.user?.id)
 const ownFood = computed(() => store.ownFood)
-const communityFoods = computed(() => store.communityFoods)
-
-// Community foods that qualify for this user's search results
-const visibleCommunityFoods = computed(() =>
-  communityFoods.value.filter((item) => {
-    if (item.language !== locale.value) return false
-    // Filter out hidden foods based on score threshold, and those an admin hid
-    if (isCommunityFoodHidden(communityFoodScore(item))) return false
-    if (isHiddenByAdmin(item)) return false
-    if (item.contributorId === userId.value) return false
-    return true
-  })
-)
 
 // Sources the filter offers; pills only appear when a source has content
 const visibleSources = computed(() => {
@@ -85,36 +55,14 @@ const visibleSources = computed(() => {
     { key: 'bls', label: 'BLS' }
   ]
   if (ownFood.value.length > 0) sources.push({ key: 'own', label: t('food-search.own-food') })
-  if (visibleCommunityFoods.value.length > 0)
-    sources.push({ key: 'community', label: t('community.communityFood') })
   return sources
 })
-
-// Get current community food data for dialog (for community foods or shared own foods)
-const currentCommunityFood = computed(() => {
-  const key = communityFoodKey.value || ownFoodCommunityKey.value
-  if (!key) return null
-  return communityFoods.value.find((f) => f['.key'] === key) || null
-})
-
-// The reader's own shared food is edited in Own Food
-const ownFoodEditPath = computed(() =>
-  isSharedOwnFood.value && selectedOwnFoodKey.value
-    ? `${localePath('own-food')}?edit=${encodeURIComponent(selectedOwnFoodKey.value)}`
-    : null
-)
 
 const aiCalculatorPath = computed(() => {
   const text = search.value.trim()
   return text
     ? `${localePath('ai-calculator')}?text=${encodeURIComponent(text)}`
     : localePath('ai-calculator')
-})
-
-// Get user's vote for current community food (stored in voterIds on the community food)
-const currentUserVote = computed(() => {
-  if (!communityFoodKey.value || !currentCommunityFood.value || !userId.value) return null
-  return currentCommunityFood.value.voterIds?.[userId.value] || null
 })
 
 // Rendering thousands of rows at once freezes the page, so only a slice is mounted
@@ -133,29 +81,21 @@ const loadItem = (item) => {
   name.value = item.name
   emoji.value = item.emoji || null
   icon.value = item.icon !== undefined ? item.icon : null
-  isOwnFood.value = item.isOwnFood || false
-  isCommunityFood.value = item.isCommunityFood || false
-  communityFoodKey.value = item.communityFoodKey || null
-  isSharedOwnFood.value = item.isShared || false
-  isRemovedOwnFood.value = item.isRemoved || false
-  ownFoodCommunityKey.value = item.ownFoodCommunityKey || null
-  selectedOwnFoodKey.value = item.ownFoodKey || null
   phe.value = item.phe
   weight.value = 100
   kcalReference.value = item.kcal
   nutrients.value = item.nutrients || null
-  // The values' original source: for an own or community food it travels in
-  // `valueSource` (the list reads `source` only for the BLS/USDA badge), for a
-  // reference database it is the database itself.
+  // The values' original source: for an own food it travels in `valueSource`
+  // (the list reads `source` only for the BLS/USDA badge), for a reference
+  // database it is the database itself.
   foodSource.value = item.valueSource || item.source || null
   foodSourceId.value = item.sourceId || null
   foodFactor.value = item.factor ?? null
   foodMateriallyEdited.value = item.materiallyEdited === true
   // Which list it was picked from, kept apart from where the values came from
-  foodAddedFrom.value = item.isCommunityFood ? 'community' : item.isOwnFood ? 'own-food' : null
+  foodAddedFrom.value = item.isOwnFood ? 'own-food' : null
   note.value = item.note || null
   selectedDate.value = format(new Date(), 'yyyy-MM-dd')
-  commentsExpanded.value = false
   dialog.value.openDialog()
 }
 
@@ -172,10 +112,6 @@ const selectedFoodDetails = computed(() => ({
   materiallyEdited: foodMateriallyEdited.value,
   factor: foodFactor.value
 }))
-
-// An own food whose values came from an AI estimate is never offered to the
-// community, so neither is the shortcut that leads there
-const canShareSelectedOwnFood = computed(() => isShareableSource(foodSource.value))
 
 const save = async () => {
   if (!store.user || store.settings.healthDataConsent !== true) {
@@ -218,10 +154,7 @@ const save = async () => {
 
     await addFoodItemToDiary({
       date: selectedDate.value,
-      ...logEntry,
-      // Pass communityFoodKey to track usage count (will be stored in diary entry)
-      // Check both communityFoodKey (for community foods) and ownFoodCommunityKey (for own shared foods)
-      communityFoodKey: communityFoodKey.value || ownFoodCommunityKey.value || undefined
+      ...logEntry
     })
     notifications.success(t('common.saved'))
     // Close dialog and navigate after successful save
@@ -232,33 +165,6 @@ const save = async () => {
   } finally {
     isSaving.value = false
   }
-}
-
-// Vote on community food
-const vote = async (voteValue) => {
-  if (!communityFoodKey.value || !userIsAuthenticated.value) return
-
-  isVoting.value = true
-  try {
-    await voteCommunityFood({
-      communityFoodKey: communityFoodKey.value,
-      vote: voteValue
-    })
-  } catch (error) {
-    console.error('Vote error:', error)
-  } finally {
-    isVoting.value = false
-  }
-}
-
-// Navigate to own-food page and open edit dialog for this item (share with community)
-const goToShareWithCommunity = () => {
-  const entryKey = selectedOwnFoodKey.value
-  dialog.value?.closeDialog()
-  const path = entryKey
-    ? `${localePath('own-food')}?edit=${encodeURIComponent(entryKey)}`
-    : localePath('own-food')
-  navigateTo(path)
 }
 
 // Build Fuse index from cached data, honoring the source filter
@@ -285,36 +191,7 @@ const buildFuseIndex = () => {
             // reference database
             valueSource: item.source || null,
             materiallyEdited: item.materiallyEdited === true,
-            isOwnFood: true,
-            isCommunityFood: false,
-            isShared: item.shared || false,
-            isRemoved: isHiddenByAdmin(item),
-            ownFoodCommunityKey: item.communityKey || null,
-            ownFoodKey: item['.key']
-          }))
-        : []
-    )
-    .concat(
-      showCommunity.value
-        ? visibleCommunityFoods.value.map((item) => ({
-            name: item.name,
-            icon: item.icon,
-            emoji: item.emoji,
-            phe: item.phe,
-            kcal: item.kcal,
-            note: item.note || null,
-            // Published foods carry the contributor's provenance, so what the
-            // dialog shows about the values matches what an own food shows
-            nutrients: item.nutrients || null,
-            factor: item.factor ?? null,
-            sourceId: item.sourceId || null,
-            valueSource: item.source || null,
-            materiallyEdited: item.materiallyEdited === true,
-            isOwnFood: false,
-            isCommunityFood: true,
-            communityFoodKey: item['.key'],
-            likes: item.likes || 0,
-            dislikes: item.dislikes || 0
+            isOwnFood: true
           }))
         : []
     )
@@ -360,8 +237,7 @@ const loadFoodData = () => {
           source: 'usda',
           sourceId: item.id != null ? String(item.id) : null,
           nutrients: nutrientsOf(item),
-          isOwnFood: false,
-          isCommunityFood: false
+          isOwnFood: false
         }))
         const blsFood = blsData.map((item) => ({
           name: item.name,
@@ -371,8 +247,7 @@ const loadFoodData = () => {
           source: 'bls',
           sourceId: item.id != null ? String(item.id) : null,
           nutrients: nutrientsOf(item),
-          isOwnFood: false,
-          isCommunityFood: false
+          isOwnFood: false
         }))
         cachedStaticFood.value =
           locale.value === 'de' ? blsFood.concat(usdaFood) : usdaFood.concat(blsFood)
@@ -399,7 +274,7 @@ const toggleSource = (key) => {
 }
 
 // Rebuild index when user data changes
-watch([ownFood, communityFoods], () => {
+watch(ownFood, () => {
   if (cachedStaticFood.value) {
     buildFuseIndex()
   }
@@ -540,16 +415,15 @@ defineOgImage('Default', {
                 class="food-icon"
                 alt="Food Icon"
               />
-              <img
+              <span
                 v-if="
                   (item.icon === undefined || item.icon === null || item.icon === '') &&
                   (item.emoji === undefined || item.emoji === null)
                 "
-                :src="'/images/food-icons/organic-food.svg'"
-                width="25"
-                class="food-icon"
-                alt="Food Icon"
-              />
+                class="ml-0.5 mr-1 text-xl opacity-50 inline-block align-middle leading-none"
+                aria-hidden="true"
+                >🍽</span
+              >
               <span
                 v-if="
                   (item.icon === undefined || item.icon === null || item.icon === '') &&
@@ -575,39 +449,12 @@ defineOgImage('Default', {
                 </span>
                 <!-- Own food indicator badge -->
                 <span
-                  v-if="item.isOwnFood && !item.isShared && !item.isRemoved"
+                  v-if="item.isOwnFood"
                   class="inline-flex items-center align-middle rounded-full bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-800 dark:bg-sky-900/30 dark:text-sky-300"
                   :title="$t('food-search.own-food-indicator')"
                 >
                   <LucideUser class="h-3 w-3 mr-1" />
                   {{ $t('food-search.own-food') }}
-                </span>
-                <!-- Own food PKU Tools took out of the community -->
-                <span
-                  v-if="item.isOwnFood && item.isRemoved"
-                  class="inline-flex items-center align-middle rounded-full bg-gray-200 px-2 py-0.5 text-xs font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200"
-                  :title="$t('community.removed')"
-                >
-                  <LucideEyeOff class="h-3 w-3" aria-hidden="true" />
-                  <span class="sr-only">{{ $t('community.removed') }}</span>
-                </span>
-                <!-- Shared own food indicator badge -->
-                <span
-                  v-else-if="item.isOwnFood && item.isShared"
-                  class="inline-flex items-center align-middle rounded-full bg-teal-100 px-2 py-0.5 text-xs font-medium text-teal-800 dark:bg-teal-900/30 dark:text-teal-300"
-                  :title="$t('community.shared')"
-                >
-                  <LucideUsers class="h-3 w-3 mr-1" />
-                  {{ $t('community.sharedBadge') }}
-                </span>
-                <!-- Community food indicator badge -->
-                <span
-                  v-if="item.isCommunityFood"
-                  class="inline-flex items-center align-middle rounded-full bg-teal-100 px-2 py-0.5 text-xs font-medium text-teal-800 dark:bg-teal-900/30 dark:text-teal-300"
-                  :title="$t('community.communityFood')"
-                >
-                  <LucideUsers class="h-3 w-3 mr-1" />
-                  {{ $t('community.communityFood') }}
                 </span>
               </span>
             </span>
@@ -688,67 +535,17 @@ defineOgImage('Default', {
         />
         <NumberInput v-model.number="weight" id-name="weight" :label="$t('common.weight-in-g')" />
         <!-- The blocks below follow one order and spacing on every card and
-             dialog: values, details, note, actions, hint. -->
+             dialog: values, details, note. -->
         <div class="mt-4 flex gap-4 font-semibold text-gray-900 dark:text-white">
           <span class="flex-1">= {{ calculatePhe() }} mg Phe</span>
           <span class="flex-1">= {{ calculateKcal() }} {{ $t('common.kcal') }}</span>
         </div>
 
         <!-- Nutrients for the entered weight, then source and Phe calculation:
-             the same rows as under More in News -->
+             the same rows as in Own Food -->
         <FoodDetails class="mt-3" :food="selectedFoodDetails" :weight="Number(weight) || 0" />
 
         <FoodNote v-if="note" class="mt-3" :note="note" />
-
-        <p v-if="isOwnFood && isRemovedOwnFood" class="mt-3">
-          <span
-            class="inline-flex items-center gap-1 rounded bg-gray-200 px-1.5 text-xs font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200"
-          >
-            <LucideEyeOff class="h-3 w-3" aria-hidden="true" />
-            {{ $t('community.removed') }}
-          </span>
-        </p>
-
-        <!-- Votes, or the figures on the reader's own shared food, and the
-             comment thread: the same row as in News -->
-        <CommunityFoodActions
-          v-if="(isCommunityFood || isSharedOwnFood) && currentCommunityFood && userIsAuthenticated"
-          v-model:comments-expanded="commentsExpanded"
-          :food="currentCommunityFood"
-          :current-user-id="userId"
-          :vote="currentUserVote"
-          :can-vote="isCommunityFood"
-          :busy="isVoting"
-          :edit-to="ownFoodEditPath"
-          @vote="vote"
-          @edit="dialog?.closeDialog()"
-        />
-
-        <!-- An own food that is not shared yet: the same hint as in Own Food,
-             with the way there as its link -->
-        <i18n-t
-          v-if="
-            isOwnFood &&
-            !isSharedOwnFood &&
-            !isRemovedOwnFood &&
-            userIsAuthenticated &&
-            canShareSelectedOwnFood
-          "
-          keypath="own-food.share-hint"
-          tag="p"
-          scope="global"
-          class="mt-3 text-xs text-gray-500 sm:text-sm dark:text-gray-400"
-        >
-          <template #action>
-            <button
-              type="button"
-              class="cursor-pointer text-sky-600 hover:underline dark:text-sky-400"
-              @click="goToShareWithCommunity"
-            >
-              {{ $t('own-food.title') }}
-            </button>
-          </template>
-        </i18n-t>
       </ModalDialog>
     </div>
   </div>

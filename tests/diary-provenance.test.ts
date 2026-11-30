@@ -26,7 +26,6 @@ const ORIGINAL = {
   sourceId: '4009233001234',
   factor: 50,
   addedFrom: 'own-food',
-  communityFoodKey: 'community1',
   createdAt: 1000,
   updatedAt: 1000
 }
@@ -75,8 +74,7 @@ describe('diary item provenance after edits', () => {
       phe: 60,
       source: 'manual',
       sourceId: null,
-      addedFrom: null,
-      communityFoodKey: null
+      addedFrom: null
     })
 
     expect(stored()).toMatchObject({
@@ -86,7 +84,6 @@ describe('diary item provenance after edits', () => {
       sourceId: '4009233001234',
       factor: 50,
       addedFrom: 'own-food',
-      communityFoodKey: 'community1',
       materiallyEdited: true,
       createdAt: 1000
     })
@@ -243,7 +240,6 @@ describe('diary item provenance after edits', () => {
       sourceId: null,
       factor: null,
       addedFrom: null,
-      communityFoodKey: null,
       createdAt: 1000
     }
     fake = createFakeDatabase({
@@ -313,7 +309,6 @@ describe('diary item provenance after edits', () => {
       sourceId: null,
       factor: null,
       addedFrom: null,
-      communityFoodKey: null,
       createdAt: 2000
     }
     fake = createFakeDatabase({
@@ -362,7 +357,6 @@ describe('diary item provenance after edits', () => {
     expect(storedLog()[1]!.itemId).toBeTruthy()
     expect(storedLog()[1]!.itemId).not.toBe('-Ndeleted')
     expect(storedLog()[1]).not.toHaveProperty('addedFrom')
-    expect(storedLog()[1]).not.toHaveProperty('communityFoodKey')
   })
 
   it('rejects a stale submitted item id instead of matching by weaker metadata', async () => {

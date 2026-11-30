@@ -78,10 +78,9 @@ describe('saving a food alongside a diary entry', () => {
     saveOwnFood.mockResolvedValue({ success: true, key: 'entry1', alreadyExists: true })
     const { saveAlongsideDiary } = useSaveToOwnFood()
 
-    await expect(saveAlongsideDiary({ ...FOOD, shared: true })).resolves.toMatchObject({
+    await expect(saveAlongsideDiary(FOOD)).resolves.toEqual({
       alreadyExists: true,
-      failure: null,
-      wantedToShare: true
+      failure: null
     })
   })
 })
@@ -117,17 +116,12 @@ describe('reporting the save', () => {
     expect(success).not.toHaveBeenCalled()
   })
 
-  // A rescan that also asked to share published nothing, so the message has to
-  // point at where sharing is still possible.
-  it('distinguishes a rescan that wanted to share from one that did not', async () => {
+  it('says a rescanned product is already saved', async () => {
     saveOwnFood.mockResolvedValue({ success: true, alreadyExists: true })
     const { saveAlongsideDiary, reportSaved } = useSaveToOwnFood()
 
-    reportSaved(await saveAlongsideDiary({ ...FOOD, shared: false }))
+    reportSaved(await saveAlongsideDiary(FOOD))
     expect(success).toHaveBeenCalledWith('own-food.already-saved')
-
-    reportSaved(await saveAlongsideDiary({ ...FOOD, shared: true }))
-    expect(success).toHaveBeenCalledWith('own-food.already-saved-share')
   })
 
   it('confirms plainly when no own food was asked for', () => {
@@ -142,8 +136,8 @@ describe('reporting the save', () => {
 // A meal split into its foods saves each one, and some can fail while others
 // don't. The message must not claim that none were saved when most were.
 describe('reporting several foods saved at once', () => {
-  const saved = { alreadyExists: false, failure: null, wantedToShare: false }
-  const failed = { alreadyExists: false, failure: 'errors.limit-reached', wantedToShare: false }
+  const saved = { alreadyExists: false, failure: null }
+  const failed = { alreadyExists: false, failure: 'errors.limit-reached' }
 
   it('confirms when every food was saved', () => {
     const { reportSavedMany } = useSaveToOwnFood()

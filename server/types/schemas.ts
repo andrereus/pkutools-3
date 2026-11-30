@@ -20,7 +20,7 @@ const numeric = <T extends z.ZodTypeAny>(schema: T) =>
     schema
   )
 
-// Server-owned timestamps (ms epoch, matching communityFoods). Accepted in
+// Server-owned timestamps (ms epoch). Accepted in
 // request schemas only so round trips (log sync, undo-restore) don't strip
 // them; endpoints decide whether to honor or override the client value.
 // Optional because legacy records were written without them.
@@ -44,16 +44,12 @@ const NutrientsSchema = z.object({
 })
 
 // Where a food's values originally came from, kept whatever the entry passes
-// through afterwards. This is what decides whether an entry may be
-// shared with the community: 'manual', 'ai-label' and 'barcode' are the user's
-// own calculation, while the food-search origins are already searchable for
-// everyone and 'ai-estimate' is a guess, so neither is reshared. The rule lives
-// in utils/community-food.ts (SHAREABLE_FOOD_SOURCES), mirrored client-side.
+// through afterwards.
 //
-// 'own-food' and 'community' are not value origins — a food picked from either
-// list has values that came from somewhere else, which is what `addedFrom`
-// below is for. They stay in the enum because diary entries written before that
-// split carry them here, and every edit revalidates the whole entry.
+// 'own-food' and 'community' are not value origins — a food picked from a list
+// has values that came from somewhere else, which is what `addedFrom` below is
+// for. They stay in the enum because older diary entries carry them here, and
+// every edit revalidates the whole entry.
 export const FoodSourceSchema = z.enum([
   'bls',
   'usda',
@@ -71,6 +67,7 @@ export const FoodSourceSchema = z.enum([
 // to Own Food and logged from there a week later is still `source: 'barcode'`
 // with its barcode, and `addedFrom: 'own-food'` on top. Null for an entry a
 // tool wrote directly, where `source` already says how it was added.
+// 'community' stays valid for older diary entries that carry it.
 export const AddedFromSchema = z.enum(['own-food', 'community'])
 
 // Optional provenance and conversion metadata; legacy records may omit it.
@@ -117,10 +114,9 @@ export const DiaryEntrySchema = z.object({
   phe: numeric(z.number().nonnegative('Phe value must be non-negative')),
   kcal: numeric(z.number().nonnegative('Kcal value must be non-negative')),
   note: z.string().max(500, 'Note is too long').nullable().optional(),
-  communityFoodKey: z.string().nullable().optional(), // Optional: tracks which community food was used (stored in diary entry)
   ...provenanceFields,
-  // Only diary entries are added from somewhere: an own food and a community
-  // food are the collections, not entries in one
+  // Only diary entries are added from somewhere: an own food is the
+  // collection, not an entry in one
   addedFrom: AddedFromSchema.nullable().optional(),
   ...timestampFields
 })
@@ -146,97 +142,13 @@ export const OwnFoodSchema = z.object({
   phe: numeric(z.number().nonnegative('Phe value must be non-negative')),
   kcal: numeric(z.number().nonnegative('Kcal value must be non-negative')),
   note: z.string().max(500, 'Note is too long').nullable().optional(),
-  shared: z.boolean().default(false),
   ...provenanceFields,
   ...timestampFields
 })
 
-// Own food save request schema (includes locale)
-export const OwnFoodSaveSchema = OwnFoodSchema.extend({
-  locale: z.enum(['en', 'de', 'es', 'fr']).optional() // Optional locale from frontend
-})
-
 // ============================================================================
-// Community Food Schemas
+// News Schemas
 // ============================================================================
-
-// Community records are assembled server-side from validated input and trusted
-// metadata. They are not accepted directly at a request boundary, so no
-// separate Zod record schema is needed here.
-
-const firebaseKeySchema = (label: string) =>
-  z
-    .string()
-    .min(1, `${label} is required`)
-    .max(128, `${label} is too long`)
-    .refine(
-      (key) => !['.', '#', '$', '[', ']', '/'].some((character) => key.includes(character)),
-      `${label} is invalid`
-    )
-
-const CommunityFoodKeySchema = firebaseKeySchema('Community food key')
-const CommunityFoodCommentIdSchema = firebaseKeySchema('Comment id')
-
-// Vote schema for community foods
-export const CommunityVoteSchema = z.object({
-  communityFoodKey: CommunityFoodKeySchema,
-  vote: z.union([z.literal(1), z.literal(-1)])
-})
-
-// Comments form a flat chronological conversation. Passing an id edits one
-// existing comment; omitting it appends a new one.
-export const CommunityFoodCommentSchema = z.object({
-  communityFoodKey: CommunityFoodKeySchema,
-  commentId: CommunityFoodCommentIdSchema.optional(),
-  comment: z.string().trim().min(1, 'Comment is required').max(300, 'Comment is too long')
-})
-
-export const CommunityFoodCommentDeleteSchema = z.object({
-  communityFoodKey: CommunityFoodKeySchema,
-  commentId: CommunityFoodCommentIdSchema
-})
-
-// ============================================================================
-// Community Post Schemas
-// ============================================================================
-
-const CommunityPostKeySchema = firebaseKeySchema('Post id')
-
-// A post is shown to readers of the language it was written in, like a shared food.
-// Passing an id edits one existing post; omitting it publishes a new one.
-export const CommunityPostSchema = z.object({
-  postId: CommunityPostKeySchema.optional(),
-  post: z.string().trim().min(1, 'Post is required').max(1000, 'Post is too long'),
-  locale: z.enum(['en', 'de', 'es', 'fr'])
-})
-
-export const CommunityPostDeleteSchema = z.object({
-  postId: CommunityPostKeySchema
-})
-
-// The desired state rather than a toggle, so a repeated request changes nothing.
-export const CommunityPostLikeSchema = z.object({
-  postId: CommunityPostKeySchema,
-  liked: z.boolean()
-})
-
-export const CommunityPostCommentSchema = z.object({
-  postId: CommunityPostKeySchema,
-  commentId: CommunityFoodCommentIdSchema.optional(),
-  comment: z.string().trim().min(1, 'Comment is required').max(300, 'Comment is too long')
-})
-
-export const CommunityPostCommentDeleteSchema = z.object({
-  postId: CommunityPostKeySchema,
-  commentId: CommunityFoodCommentIdSchema
-})
-
-// The owner of a food or post, or someone who commented on it, has read its
-// comments up to now.
-export const CommunityReadSchema = z.object({
-  target: z.enum(['food', 'post']),
-  key: firebaseKeySchema('Key')
-})
 
 // What a News visit covered: the newest time and release-note revision seen.
 export const NewsSeenSchema = z
@@ -247,51 +159,6 @@ export const NewsSeenSchema = z
   .refine((data) => data.lastReadAt !== undefined || data.lastSeenRevision !== undefined, {
     message: 'Nothing seen'
   })
-
-// The optional, unique name shown on someone's posts and comments. Null
-// removes it. Control and invisible formatting characters are refused, since
-// they can make one name look like another.
-export const CommunityProfileSchema = z.object({
-  communityName: z
-    .string()
-    .transform((value) => value.normalize('NFKC').replace(/\s+/g, ' ').trim())
-    .pipe(
-      z
-        .string()
-        .min(2, 'Name is too short')
-        .max(30, 'Name is too long')
-        .regex(/^[^\p{C}]+$/u, 'Name is invalid')
-        .regex(/[\p{L}\p{N}]/u, 'Name is invalid')
-    )
-    .nullable()
-})
-
-// ============================================================================
-// Admin Request Schemas
-// ============================================================================
-
-export const AdminCommunityFoodDeleteSchema = z.object({
-  communityFoodKey: CommunityFoodKeySchema
-})
-
-export const AdminCommunityProfileDeleteSchema = z.object({
-  userId: firebaseKeySchema('User id')
-})
-
-// Hides a food or post, or one comment on it when `commentId` is given, or
-// shows it again.
-export const AdminHideSchema = z.object({
-  target: z.enum(['food', 'post']),
-  key: firebaseKeySchema('Key'),
-  commentId: CommunityFoodCommentIdSchema.optional(),
-  hidden: z.boolean()
-})
-
-export const AdminCommentDeleteSchema = z.object({
-  target: z.enum(['food', 'post']),
-  parentKey: firebaseKeySchema('Parent key'),
-  commentId: CommunityFoodCommentIdSchema
-})
 
 // ============================================================================
 // Diary Request Schemas
@@ -362,7 +229,6 @@ const OwnFoodEditableSchema = OwnFoodSchema.omit({
 
 export const OwnFoodUpdateSchema = z.object({
   entryKey: z.string().min(1, 'Entry key is required'),
-  locale: z.enum(['en', 'de', 'es', 'fr']).optional(), // Optional locale from frontend
   data: OwnFoodEditableSchema
 })
 

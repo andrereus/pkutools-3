@@ -7,11 +7,9 @@ import { isUnread } from '../utils/news-grouping'
  * Of the release notes it only asks the server for the newest one's time and
  * revision, on start and on every page change, so a note published while the
  * app stays open still lights the dot, without loading every note everywhere.
- *
- * Rating warnings do not trigger a dot; new comments on the reader's food or post do.
  */
 export const useNewsBadge = () => {
-  const { foodEntries, postEntries, milestoneEntries, commentEntries } = useNewsContext()
+  const { milestoneEntries } = useNewsContext()
   const seenState = useNewsSeen()
   const { data: latestNote, refresh } = useFetch<{ at: number; revision: number }>(
     '/api/changelog/latest',
@@ -45,12 +43,7 @@ export const useNewsBadge = () => {
 
     return (
       (newestNoteAt > 0 && isUnread(newestNote, seen)) ||
-      [
-        ...foodEntries.value,
-        ...postEntries.value,
-        ...milestoneEntries.value,
-        ...commentEntries.value
-      ].some((entry) => isUnread(entry, seen))
+      milestoneEntries.value.some((entry) => isUnread(entry, seen))
     )
   })
 

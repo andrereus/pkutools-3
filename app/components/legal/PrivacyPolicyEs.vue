@@ -1,6 +1,6 @@
 <template>
   <h1>Política de privacidad</h1>
-  <p>Última actualización: 19 de octubre de 2026</p>
+  <p>Última actualización: 30 de noviembre de 2026</p>
 
   <h2>Quién es responsable</h2>
   <p>
@@ -201,47 +201,6 @@
     cambiar de opinión más tarde borrando los datos de este sitio en tu navegador.
   </p>
 
-  <h2>Compartir un alimento con la comunidad</h2>
-  <p>
-    Tus alimentos propios son privados. Puedes compartir uno con la comunidad marcando la opción
-    correspondiente en ese alimento. Solo se comparte ese alimento: lo que introdujiste sobre él y
-    el idioma en el que lo compartiste. Los comentarios que escribas sobre alimentos de la comunidad
-    también se comparten. Tu nombre y tu correo nunca forman parte de esos datos, y en la aplicación
-    no se muestra nada que te identifique, salvo un nombre en la comunidad que elijas tú.
-  </p>
-  <p>
-    Un alimento compartido lleva tu identificador interno. Eso es lo que lo enlaza con tu propia
-    copia para que puedas seguir editándolo. Tus valoraciones y comentarios también lo llevan.
-  </p>
-  <p>
-    El identificador no se muestra en la aplicación y otros usuarios con sesión iniciada no pueden
-    relacionarlo con tu nombre ni con tu correo. Después de borrar tu cuenta ya no apunta a ninguna
-    cuenta activa, aunque pueden quedar copias temporales en copias de seguridad o registros de los
-    proveedores durante los plazos descritos más abajo.
-  </p>
-  <p>
-    Si prefieres no dejar atrás un alimento compartido, bórralo desde Alimentos propios antes de
-    borrar tu cuenta: eso elimina también la entrada de la comunidad y sus comentarios. Tus
-    comentarios y valoraciones en alimentos de otras personas permanecen donde están.
-  </p>
-
-  <h2>Publicaciones en Novedades</h2>
-  <p>
-    Las publicaciones en Novedades se comparten con la comunidad. Aparecen en el idioma en el que
-    las escribes. Lo mismo ocurre con tus comentarios y tus «me gusta» en publicaciones. Como un
-    alimento compartido, llevan tu identificador interno. Tu nombre de cuenta y tu correo nunca
-    forman parte de ellas.
-  </p>
-  <p>
-    Puedes añadir un nombre en la comunidad en Novedades o en Configuración. Entonces aparece en tus
-    publicaciones y comentarios, también en los anteriores y en los comentarios sobre alimentos. Si
-    lo quitas, vuelven a mostrarse sin nombre.
-  </p>
-  <p>
-    Tus publicaciones con sus comentarios, tus comentarios en publicaciones de otras personas y tu
-    nombre en la comunidad se borran al borrar tu cuenta. Tus «me gusta» permanecen.
-  </p>
-
   <h2>Correos electrónicos</h2>
   <p>
     Los correos sobre novedades de la aplicación son opcionales e independientes de tu
@@ -259,10 +218,6 @@
     ese periodo todavía puede existir una copia. Los proveedores pueden mantener sus propias copias
     residuales en registros o colas de borrado durante los plazos indicados en sus políticas de
     privacidad.
-  </p>
-  <p>
-    Los alimentos compartidos y sus valoraciones y comentarios permanecen, porque otras personas
-    pueden estar usándolos.
   </p>
 
   <h2>Tus derechos</h2>
@@ -305,8 +260,7 @@
   <h2>Seguridad</h2>
   <p>
     Los datos se transmiten por conexiones cifradas y cada cuenta solo puede acceder a sus propios
-    datos y a lo que se ha compartido con la comunidad. Ningún servicio en línea puede garantizar
-    una seguridad absoluta.
+    datos. Ningún servicio en línea puede garantizar una seguridad absoluta.
   </p>
 
   <h2>Cambios en esta política</h2>

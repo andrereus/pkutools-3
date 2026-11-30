@@ -21,7 +21,7 @@ const tiers = computed(() => [
       t('settings.tier-basic-feature-3'),
       t('settings.tier-basic-feature-ai')
     ],
-    notes: [t('settings.tier-basic-note-1'), t('settings.tier-basic-note-3')],
+    notes: [t('settings.tier-basic-note-1')],
     featured: false
   },
   {

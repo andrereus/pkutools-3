@@ -1,6 +1,6 @@
 <template>
   <h1>Terms of Service</h1>
-  <p>Last updated: October 19, 2026</p>
+  <p>Last updated: November 30, 2026</p>
 
   <h2>About PKU Tools</h2>
   <p>
@@ -80,11 +80,6 @@
           <td>Estimates can be confidently wrong. Check anything that matters.</td>
         </tr>
         <tr>
-          <td><strong>Community foods</strong></td>
-          <td>Entered by other users to share, and rated by the community.</td>
-          <td>Nobody verifies the values before they appear.</td>
-        </tr>
-        <tr>
           <td><strong>Your own foods</strong></td>
           <td>Whatever you entered.</td>
           <td>As accurate as your input was.</td>
@@ -106,22 +101,6 @@
   <p>
     Keep your account secure and use the app lawfully. Check anything that matters for your health,
     and make sure the targets you enter are correct.
-  </p>
-
-  <h2>Sharing with the community</h2>
-  <p>
-    Only share food information and write posts and comments that you are allowed to share and
-    reasonably believe are correct. Do not put personal information in any of them. By sharing a
-    food or writing a post or comment, you grant the operator a non-exclusive, royalty-free licence
-    to store, display and adapt that content for as long as it is needed to run the community
-    database, including after your account is deleted.
-  </p>
-  <p>
-    Shared entries and their comments can stay available after you delete your account, because
-    other people may be relying on them. Your posts and your comments on posts are deleted with your
-    account. Not every contribution can be checked, so please report anything that is wrong or
-    should not be there. Contributions and community names that break these terms can be removed or
-    deleted.
   </p>
 
   <h2>Availability</h2>

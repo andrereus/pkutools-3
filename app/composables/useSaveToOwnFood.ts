@@ -13,8 +13,6 @@ export interface OwnFoodSaveOutcome {
   alreadyExists: boolean
   /** Why the save failed, translated. Null when it didn't. */
   failure: string | null
-  /** Whether this save was also asking to publish the food. */
-  wantedToShare: boolean
 }
 
 interface OwnFoodInput {
@@ -24,7 +22,6 @@ interface OwnFoodInput {
   phe: number
   kcal: number
   note?: string | null
-  shared?: boolean
   nutrients?: FoodNutrients | null
   factor?: number | null
   source?: FoodSource | null
@@ -73,14 +70,13 @@ export const useSaveToOwnFood = () => {
    * pressed the button for.
    */
   const saveAlongsideDiary = async (food: OwnFoodInput): Promise<OwnFoodSaveOutcome> => {
-    const wantedToShare = food.shared === true
     try {
       // Silent: the outcome is reported once, below, together with the diary
       // entry — two notifications would replace one another.
       const result = await saveOwnFood(food, { silent: true })
-      return { alreadyExists: result?.alreadyExists === true, failure: null, wantedToShare }
+      return { alreadyExists: result?.alreadyExists === true, failure: null }
     } catch (error) {
-      return { alreadyExists: false, failure: failureReason(error, t, te), wantedToShare }
+      return { alreadyExists: false, failure: failureReason(error, t, te) }
     }
   }
 
@@ -94,11 +90,7 @@ export const useSaveToOwnFood = () => {
       return
     }
     if (outcome?.alreadyExists) {
-      // Sharing applies to the food being saved, and a product that is already
-      // saved isn't saved again — so say where it can be shared instead.
-      notifications.success(
-        t(outcome.wantedToShare ? 'own-food.already-saved-share' : 'own-food.already-saved')
-      )
+      notifications.success(t('own-food.already-saved'))
       return
     }
     notifications.success(t('common.saved'))

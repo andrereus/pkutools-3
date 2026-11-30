@@ -8,7 +8,6 @@ const localePath = useLocalePath()
 const notifications = useNotifications()
 const { updateConsent, updateGettingStarted, updateSettings } = useApi()
 const { handleError } = useErrorHandler()
-const { current: currentCommunityName, save: saveCommunityName } = useCommunityName()
 
 const totalSteps = 5
 const currentStep = ref(1)
@@ -18,20 +17,12 @@ const saving = ref(false)
 const consentGiven = ref(store.settings?.healthDataConsent ?? false)
 const emailConsent = ref(store.settings?.emailConsent ?? false)
 
-// Step 2: Names. Each field shows the stored name until it is edited, since
-// the community name may arrive after the page opens.
+// Step 2: Name. The field shows the stored name until it is edited.
 const usernameDraft = ref(null)
-const communityNameDraft = ref(null)
 const usernameInput = computed({
   get: () => usernameDraft.value ?? store.user?.name ?? '',
   set: (value) => {
     usernameDraft.value = value
-  }
-})
-const communityNameInput = computed({
-  get: () => communityNameDraft.value ?? currentCommunityName.value ?? '',
-  set: (value) => {
-    communityNameDraft.value = value
   }
 })
 
@@ -144,10 +135,8 @@ const handleConsentDeclined = async () => {
   }
 }
 
-// The name is kept in the account's sign-in profile, as in Settings. The
-// community name is saved only when it changed, and the step stays open when
-// it cannot be, e.g. because it is taken.
-const saveNames = async () => {
+// The name is kept in the account's sign-in profile, as in Settings.
+const saveName = async () => {
   saving.value = true
   try {
     const name = usernameInput.value.trim() || null
@@ -161,7 +150,7 @@ const saveNames = async () => {
       // Profile updates don't trigger onAuthStateChanged.
       store.user = { ...store.user, name }
     }
-    if (await saveCommunityName(communityNameInput.value)) currentStep.value = 3
+    currentStep.value = 3
   } catch (error) {
     handleError(error, 'update username')
   } finally {
@@ -335,7 +324,7 @@ defineOgImage('Default', {
       </div>
     </div>
 
-    <!-- Step 2: Names -->
+    <!-- Step 2: Name -->
     <div
       v-if="currentStep === 2"
       class="rounded-xl bg-white dark:bg-gray-900 p-6 shadow-sm ring-1 ring-gray-200 dark:ring-gray-700"
@@ -354,25 +343,12 @@ defineOgImage('Default', {
         v-model="usernameInput"
         id-name="username"
         :label="$t('settings.username')"
-        class="mb-4"
+        class="mb-6"
       />
-      <TextInput
-        v-model="communityNameInput"
-        id-name="community-name"
-        :label="$t('community.name')"
-        class="mb-1"
-      />
-      <p class="mb-6 text-sm text-gray-600 dark:text-gray-400">
-        {{ $t('community.name-help') }}
-      </p>
 
       <div class="flex justify-between">
         <SecondaryButton :text="$t('getting-started.back')" @click="currentStep = 1" />
-        <PrimaryButton
-          :text="$t('getting-started.continue')"
-          :loading="saving"
-          @click="saveNames"
-        />
+        <PrimaryButton :text="$t('getting-started.continue')" :loading="saving" @click="saveName" />
       </div>
     </div>
 

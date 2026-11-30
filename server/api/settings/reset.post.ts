@@ -26,34 +26,8 @@ export default defineAuthedHandler(async ({ event, userId }) => {
       break
     }
     case 'ownFood': {
-      // For ownFood, preserve shared foods to maintain community data integrity
-      const ownFoodRef = db.ref(`/${userId}/ownFood`)
-      const snapshot = await ownFoodRef.once('value')
-      const foods = snapshot.val()
-
-      if (foods) {
-        const deletePromises: Promise<void>[] = []
-        let sharedCount = 0
-
-        for (const [key, food] of Object.entries(foods)) {
-          const foodData = food as { shared?: boolean }
-          if (foodData.shared === true) {
-            // Skip shared foods - preserve them
-            sharedCount++
-          } else {
-            // Delete non-shared foods
-            deletePromises.push(db.ref(`/${userId}/ownFood/${key}`).remove())
-          }
-        }
-
-        await Promise.all(deletePromises)
-
-        return {
-          success: true,
-          type: resetType,
-          sharedFoodsPreserved: sharedCount
-        }
-      }
+      const dataRef = db.ref(`/${userId}/ownFood`)
+      await dataRef.remove()
       break
     }
     default:

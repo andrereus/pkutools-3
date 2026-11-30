@@ -1,5 +1,4 @@
 import { getAuth } from 'firebase/auth'
-import type { FoodContentField } from '#shared/utils/food-content'
 
 // Common nutrients per 100 g, at the precision the source publishes them.
 // Consumed amounts are derived from `weight` on display, never stored.
@@ -13,34 +12,14 @@ export interface FoodNutrients {
 }
 
 // Where the values originally came from, mirroring FoodSourceSchema on the server.
-// 'own-food' and 'community' are legacy values here — a food picked from either
+// 'own-food' and 'community' are legacy values here — a food picked from a
 // list keeps the origin of its values and records the list in `addedFrom`.
 export type FoodSource =
   'bls' | 'usda' | 'own-food' | 'community' | 'barcode' | 'ai-estimate' | 'ai-label' | 'manual'
 
 // Which collection a diary entry was taken from, when that is not its values'
-// origin
+// origin. 'community' stays valid for older diary entries that carry it.
 export type AddedFrom = 'own-food' | 'community'
-
-export interface CommunityFoodComment {
-  '.key': string
-  type: 'comment'
-  authorId: string
-  text: string
-  createdAt: number
-  updatedAt: number
-  /** Hidden by an admin: only its author and admins see it. */
-  hiddenAt?: number
-}
-
-export interface CommunityFoodContentUpdate {
-  '.key': string
-  type: 'content-update'
-  changedFields: FoodContentField[]
-  createdAt: number
-}
-
-export type CommunityFoodThreadEntry = CommunityFoodComment | CommunityFoodContentUpdate
 
 type DiaryItemLocator = { itemId: string; logIndex?: never } | { itemId?: never; logIndex: number }
 
@@ -57,7 +36,6 @@ interface Provenance {
 
 export const useApi = () => {
   const errorHandler = useErrorHandler()
-  const { locale } = useI18n()
 
   // ============================================================================
   // Helper Functions
@@ -126,7 +104,6 @@ export const useApi = () => {
     kcal: number
     note?: string | null
     addedFrom?: AddedFrom | null // Set when the entry was picked from a list
-    communityFoodKey?: string | null // Optional: tracks usage count and stored in diary entry
     createdAt?: number // Only for undo-restore: preserves the original timestamps
     updatedAt?: number
   }
@@ -238,7 +215,6 @@ export const useApi = () => {
       phe: number
       kcal: number
       note?: string | null
-      shared?: boolean
       createdAt?: number // Only for undo-restore: preserves the original timestamps
       updatedAt?: number
     },
@@ -246,18 +222,10 @@ export const useApi = () => {
   ): Promise<{
     success: boolean
     key?: string
-    communityKey?: string
     // Set when the food was recognised by its source id (a rescanned product):
     // the stored entry is returned untouched and nothing was written
     alreadyExists?: boolean
-  }> =>
-    request(
-      '/api/own-food/save',
-      'Save own food',
-      'POST',
-      { ...data, locale: locale.value },
-      options
-    )
+  }> => request('/api/own-food/save', 'Save own food', 'POST', data, options)
 
   const updateOwnFood = (
     data: Pick<Provenance, 'nutrients' | 'factor'> & {
@@ -268,12 +236,10 @@ export const useApi = () => {
       phe: number
       kcal: number
       note?: string | null
-      shared?: boolean
     }
-  ): Promise<{ success: boolean; key?: string; communityKey?: string | null }> =>
+  ): Promise<{ success: boolean; key?: string }> =>
     request('/api/own-food/update', 'Update own food', 'POST', {
       entryKey: data.entryKey,
-      locale: locale.value,
       data: {
         name: data.name,
         icon: data.icon,
@@ -281,7 +247,6 @@ export const useApi = () => {
         phe: data.phe,
         note: data.note,
         kcal: data.kcal,
-        shared: data.shared,
         // Omitted conversion fields retain their stored values.
         ...(data.nutrients !== undefined && { nutrients: data.nutrients }),
         ...(data.factor !== undefined && { factor: data.factor })
@@ -327,116 +292,15 @@ export const useApi = () => {
     request('/api/settings/delete-account', 'Delete account', 'POST')
 
   // ============================================================================
-  // Community Food Operations
+  // News
   // ============================================================================
 
-  const voteCommunityFood = (data: {
-    communityFoodKey: string
-    vote: 1 | -1
-  }): Promise<{
-    success: boolean
-    likes: number
-    dislikes: number
-    score: number
-    hidden: boolean
-  }> => request('/api/community-food/vote', 'Vote community food', 'POST', data)
-
-  const saveCommunityFoodComment = (data: {
-    communityFoodKey: string
-    commentId?: string
-    comment: string
-  }): Promise<{ success: boolean }> =>
-    request('/api/community-food/comment', 'Save community food comment', 'POST', data)
-
-  const deleteCommunityFoodComment = (data: {
-    communityFoodKey: string
-    commentId: string
-  }): Promise<{ success: boolean }> =>
-    request('/api/community-food/comment', 'Delete community food comment', 'DELETE', data)
-
-  // ============================================================================
-  // Community Post Operations
-  // ============================================================================
-
-  // Passing a postId edits that post; omitting it publishes a new one.
-  const saveCommunityPost = (data: {
-    postId?: string
-    post: string
-  }): Promise<{ success: boolean; key?: string }> =>
-    request('/api/community-post', 'Save community post', 'POST', {
-      ...data,
-      locale: locale.value
-    })
-
-  const deleteCommunityPost = (postId: string): Promise<{ success: boolean }> =>
-    request('/api/community-post', 'Delete community post', 'DELETE', { postId })
-
-  const likeCommunityPost = (data: {
-    postId: string
-    liked: boolean
-  }): Promise<{ success: boolean; liked: boolean }> =>
-    request('/api/community-post/like', 'Like community post', 'POST', data)
-
-  const saveCommunityPostComment = (data: {
-    postId: string
-    commentId?: string
-    comment: string
-  }): Promise<{ success: boolean }> =>
-    request('/api/community-post/comment', 'Save community post comment', 'POST', data)
-
-  const deleteCommunityPostComment = (data: {
-    postId: string
-    commentId: string
-  }): Promise<{ success: boolean }> =>
-    request('/api/community-post/comment', 'Delete community post comment', 'DELETE', data)
-
-  // Silent: marking comments as read is housekeeping, not something to report.
   // Silent: the marker is presentation, and the next News visit tries again.
   const markNewsSeen = (data: {
     lastReadAt?: number
     lastSeenRevision?: number
   }): Promise<{ success: boolean }> =>
     request('/api/news-seen', 'Mark news seen', 'POST', data, { silent: true })
-
-  const markCommunityCommentsRead = (data: {
-    target: 'food' | 'post'
-    key: string
-  }): Promise<{ success: boolean }> =>
-    request('/api/community-read', 'Mark comments read', 'POST', data, { silent: true })
-
-  // Null removes the name.
-  const saveCommunityName = (
-    communityName: string | null
-  ): Promise<{ success: boolean; communityName: string | null }> =>
-    request('/api/community-profile', 'Save community name', 'POST', { communityName })
-
-  // ============================================================================
-  // Admin Operations
-  // ============================================================================
-
-  const adminDeleteCommunityPost = (postId: string): Promise<{ success: boolean }> =>
-    request('/api/admin/community-post', 'Admin delete post', 'DELETE', { postId })
-
-  const adminDeleteCommunityFood = (communityFoodKey: string): Promise<{ success: boolean }> =>
-    request('/api/admin/community-food', 'Admin delete food', 'DELETE', { communityFoodKey })
-
-  const adminDeleteCommunityName = (userId: string): Promise<{ success: boolean }> =>
-    request('/api/admin/community-profile', 'Admin remove name', 'DELETE', { userId })
-
-  // Hides a food or post, or one comment on it, or shows it again.
-  const adminSetHidden = (data: {
-    target: 'food' | 'post'
-    key: string
-    commentId?: string
-    hidden: boolean
-  }): Promise<{ success: boolean }> => request('/api/admin/hide', 'Admin hide', 'POST', data)
-
-  const adminDeleteComment = (data: {
-    target: 'food' | 'post'
-    parentKey: string
-    commentId: string
-  }): Promise<{ success: boolean }> =>
-    request('/api/admin/comment', 'Admin delete comment', 'DELETE', data)
 
   return {
     // Diary
@@ -455,25 +319,8 @@ export const useApi = () => {
     saveOwnFood,
     updateOwnFood,
     deleteOwnFood,
-    // Community Food
-    voteCommunityFood,
-    saveCommunityFoodComment,
-    deleteCommunityFoodComment,
-    // Community Post
-    saveCommunityPost,
-    deleteCommunityPost,
-    likeCommunityPost,
-    saveCommunityPostComment,
-    deleteCommunityPostComment,
-    markCommunityCommentsRead,
+    // News
     markNewsSeen,
-    saveCommunityName,
-    // Admin
-    adminDeleteCommunityPost,
-    adminDeleteCommunityFood,
-    adminDeleteCommunityName,
-    adminDeleteComment,
-    adminSetHidden,
     // Settings
     updateSettings,
     updateConsent,

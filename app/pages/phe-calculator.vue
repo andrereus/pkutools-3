@@ -23,7 +23,6 @@ const select = ref('phe')
 const selectedDate = ref(format(new Date(), 'yyyy-MM-dd'))
 const isSaving = ref(false)
 const saveToOwnFood = ref(false)
-const shareWithCommunity = ref(false)
 const note = ref(null)
 
 // Computed properties
@@ -106,7 +105,6 @@ const save = async () => {
 
   // Keep one snapshot for both records while the asynchronous save runs.
   const shouldSaveToOwnFood = saveToOwnFood.value
-  const shouldShareWithCommunity = shareWithCommunity.value
   const entryDate = selectedDate.value
   const entryNote = shouldSaveToOwnFood && note.value?.trim() ? note.value.trim() : null
   if (shouldSaveToOwnFood) logEntry.note = entryNote
@@ -157,7 +155,6 @@ const save = async () => {
         phe: logEntry.pheReference,
         kcal: logEntry.kcalReference,
         note: entryNote,
-        shared: shouldShareWithCommunity,
         source: 'manual',
         ...(logEntry.nutrients && { nutrients: logEntry.nutrients }),
         ...(logEntry.factor && { factor: logEntry.factor })
@@ -178,7 +175,6 @@ const save = async () => {
     // the diary write is still running.
     if (ownFoodOutcome && !ownFoodOutcome.failure) {
       saveToOwnFood.value = false
-      shareWithCommunity.value = false
     }
     console.error('Save error:', error)
   } finally {
@@ -282,12 +278,7 @@ defineOgImage('Default', {
         <span class="flex-1 ml-1 text-lg">= {{ calculateKcal() }} {{ $t('common.kcal') }}</span>
       </div>
 
-      <SaveToOwnFood
-        v-if="userIsAuthenticated"
-        v-model="saveToOwnFood"
-        v-model:note="note"
-        v-model:shared="shareWithCommunity"
-      />
+      <SaveToOwnFood v-if="userIsAuthenticated" v-model="saveToOwnFood" v-model:note="note" />
     </fieldset>
 
     <PrimaryButton

@@ -89,7 +89,7 @@ const store = useStore()
 const { t } = useI18n()
 const localePath = useLocalePath()
 
-// Features data (8 items for even layout: short descriptions, merged Own & Community Foods, merged AI features)
+// Features data (8 items for even layout: short descriptions, merged AI features)
 const features = [
   {
     name: 'features.search-name',
@@ -148,8 +148,8 @@ const features = [
     route: 'blood-values'
   },
   {
-    name: 'features.own-community-name',
-    description: 'features.own-community-description',
+    name: 'features.own-food-name',
+    description: 'features.own-food-description',
     icon: LucideApple,
     iconBg: 'bg-teal-500',
     iconColor: 'text-white',

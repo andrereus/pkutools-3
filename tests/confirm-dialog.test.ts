@@ -10,7 +10,7 @@ vi.stubGlobal('readonly', readonly)
 const { useConfirm } = await import('../app/composables/useConfirm')
 
 const ASK = { title: 'Correct the food type?' }
-const THEN_ASK = { title: 'Reset the votes?' }
+const THEN_ASK = { title: 'Delete the food?' }
 
 describe('asking two questions in a row', () => {
   beforeEach(() => vi.useFakeTimers())
@@ -27,7 +27,7 @@ describe('asking two questions in a row', () => {
     // Long enough for the answered question's cleanup to have fired
     vi.advanceTimersByTime(1000)
 
-    expect(confirmState.value).toMatchObject({ title: 'Reset the votes?' })
+    expect(confirmState.value).toMatchObject({ title: 'Delete the food?' })
     expect(showConfirm.value).toBe(true)
 
     handleConfirm()
@@ -45,7 +45,7 @@ describe('asking two questions in a row', () => {
     const second = confirm(THEN_ASK)
     vi.advanceTimersByTime(1000)
 
-    expect(confirmState.value).toMatchObject({ title: 'Reset the votes?' })
+    expect(confirmState.value).toMatchObject({ title: 'Delete the food?' })
     handleConfirm()
     await expect(second).resolves.toBe(true)
   })

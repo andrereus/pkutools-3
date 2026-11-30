@@ -12,16 +12,6 @@ const unsubscribes = new Map<string, ReturnType<typeof vi.fn>>()
 vi.mock(import('firebase/database'), () => ({
   getDatabase: () => ({}),
   ref: (_db: unknown, path: string) => ({ path }),
-  // A query is named by its ref's path and its constraints, so two queries on
-  // one path stay apart.
-  query: (dbRef: { path: string }, ...constraints: string[]) => ({
-    path: [dbRef.path, ...constraints].join('|')
-  }),
-  orderByChild: (child: string) => `orderByChild=${child}`,
-  limitToLast: (limit: number) => `limitToLast=${limit}`,
-  equalTo: (value: string) => `equalTo=${value}`,
-  startAt: (value: string) => `startAt=${value}`,
-  endAt: (value: string) => `endAt=${value}`,
   onValue: (dbRef: { path: string }, callback: Listener) => {
     listeners.set(dbRef.path, callback)
     const unsubscribe = vi.fn()
@@ -128,87 +118,17 @@ describe('store data binding', () => {
     expect(store.settings.labUnit).toBe('mgdl')
   })
 
-  it('follows the posts the reader commented on where someone else wrote since', () => {
+  it("reads the account's News marker", () => {
     const store = useStore()
     store.user = { id: 'user-1' }
     store.initRef()
-    const followed = () =>
-      [...listeners.keys()].filter((path) => path.startsWith('communityPosts/')).sort()
+    expect(store.readState.loaded).toBe(false)
 
-    const own = { lastReadAt: 300 }
-    emit('user-1/readState', {
-      posts: {
-        old: { lastReadAt: 100, lastOtherCommentAt: 200 },
-        quiet: { lastReadAt: 300, lastOtherCommentAt: 0 },
-        read: { lastReadAt: 400, lastOtherCommentAt: 300 },
-        own
-      }
+    emit('user-1/readState/news', { lastReadAt: 200, lastSeenRevision: 7 })
+    expect(store.readState).toEqual({
+      loaded: true,
+      news: { lastReadAt: 200, lastSeenRevision: 7 }
     })
-    expect(followed()).toEqual(['communityPosts/old'])
-    emit('communityPosts/old', { authorId: 'user-2', text: 'Old post' })
-    expect(store.followedCommunityPosts).toEqual({
-      old: { authorId: 'user-2', text: 'Old post', '.key': 'old' }
-    })
-
-    // Reading it keeps it for the session; leaving the conversation ends it.
-    emit('user-1/readState', {
-      posts: { old: { lastReadAt: 500, lastOtherCommentAt: 200 }, own }
-    })
-    expect(unsubscribes.get('communityPosts/old')).not.toHaveBeenCalled()
-    emit('user-1/readState', { posts: { own } })
-    expect(unsubscribes.get('communityPosts/old')).toHaveBeenCalledTimes(1)
-    expect(store.followedCommunityPosts).toEqual({})
-  })
-
-  it('loads the newest posts in one language, as many as asked for', () => {
-    const store = useStore()
-    store.user = { id: 'user-1' }
-    store.initRef()
-    store.setFeedQuery('de')
-
-    const feed =
-      'communityPosts|orderByChild=languageCreatedAt|startAt=de_|endAt=de_~|limitToLast=20'
-    emit(feed, { p1: { text: 'Hallo', language: 'de' } })
-    expect(store.communityPosts).toEqual([{ text: 'Hallo', language: 'de', '.key': 'p1' }])
-    expect(store.feedLoaded).toBe(true)
-
-    store.setFeedQuery('de', 40)
-    expect(unsubscribes.get(feed)).toHaveBeenCalledTimes(1)
-    expect(store.feedLoaded).toBe(false)
-    expect(listeners.has(feed.replace('limitToLast=20', 'limitToLast=40'))).toBe(true)
-  })
-
-  it('follows the post the current link points to, and only that one', () => {
-    const store = useStore()
-    store.user = { id: 'user-1' }
-    store.initRef()
-    store.followLinkedPost('linked')
-
-    emit('communityPosts/linked', { text: 'Old', language: 'de' })
-    expect(store.followedCommunityPosts).toEqual({
-      linked: { text: 'Old', language: 'de', '.key': 'linked' }
-    })
-
-    store.followLinkedPost('next')
-    expect(unsubscribes.get('communityPosts/linked')).toHaveBeenCalledTimes(1)
-    expect(listeners.has('communityPosts/next')).toBe(true)
-  })
-
-  it('ignores a link whose post ID is not a database key', () => {
-    const store = useStore()
-    store.user = { id: 'user-1' }
-    store.initRef()
-    for (const postId of ['a.b', 'a/b', 'a#b', '']) store.followLinkedPost(postId)
-    expect([...listeners.keys()].filter((path) => path.startsWith('communityPosts/'))).toEqual([])
-  })
-
-  it('binds the community foods listener globally', () => {
-    const store = useStore()
-    store.user = { id: 'user-1' }
-    store.initRef()
-
-    emit('communityFoods', { '-Nxyz': { name: 'Rice cake', phe: 60 } })
-    expect(store.communityFoods).toEqual([{ name: 'Rice cake', phe: 60, '.key': '-Nxyz' }])
   })
 })
 
@@ -222,13 +142,10 @@ describe('store account switching', () => {
 
     const firstRound = new Map(unsubscribes)
     expect([...firstRound.keys()].sort()).toEqual([
-      'admins',
-      'communityFoods',
-      'communityProfiles',
       'user-1/labValues',
       'user-1/ownFood',
       'user-1/pheDiary',
-      'user-1/readState',
+      'user-1/readState/news',
       'user-1/settings'
     ])
 
@@ -246,7 +163,6 @@ describe('store account switching', () => {
 
     emit('user-1/pheDiary', { '-Nabc': { date: '2026-07-26', phe: 300 } })
     emit('user-1/labValues', { '-Nlab': { date: '2026-07-20', phe: 240 } })
-    emit('communityFoods', { '-Nfood': { name: 'Rice cake', phe: 60 } })
     emit('user-1/settings', { maxPhe: 300, healthDataConsent: true })
     expect(store.pheDiary).toHaveLength(1)
 
@@ -258,7 +174,6 @@ describe('store account switching', () => {
     expect(store.pheDiary).toEqual([])
     expect(store.labValues).toEqual([])
     expect(store.ownFood).toEqual([])
-    expect(store.communityFoods).toEqual([])
     expect(store.settings.maxPhe).toBeNull()
     expect(store.settings.healthDataConsent).toBe(false)
     expect(store.settingsLoaded).toBe(false)
@@ -283,7 +198,6 @@ describe('store account switching', () => {
     store.user = { id: 'user-1' }
     store.initRef()
     emit('user-1/pheDiary', { '-Nabc': { date: '2026-07-26', phe: 300 } })
-    emit('communityFoods', { '-Nfood': { name: 'Rice cake', phe: 60 } })
     emit('user-1/settings', { maxPhe: 300 })
 
     const bound = new Map(unsubscribes)
@@ -291,7 +205,6 @@ describe('store account switching', () => {
 
     expect(store.user).toBeNull()
     expect(store.pheDiary).toEqual([])
-    expect(store.communityFoods).toEqual([])
     expect(store.settings.maxPhe).toBeNull()
     expect(store.settingsLoaded).toBe(false)
     for (const unsubscribe of bound.values()) {

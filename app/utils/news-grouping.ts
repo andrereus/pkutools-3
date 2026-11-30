@@ -1,16 +1,11 @@
-// Feed order, displayed dates and read state use the latest food content edit,
-// falling back to publication time. Release notes also carry a revision so a
-// note deployed after its displayed date can still be new without moving it out
-// of chronological position.
+// Feed order, displayed dates and read state use each entry's time. Release
+// notes also carry a revision so a note deployed after its displayed date can
+// still be new without moving it out of chronological position.
 
 export interface SeenEntry {
   key: string
   createdAt: number
-  contentUpdatedAt?: number
   revision?: number
-  /** A food shared by the current reader. */
-  isOwn?: boolean
-  isHidden?: boolean
 }
 
 export interface SeenState {
@@ -18,33 +13,20 @@ export interface SeenState {
   lastSeenRevision: number | null
 }
 
-export type NewsPostFilter = 'all' | 'note' | 'community' | 'streak'
+export type NewsPostFilter = 'all' | 'note' | 'streak'
 
-type NewsKind = 'note' | 'food-shared' | 'post' | 'streak'
+type NewsKind = 'note' | 'streak'
 
 interface FilterableNewsItem {
   kind: NewsKind
 }
 
-// Shared foods and posts are both the community's.
-const FILTER_KINDS: Record<Exclude<NewsPostFilter, 'all'>, readonly NewsKind[]> = {
-  note: ['note'],
-  community: ['food-shared', 'post'],
-  streak: ['streak']
-}
-
 export const NEWS_PAGE_SIZE = 20
-export const MIN_COMMUNITY_ITEMS_FOR_NEWS_FILTER = 5
-
-export const hasEnoughCommunityItemsForFilter = (items: readonly FilterableNewsItem[]): boolean =>
-  items.filter((item) => FILTER_KINDS.community.includes(item.kind)).length >=
-  MIN_COMMUNITY_ITEMS_FOR_NEWS_FILTER
 
 export const filterNewsItems = <T extends FilterableNewsItem>(
   items: readonly T[],
   filter: NewsPostFilter
-): T[] =>
-  filter === 'all' ? [...items] : items.filter((item) => FILTER_KINDS[filter].includes(item.kind))
+): T[] => (filter === 'all' ? [...items] : items.filter((item) => item.kind === filter))
 
 export const emptySeen = (): SeenState => ({ lastReadAt: null, lastSeenRevision: null })
 
@@ -52,32 +34,14 @@ export const emptySeen = (): SeenState => ({ lastReadAt: null, lastSeenRevision:
 export const isNewsTimestamp = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value > 0
 
-/** Shared by feed placement and the button that indicates an existing history. */
-export const hasContentUpdate = (entry: {
-  createdAt?: unknown
-  contentUpdatedAt?: unknown
-}): entry is { createdAt: number; contentUpdatedAt: number } =>
-  isNewsTimestamp(entry.createdAt) &&
-  isNewsTimestamp(entry.contentUpdatedAt) &&
-  entry.contentUpdatedAt > entry.createdAt
-
-/** One timestamp for feed order, the date on each card and read state. */
-export const newsEntryTimestamp = (entry: {
-  createdAt: number
-  contentUpdatedAt?: unknown
-}): number => (hasContentUpdate(entry) ? entry.contentUpdatedAt : entry.createdAt)
-
 /**
  * A timestamp covers ordinary chronological events. A release-note revision is
  * a second, independent check for a note that first appears behind that time.
  */
 export const isUnread = (entry: SeenEntry, seen: SeenState): boolean => {
-  // Own shares and rating-hidden foods should not get unread decoration or
-  // trigger the badge. Contributor feedback warnings stay on the News page.
-  if (entry.isOwn || entry.isHidden) return false
-  const timestamp = newsEntryTimestamp(entry)
   const newerThanTime =
-    isNewsTimestamp(timestamp) && (seen.lastReadAt === null || timestamp > seen.lastReadAt)
+    isNewsTimestamp(entry.createdAt) &&
+    (seen.lastReadAt === null || entry.createdAt > seen.lastReadAt)
   const newerRevision =
     isNewsTimestamp(entry.revision) &&
     (seen.lastSeenRevision === null || entry.revision > seen.lastSeenRevision)
@@ -93,9 +57,9 @@ export const isUnread = (entry: SeenEntry, seen: SeenState): boolean => {
 export const seenAfterVisit = (items: SeenEntry[], now = Date.now()): SeenState => {
   const seen = emptySeen()
   for (const item of items) {
-    const timestamp = newsEntryTimestamp(item)
-    if (isNewsTimestamp(timestamp) && timestamp <= now) {
-      seen.lastReadAt = seen.lastReadAt === null ? timestamp : Math.max(seen.lastReadAt, timestamp)
+    if (isNewsTimestamp(item.createdAt) && item.createdAt <= now) {
+      seen.lastReadAt =
+        seen.lastReadAt === null ? item.createdAt : Math.max(seen.lastReadAt, item.createdAt)
     }
     if (isNewsTimestamp(item.revision)) {
       seen.lastSeenRevision =

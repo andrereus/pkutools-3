@@ -1,6 +1,6 @@
 <template>
   <h1>Datenschutzerklärung</h1>
-  <p>Stand: 19. Oktober 2026</p>
+  <p>Stand: 30. November 2026</p>
 
   <h2>Wer ist verantwortlich</h2>
   <p>
@@ -202,47 +202,6 @@
     deine Auswahl später ändern, indem du die Websitedaten von PKU Tools im Browser löschst.
   </p>
 
-  <h2>Lebensmittel mit der Community teilen</h2>
-  <p>
-    Eigene Lebensmittel sind privat. Du kannst ein einzelnes Lebensmittel mit der Community teilen,
-    indem du die Option dafür setzt. Geteilt wird nur dieses Lebensmittel: was du dazu eingetragen
-    hast und die Sprache, in der du es geteilt hast. Kommentare, die du zu Community-Lebensmitteln
-    schreibst, werden ebenfalls geteilt. Name und E-Mail-Adresse gehören nie dazu. In der App wird
-    nichts angezeigt, was dich identifiziert. Ausnahme ist ein Community-Name, den du selbst wählst.
-  </p>
-  <p>
-    Ein geteiltes Lebensmittel trägt deine interne Nutzer-ID. Sie verbindet es mit deiner eigenen
-    Kopie, damit du es weiter bearbeiten kannst. Auch deine Bewertungen und Kommentare tragen sie.
-  </p>
-  <p>
-    Die ID wird in der App nicht angezeigt. Andere angemeldete Nutzer können sie nicht mit deinem
-    Namen oder deiner E-Mail-Adresse verbinden. Nach dem Löschen deines Kontos verweist sie auf kein
-    aktives Konto mehr. Zeitweise Kopien können jedoch in Backups oder Protokollen der Anbieter
-    bleiben, für die unten genannten Zeiträume.
-  </p>
-  <p>
-    Wenn du kein geteiltes Lebensmittel zurücklassen möchtest, lösche es vor der Kontolöschung unter
-    Eigene Lebensmittel. Damit werden auch der Community-Eintrag und seine Kommentare entfernt.
-    Deine Kommentare und Bewertungen zu Lebensmitteln anderer bleiben bestehen.
-  </p>
-
-  <h2>Beiträge in den Neuigkeiten</h2>
-  <p>
-    Beiträge in den Neuigkeiten werden mit der Community geteilt. Sie erscheinen in der Sprache, in
-    der du sie schreibst. Das gilt auch für deine Kommentare und Likes zu Beiträgen. Wie ein
-    geteiltes Lebensmittel tragen sie deine interne Nutzer-ID. Kontoname und E-Mail-Adresse gehören
-    nie dazu.
-  </p>
-  <p>
-    Du kannst in den Neuigkeiten oder in den Einstellungen einen Community-Namen festlegen. Er
-    erscheint dann bei deinen Beiträgen und Kommentaren, auch bei früheren und bei Kommentaren zu
-    Lebensmitteln. Entfernst du ihn, erscheinen sie wieder ohne Namen.
-  </p>
-  <p>
-    Deine Beiträge mit ihren Kommentaren, deine Kommentare zu Beiträgen anderer und dein
-    Community-Name werden mit deinem Konto gelöscht. Deine Likes bleiben bestehen.
-  </p>
-
   <h2>E-Mails</h2>
   <p>
     E-Mails über App-Updates sind freiwillig und unabhängig von deiner Einwilligung in
@@ -259,10 +218,6 @@
     Die Datenbank wird automatisch gesichert. Diese Backups werden 30 Tage aufbewahrt. In diesem
     Zeitraum kann also noch eine Kopie bestehen. Anbieter können eigene Restkopien in Protokollen
     oder Löschwarteschlangen halten, für die in ihren Datenschutzerklärungen genannten Zeiträume.
-  </p>
-  <p>
-    Geteilte Lebensmittel und ihre Bewertungen und Kommentare bleiben, weil andere sie nutzen
-    können.
   </p>
 
   <h2>Deine Rechte</h2>
@@ -303,8 +258,7 @@
   <h2>Sicherheit</h2>
   <p>
     Die Übertragung erfolgt über verschlüsselte Verbindungen. Jedes Konto erreicht nur die eigenen
-    Daten und das, was mit der Community geteilt wurde. Absolute Sicherheit kann kein Onlinedienst
-    zusichern.
+    Daten. Absolute Sicherheit kann kein Onlinedienst zusichern.
   </p>
 
   <h2>Änderungen dieser Erklärung</h2>

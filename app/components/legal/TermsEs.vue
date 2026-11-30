@@ -1,6 +1,6 @@
 <template>
   <h1>Condiciones del servicio</h1>
-  <p>Última actualización: 19 de octubre de 2026</p>
+  <p>Última actualización: 30 de noviembre de 2026</p>
 
   <h2>Sobre PKU Tools</h2>
   <p>
@@ -88,11 +88,6 @@
           </td>
         </tr>
         <tr>
-          <td><strong>Comunidad</strong></td>
-          <td>Introducidos por otros usuarios para compartirlos y valorados por la comunidad.</td>
-          <td>Nadie verifica los valores antes de que aparezcan.</td>
-        </tr>
-        <tr>
           <td><strong>Alimentos propios</strong></td>
           <td>Lo que hayas introducido.</td>
           <td>Su precisión depende de la exactitud de lo que introduzcas.</td>
@@ -116,22 +111,6 @@
   <p>
     Mantén tu cuenta segura y usa la aplicación de forma lícita. Comprueba todo lo que importe para
     tu salud y asegúrate de que los objetivos que introduces son correctos.
-  </p>
-
-  <h2>Compartir con la comunidad</h2>
-  <p>
-    Comparte solo información y escribe solo publicaciones y comentarios que tengas derecho a
-    compartir y que consideres razonablemente correctos. No incluyas datos personales. Al compartir
-    un alimento o escribir una publicación o un comentario concedes al operador una licencia no
-    exclusiva y gratuita para almacenar, mostrar y adaptar ese contenido mientras sea necesario para
-    el funcionamiento de la base de datos de la comunidad, incluso después de que borres tu cuenta.
-  </p>
-  <p>
-    Las entradas compartidas y sus comentarios pueden seguir disponibles después de que borres tu
-    cuenta, porque otras personas pueden depender de ellos. Tus publicaciones y tus comentarios en
-    publicaciones se borran con tu cuenta. No es posible revisar cada aportación, así que informa de
-    cualquier cosa incorrecta o que no debería estar ahí. Las aportaciones y los nombres en la
-    comunidad que incumplan estas condiciones pueden retirarse o eliminarse.
   </p>
 
   <h2>Disponibilidad</h2>

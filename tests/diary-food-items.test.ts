@@ -314,27 +314,3 @@ describe('free-tier diary limit', () => {
     expect(Object.keys(diary())).toHaveLength(21)
   })
 })
-
-describe('community food usage tracking', () => {
-  it('counts a use against the community food that was logged', async () => {
-    fake = createFakeDatabase({
-      'user-1': { pheDiary: {} },
-      communityFoods: { food1: { name: 'Rice cake', phe: 60, usageCount: 4 } }
-    })
-
-    await addFoodItem(requestEvent({ ...ENTRY, date: '2026-07-26', communityFoodKey: 'food1' }))
-    // Usage tracking is fire-and-forget, so let its promise settle.
-    await new Promise((resolve) => setTimeout(resolve, 0))
-
-    const foods = fake.data.communityFoods as Record<string, { usageCount: number }>
-    expect(foods.food1!.usageCount).toBe(5)
-  })
-
-  it('still logs the food when the community key no longer exists', async () => {
-    const result = await addFoodItem(
-      requestEvent({ ...ENTRY, date: '2026-07-26', communityFoodKey: 'deleted' })
-    )
-
-    expect(day(result.key).phe).toBe(27)
-  })
-})

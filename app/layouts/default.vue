@@ -61,10 +61,9 @@ const navigation = computed(() => {
   ]
 })
 
-// Built from the same rule the news page applies — same language filter, same
-// hidden-food filter — so a dot always corresponds to something the page will
-// actually show. Notes reduce to one revision here rather than the whole
-// changelog, which every page would otherwise carry.
+// Built from the same rule the news page applies, so a dot always corresponds
+// to something the page will actually show. Notes reduce to one revision here
+// rather than the whole changelog, which every page would otherwise carry.
 const { hasUnread } = useNewsBadge()
 
 const tabNavigation = computed(() => {
@@ -95,9 +94,6 @@ const userNavigation = computed(() => {
   return [
     { name: 'settings.title', icon: 'LucideSettings', route: 'settings' },
     { name: 'news.title', icon: 'LucideNewspaper', route: 'news' },
-    ...(store.isAdmin === true
-      ? [{ name: 'app.admin', icon: 'LucideShield', route: 'admin' }]
-      : []),
     { name: 'help.title', icon: 'LucideLifeBuoy', route: 'help' },
     { name: 'imprint.title', icon: 'LucideInfo', route: 'imprint' },
     { name: 'terms.title', icon: 'LucideInfo', route: 'terms-of-service' },
