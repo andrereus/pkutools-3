@@ -95,20 +95,17 @@ onUnmounted(() => {
 
 // Type-specific styling
 const typeStyles = {
-  info: 'bg-white dark:bg-gray-900 text-gray-900 dark:text-white border-l-4 border-gray-400 dark:border-gray-500',
-  success: 'bg-white dark:bg-gray-900 text-gray-900 dark:text-white border-l-4 border-sky-500',
-  error: 'bg-white dark:bg-gray-900 text-gray-900 dark:text-white border-l-4 border-red-500',
-  warning: 'bg-white dark:bg-gray-900 text-gray-900 dark:text-white border-l-4 border-amber-500'
+  info: 'text-gray-900 dark:text-white border-l-4 border-gray-400 dark:border-gray-500',
+  success: 'text-gray-900 dark:text-white border-l-4 border-sky-500',
+  error: 'text-gray-900 dark:text-white border-l-4 border-red-500',
+  warning: 'text-gray-900 dark:text-white border-l-4 border-amber-500'
 }
 
 const buttonStyles = {
-  info: 'bg-white dark:bg-gray-900 text-gray-600 hover:text-gray-500 dark:text-gray-400 dark:hover:text-gray-300',
-  success:
-    'bg-white dark:bg-gray-900 text-sky-600 hover:text-sky-500 dark:text-sky-400 dark:hover:text-sky-300',
-  error:
-    'bg-white dark:bg-gray-900 text-red-600 hover:text-red-500 dark:text-red-400 dark:hover:text-red-300',
-  warning:
-    'bg-white dark:bg-gray-900 text-amber-600 hover:text-amber-500 dark:text-amber-400 dark:hover:text-amber-300'
+  info: 'text-gray-600 hover:text-gray-500 dark:text-gray-400 dark:hover:text-gray-300',
+  success: 'text-sky-600 hover:text-sky-500 dark:text-sky-400 dark:hover:text-sky-300',
+  error: 'text-red-600 hover:text-red-500 dark:text-red-400 dark:hover:text-red-300',
+  warning: 'text-amber-600 hover:text-amber-500 dark:text-amber-400 dark:hover:text-amber-300'
 }
 </script>
 
@@ -117,7 +114,7 @@ const buttonStyles = {
   <Teleport to="body">
     <div
       aria-live="assertive"
-      class="pointer-events-none fixed inset-x-0 top-0 z-50 flex items-end px-4 pb-20 pt-6 sm:items-start sm:p-6 lg:pb-6"
+      class="pointer-events-none fixed inset-x-0 top-0 z-50 flex items-end px-4 pb-18 pt-6 sm:items-start sm:p-6 lg:pb-6"
       style="bottom: calc(env(safe-area-inset-bottom, 0px))"
     >
       <div class="flex w-full flex-col items-center space-y-4 sm:items-end">
@@ -133,12 +130,12 @@ const buttonStyles = {
           <div
             v-if="show"
             :class="[
-              'pointer-events-auto w-full max-w-sm rounded-xl shadow-xl ring-1 ring-black/10 dark:ring-white/20',
+              'toast-glass pointer-events-auto w-full max-w-md rounded-2xl sm:max-w-sm',
               typeStyles[type]
             ]"
           >
-            <div class="p-4">
-              <div class="flex items-center">
+            <div class="flex min-h-14 items-center px-4 py-3">
+              <div class="flex w-full items-center">
                 <div class="flex w-0 flex-1 justify-between items-center">
                   <p class="w-0 flex-1 text-sm font-medium text-gray-900 dark:text-white">
                     {{ message }}
@@ -173,3 +170,30 @@ const buttonStyles = {
     </div>
   </Teleport>
 </template>
+
+<style scoped>
+/* Liquid Glass, matching the bottom navigation. Edges are box-shadows so the
+   colored left border stays intact.
+   Keep -webkit-backdrop-filter before the standard property: the build minifier
+   collapses the pair to whichever comes last, and Chromium ignores the prefixed one. */
+.toast-glass {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0.42) 100%);
+  -webkit-backdrop-filter: blur(24px) saturate(200%);
+  backdrop-filter: blur(24px) saturate(200%);
+  box-shadow:
+    0 0 0 0.5px rgba(255, 255, 255, 0.6),
+    0 8px 32px rgba(0, 0, 0, 0.08),
+    0 2px 6px rgba(0, 0, 0, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.5);
+}
+
+:is(.dark *) .toast-glass {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.04) 100%);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.2),
+    0 8px 32px rgba(0, 0, 0, 0.3),
+    0 1px 3px rgba(0, 0, 0, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+</style>

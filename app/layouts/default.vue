@@ -257,7 +257,7 @@ const handleCookieConsent = (consent) => {
                 leave-to-class="transform opacity-0 scale-95"
               >
                 <HeadlessMenuItems
-                  class="absolute left-0 z-10 mt-4 w-64 origin-top-left overflow-hidden rounded-xl bg-white py-1 shadow-lg ring-1 ring-gray-300 focus:outline-hidden dark:bg-gray-900 dark:ring-gray-700"
+                  class="liquid-glass absolute left-0 z-10 mt-4 w-64 origin-top-left overflow-hidden rounded-xl py-1 focus:outline-hidden"
                 >
                   <HeadlessMenuItem
                     v-for="item in navigation"
@@ -266,9 +266,9 @@ const handleCookieConsent = (consent) => {
                   >
                     <a
                       :class="[
-                        active ? 'bg-gray-100 dark:bg-gray-700' : '',
+                        active ? 'bg-black/5 dark:bg-white/10' : '',
                         route.fullPath === $localePath(item.route)
-                          ? 'bg-gray-100 dark:bg-gray-700'
+                          ? 'bg-black/5 dark:bg-white/10'
                           : '',
                         'group flex items-center px-6 py-3 text-gray-700 cursor-pointer dark:text-gray-300'
                       ]"
@@ -321,7 +321,7 @@ const handleCookieConsent = (consent) => {
                 leave-to-class="transform opacity-0 scale-95"
               >
                 <HeadlessMenuItems
-                  class="absolute right-0 z-10 mt-4 w-40 origin-top-right overflow-hidden rounded-xl bg-white py-1 shadow-lg ring-1 ring-gray-300 focus:outline-hidden dark:bg-gray-900 dark:ring-gray-700"
+                  class="liquid-glass absolute right-0 z-10 mt-4 w-40 origin-top-right overflow-hidden rounded-xl py-1 focus:outline-hidden"
                 >
                   <HeadlessMenuItem
                     v-for="localeItem in locales"
@@ -330,8 +330,8 @@ const handleCookieConsent = (consent) => {
                   >
                     <a
                       :class="[
-                        active ? 'bg-gray-100 dark:bg-gray-700' : '',
-                        locale === localeItem.code ? 'bg-gray-100 dark:bg-gray-700' : '',
+                        active ? 'bg-black/5 dark:bg-white/10' : '',
+                        locale === localeItem.code ? 'bg-black/5 dark:bg-white/10' : '',
                         'block px-6 py-3 text-gray-700 cursor-pointer dark:text-gray-300'
                       ]"
                       @click.prevent="
@@ -403,13 +403,13 @@ const handleCookieConsent = (consent) => {
                 leave-to-class="transform opacity-0 scale-95"
               >
                 <HeadlessMenuItems
-                  class="absolute right-0 z-10 mt-4 w-64 origin-top-right divide-y divide-gray-100 overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-gray-300 focus:outline-hidden dark:bg-gray-900 dark:ring-gray-700 dark:divide-gray-700"
+                  class="liquid-glass absolute right-0 z-10 mt-4 w-64 origin-top-right divide-y divide-black/5 overflow-hidden rounded-xl focus:outline-hidden dark:divide-white/10"
                 >
                   <div class="py-1">
                     <HeadlessMenuItem v-if="!userIsAuthenticated" v-slot="{ active, close }">
                       <a
                         :class="[
-                          active ? 'bg-gray-100 dark:bg-gray-700' : '',
+                          active ? 'bg-black/5 dark:bg-white/10' : '',
                           'group flex items-center px-6 py-3 text-gray-700 cursor-pointer dark:text-gray-300'
                         ]"
                         @click.prevent="
@@ -428,7 +428,7 @@ const handleCookieConsent = (consent) => {
                     <HeadlessMenuItem v-if="userIsAuthenticated" v-slot="{ active, close }">
                       <a
                         :class="[
-                          active ? 'bg-gray-100 dark:bg-gray-700' : '',
+                          active ? 'bg-black/5 dark:bg-white/10' : '',
                           'group flex items-center px-6 py-3 text-gray-700 cursor-pointer dark:text-gray-300 ph-no-capture'
                         ]"
                         @click.prevent="
@@ -447,7 +447,7 @@ const handleCookieConsent = (consent) => {
                     <HeadlessMenuItem v-if="userIsAuthenticated" v-slot="{ active, close }">
                       <a
                         :class="[
-                          active ? 'bg-gray-100 dark:bg-gray-700' : '',
+                          active ? 'bg-black/5 dark:bg-white/10' : '',
                           'group flex items-center px-6 py-3 text-gray-700 cursor-pointer dark:text-gray-300'
                         ]"
                         @click.prevent="
@@ -472,9 +472,9 @@ const handleCookieConsent = (consent) => {
                     >
                       <a
                         :class="[
-                          active ? 'bg-gray-100 dark:bg-gray-700' : '',
+                          active ? 'bg-black/5 dark:bg-white/10' : '',
                           route.fullPath === $localePath(item.route)
-                            ? 'bg-gray-100 dark:bg-gray-700'
+                            ? 'bg-black/5 dark:bg-white/10'
                             : '',
                           'group flex items-center px-6 py-3 text-gray-700 cursor-pointer dark:text-gray-300'
                         ]"
@@ -680,7 +680,7 @@ const handleCookieConsent = (consent) => {
 
     <div
       v-if="showCookieBanner"
-      class="fixed bottom-22 lg:bottom-4 left-1/2 transform -translate-x-1/2 z-50 max-w-xl w-full bg-white dark:bg-gray-900 ring-1 ring-gray-200 dark:ring-gray-700 shadow-lg rounded-xl px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+      class="fixed inset-x-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] lg:bottom-4 mx-auto z-50 max-w-md lg:max-w-xl liquid-glass rounded-2xl px-4 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3"
     >
       <span class="text-gray-800 dark:text-gray-100 text-sm">
         {{ $t('cookie-consent.message') }}
@@ -739,19 +739,33 @@ const handleCookieConsent = (consent) => {
    Keep -webkit-backdrop-filter before the standard property: the build minifier
    collapses the pair to whichever comes last, and Chromium ignores the prefixed one. */
 .liquid-glass-top {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0.42) 100%);
-  -webkit-backdrop-filter: blur(24px) saturate(200%);
-  backdrop-filter: blur(24px) saturate(200%);
   box-shadow:
     0 4px 24px rgba(0, 0, 0, 0.06),
     0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
+/* The top bar's glass sits on a pseudo-element: an element with backdrop-filter
+   limits its descendants' backdrop to itself, so the dropdown menus inside the
+   bar could not blur the page below it. */
+.liquid-glass-top::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0.42) 100%);
+  -webkit-backdrop-filter: blur(24px) saturate(200%);
+  backdrop-filter: blur(24px) saturate(200%);
+}
+
 :is(.dark *) .liquid-glass-top {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.04) 100%);
   box-shadow:
     0 4px 24px rgba(0, 0, 0, 0.25),
     0 1px 2px rgba(0, 0, 0, 0.15);
+}
+
+:is(.dark *) .liquid-glass-top::before {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.04) 100%);
 }
 
 /* Liquid Glass - Bottom navigation */

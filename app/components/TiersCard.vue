@@ -58,20 +58,15 @@ const tiers = computed(() => [
   <div
     :class="[
       props.align === 'center' ? 'mx-auto' : '',
-      'my-6 grid max-w-lg grid-cols-1 items-center gap-y-6 sm:gap-y-0 lg:max-w-5xl lg:grid-cols-3'
+      'my-6 grid max-w-lg grid-cols-1 items-center gap-6 lg:max-w-5xl lg:gap-x-4 lg:grid-cols-3'
     ]"
   >
     <div
-      v-for="(tier, tierIdx) in tiers"
+      v-for="tier in tiers"
       :key="tier.id"
       :class="[
-        tier.featured ? 'relative' : 'sm:mx-8 lg:mx-0',
-        tierIdx === 0
-          ? 'rounded-t-xl sm:rounded-b-none lg:rounded-tr-none lg:rounded-bl-xl'
-          : tierIdx === tiers.length - 1
-            ? 'rounded-t-xl sm:rounded-b-none lg:rounded-tl-none lg:rounded-bl-none lg:rounded-tr-xl lg:rounded-br-xl'
-            : '',
-        'rounded-xl p-8 ring-1 ring-gray-200 dark:ring-gray-700'
+        tier.featured ? 'relative' : '',
+        'rounded-xl p-8 lg:px-6 ring-1 ring-gray-200 dark:ring-gray-700'
       ]"
     >
       <h3
