@@ -735,6 +735,10 @@ const handleCookieConsent = (consent) => {
    Keep -webkit-backdrop-filter before the standard property: the build minifier
    collapses the pair to whichever comes last, and Chromium ignores the prefixed one. */
 .liquid-glass-top {
+  /* Safari on iOS 26+ takes the top bar color from this background-color. Without one
+     it samples the bar's pixels, reads the faint dark glass as transparent and blurs the
+     top of the screen over the bar. The alpha is just enough to count as a color. */
+  background-color: rgb(255 255 255 / 0.01);
   box-shadow:
     0 4px 24px rgba(0, 0, 0, 0.06),
     0 1px 2px rgba(0, 0, 0, 0.04);
