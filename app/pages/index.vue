@@ -670,7 +670,7 @@ defineOgImage('Default', {
       </div>
     </div>
 
-    <div class="w-screen ml-[calc(50%-50vw)] bg-white dark:bg-gray-900 py-14 sm:py-20">
+    <div class="w-screen ml-[calc(50%-50vw)] bg-white dark:bg-gray-900 py-8 sm:py-14">
       <div class="mx-auto max-w-5xl px-6 lg:px-8">
         <TiersCard />
       </div>
