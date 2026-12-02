@@ -171,7 +171,6 @@
   "phe-calculator": {
     "title": "Calculateur Phe",
     "description": "Calcule la quantité de Phe pour un poids spécifique ou convertis des protéines en Phe.",
-    "tab-title": "Phe",
     "mode": "Mode d'entrée",
     "type-suggestion-title": "Vérifie le type d'aliment",
     "type-suggestion-message": "Le nom de l'aliment suggère {type}.",
@@ -189,7 +188,6 @@
     "estimate-success": "Valeurs nutritionnelles estimées avec succès",
     "estimate-error": "Échec de l'estimation des valeurs nutritionnelles. Réessaie.",
     "estimate-error-quota": "Service temporairement indisponible en raison de la forte demande. Réessaie demain.",
-    "estimate-error-no-name": "Saisis d'abord un nom d'aliment",
     "estimate-error-no-input": "Saisis un nom d'aliment ou ajoute une photo",
     "estimate-error-invalid-image": "Sélectionne un fichier image valide",
     "estimate-error-image-too-large": "L'image est trop volumineuse. Sélectionne une image plus petite.",
@@ -197,13 +195,7 @@
     "remove-photo": "Supprimer la photo",
     "image-preview": "Aperçu de l'image de l'aliment",
     "estimate-error-firebase": "Service non disponible. Actualise la page et réessaie.",
-    "estimate-error-premium": "Cette fonctionnalité nécessite un abonnement.",
-    "estimate-error-daily-limit": "Limite quotidienne de {limit} estimations atteinte. Réessaie demain.",
-    "estimate-info": "Les valeurs estimées peuvent être inexactes ou incorrectes. Limité à {limit} par jour. Plus avec Premium.",
-    "estimate-info-premium": "Les valeurs estimées peuvent être inexactes ou incorrectes. Limité à {limit} par jour. Plus avec Premium + AI.",
-    "estimate-info-premium-ai": "Les valeurs estimées peuvent être inexactes ou incorrectes. Limité à {limit} par jour.",
-    "use-pro-model": "Utiliser le meilleur modèle d'IA (consomme plus de ton budget IA)",
-    "use-pro-model-info": "Avec cette option, chaque estimation utilise davantage de ton budget quotidien."
+    "estimate-error-daily-limit": "Limite quotidienne de {limit} estimations atteinte. Réessaie demain."
   },
   "ai-calculator": {
     "title": "Calculateur IA",
@@ -288,7 +280,6 @@
     "item-deleted": "Entrée supprimée",
     "note": "Note/Description",
     "note-placeholder": "Optionnel",
-    "has-note": "Note",
     "entry-deleted": "Entrée supprimée",
     "empty-state": {
       "friend": "ami",
@@ -449,7 +440,6 @@
     "forgot-password": "Mot de passe oublié",
     "reset-password": "Réinitialiser le mot de passe",
     "password-sent": "L'e-mail de réinitialisation du mot de passe a été envoyé. Vérifie tes e-mails.",
-    "error": "Malheureusement, cela n'a pas fonctionné.",
     "required": "Obligatoire",
     "min-length": "Minimum 8 caractères",
     "invalid-email": "Adresse e-mail non valide",
@@ -465,7 +455,6 @@
     "install-desktop": "Ordinateur :",
     "install-p4": "Dans Chrome, clique sur l'icône d'installation dans la barre d'adresse.",
     "faq": {
-      "title": "Questions fréquentes",
       "q1": "Qu'est-ce que PKU Tools ?",
       "a1": "PKU Tools est une application nutritionnelle tout-en-un pour les personnes atteintes de phénylcétonurie (PKU). Elle réunit balance, table de composition des aliments, calculatrice et papier et crayon au même endroit pour un régime pauvre en phénylalanine (Phe). Elle t'accompagne au quotidien, mais ne remplace pas les conseils de ton centre métabolique ou de ta diététicienne. Consulte les Conditions d'utilisation pour plus de détails.",
       "q2": "Ai-je besoin d'un compte ?",
@@ -526,8 +515,6 @@
     "scanner-description": "Scanne les codes-barres des produits.",
     "calculator-name": "Calculateur Phe",
     "calculator-description": "Calcule la Phe ou convertis les protéines en Phe.",
-    "estimation-name": "Fonction d'estimation",
-    "estimation-description": "Estime les valeurs de Phe et de calories avec l'IA lorsqu'aucune donnée n'est disponible.",
     "own-food-name": "Aliments personnels",
     "own-food-description": "Enregistre tes aliments personnels pour pouvoir les ajouter à nouveau rapidement.",
     "diary-name": "Journal",
@@ -536,8 +523,6 @@
     "diet-report-description": "Graphiques et résumé de ton régime dans le temps.",
     "blood-values-name": "Valeurs sanguines",
     "blood-values-description": "Suis la Phe et la tyrosine sur des graphiques.",
-    "suggestions-name": "Suggestions 1-clic",
-    "suggestions-description": "Ajoute des suggestions au journal en un seul clic.",
     "ai-features-name": "Calculateur IA",
     "ai-features-description": "Estime le poids et les valeurs nutritionnelles à partir d'une description ou d'une photo de l'aliment, ou lis les valeurs imprimées sur l'étiquette nutritionnelle."
   },
@@ -576,11 +561,7 @@
     "no-consent-explanation": "Le journal, les valeurs sanguines et les aliments personnels ne peuvent enregistrer des données qu'avec ton consentement.",
     "email-consent-title": "Notifications par E-mail",
     "email-consent-subtitle": "Reçois des e-mails sur les mises à jour de l'application et les nouvelles importantes.",
-    "email-consent-given": "Notifications par e-mail activées",
-    "email-consent-not-given": "Notifications par e-mail désactivées",
     "email-consent-date": "Consentement e-mail donné le",
-    "email-consent-accept": "Activer les notifications par e-mail",
-    "email-consent-revoke": "Désactiver les notifications par e-mail",
     "email-consent-updated": "Le consentement e-mail a été mis à jour.",
     "error-updating-email": "Impossible de mettre à jour ton consentement e-mail. Réessaie.",
     "reopen-onboarding": "Revoir les premiers pas"

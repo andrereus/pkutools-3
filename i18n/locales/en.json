@@ -171,7 +171,6 @@
   "phe-calculator": {
     "title": "Phe Calculator",
     "description": "Calculate the amount of Phe for a specific weight or convert protein to Phe.",
-    "tab-title": "Phe",
     "mode": "Input mode",
     "type-suggestion-title": "Check the food type",
     "type-suggestion-message": "The food name suggests {type}.",
@@ -189,7 +188,6 @@
     "estimate-success": "Nutritional values estimated successfully",
     "estimate-error": "Failed to estimate nutritional values. Please try again.",
     "estimate-error-quota": "Service temporarily unavailable due to high demand. Please try again tomorrow.",
-    "estimate-error-no-name": "Please enter a food name first",
     "estimate-error-no-input": "Please enter a food name or add a photo",
     "estimate-error-invalid-image": "Please select a valid image file",
     "estimate-error-image-too-large": "Image is too large. Please select a smaller image.",
@@ -197,13 +195,7 @@
     "remove-photo": "Remove photo",
     "image-preview": "Food image preview",
     "estimate-error-firebase": "Service not available. Please refresh the page and try again.",
-    "estimate-error-premium": "This feature requires a subscription.",
-    "estimate-error-daily-limit": "Daily limit of {limit} estimates reached. Please try again tomorrow.",
-    "estimate-info": "Estimated values can be inaccurate or wrong. Limited to {limit} per day. More with Premium.",
-    "estimate-info-premium": "Estimated values can be inaccurate or wrong. Limited to {limit} per day. More with Premium + AI.",
-    "estimate-info-premium-ai": "Estimated values can be inaccurate or wrong. Limited to {limit} per day.",
-    "use-pro-model": "Use the best AI model (uses more of your AI budget)",
-    "use-pro-model-info": "With this option, each estimate uses more of your daily budget."
+    "estimate-error-daily-limit": "Daily limit of {limit} estimates reached. Please try again tomorrow."
   },
   "ai-calculator": {
     "title": "AI Calculator",
@@ -288,7 +280,6 @@
     "item-deleted": "Entry deleted",
     "note": "Note/Description",
     "note-placeholder": "Optional",
-    "has-note": "Note",
     "entry-deleted": "Entry deleted",
     "empty-state": {
       "friend": "friend",
@@ -449,7 +440,6 @@
     "forgot-password": "Forgot Password",
     "reset-password": "Reset Password",
     "password-sent": "A password reset email has been sent. Please check your inbox.",
-    "error": "That didn't work.",
     "required": "Required",
     "min-length": "Minimum 8 characters",
     "invalid-email": "Invalid email address",
@@ -465,7 +455,6 @@
     "install-desktop": "Desktop:",
     "install-p4": "In Chrome, click the installation icon in the address bar.",
     "faq": {
-      "title": "Frequently asked questions",
       "q1": "What is PKU Tools?",
       "a1": "PKU Tools is an all-in-one nutrition app for people with phenylketonuria (PKU). It combines the scale, nutrition reference table, calculator and pen and paper in one place for a low-phenylalanine (Phe) diet. It supports your everyday diet management but doesn't replace the advice of your metabolic clinic or dietitian. See the Terms of Service for details.",
       "q2": "Do I need an account?",
@@ -526,8 +515,6 @@
     "scanner-description": "Scan product barcodes.",
     "calculator-name": "Phe Calculator",
     "calculator-description": "Calculate Phe or convert protein to Phe.",
-    "estimation-name": "Estimation feature",
-    "estimation-description": "Estimate Phe and calorie values with AI when no values are available.",
     "own-food-name": "Own Foods",
     "own-food-description": "Save your own foods so you can quickly add them again.",
     "diary-name": "Diary",
@@ -536,8 +523,6 @@
     "diet-report-description": "Charts and summary of your diet over time.",
     "blood-values-name": "Blood Values",
     "blood-values-description": "Track Phe and tyrosine in charts.",
-    "suggestions-name": "1-Click Suggestions",
-    "suggestions-description": "Add suggestions to the diary with one click.",
     "ai-features-name": "AI Calculator",
     "ai-features-description": "Estimate weight and nutritional values from a food description or photo, or read the printed values from a nutrition label."
   },
@@ -576,11 +561,7 @@
     "no-consent-explanation": "The diary, blood values and own foods can only store data once you consent.",
     "email-consent-title": "Email Notifications",
     "email-consent-subtitle": "Receive emails about app updates and important news.",
-    "email-consent-given": "Email notifications enabled",
-    "email-consent-not-given": "Email notifications disabled",
     "email-consent-date": "Email consent given on",
-    "email-consent-accept": "Enable email notifications",
-    "email-consent-revoke": "Disable email notifications",
     "email-consent-updated": "Email consent has been updated.",
     "error-updating-email": "Could not update your email consent. Please try again.",
     "reopen-onboarding": "Reopen getting started"

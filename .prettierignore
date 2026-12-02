@@ -6,8 +6,7 @@
 # regeneration.
 public/data/
 scripts/bls-names-i18n.json
-app/assets/data/food-icons-map.json
 
 # Managed by their own tools
 pnpm-lock.yaml
-.infisical.json
+.infisical.yaml

@@ -34,11 +34,3 @@ export function licenseFlags(licenseKey: string | null | undefined): {
 export async function checkPremiumStatus(userId: string): Promise<boolean> {
   return licenseFlags(await readLicenseKey(userId)).premium
 }
-
-/**
- * Checks if a user has premium+AI license status
- * @param userId - The user's Firebase UID
- */
-export async function checkPremiumAIStatus(userId: string): Promise<boolean> {
-  return licenseFlags(await readLicenseKey(userId)).premiumAI
-}
