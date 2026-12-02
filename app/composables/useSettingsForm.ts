@@ -29,8 +29,7 @@ const appSettingsFields = [
 
 export const useSettingsForm = () => {
   const store = useStore()
-  // The store is plain JavaScript, so TypeScript would infer the user as null.
-  const user = () => store.user as { id: string } | null
+  const user = () => store.user
   const { updateSettings } = useApi()
   const notifications = useNotifications()
   const { t } = useI18n()

@@ -25,7 +25,7 @@ describe('material food changes', () => {
     ).toBe(false)
   })
 
-  it.each([
+  it.each<[Record<string, unknown>, string]>([
     [{ name: 'Soy drink' }, 'name'],
     [{ phe: 60 }, 'Phe'],
     [{ kcal: 50 }, 'kcal'],

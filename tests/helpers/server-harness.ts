@@ -1,4 +1,5 @@
 import { vi } from 'vitest'
+import type { Database } from 'firebase-admin/database'
 
 // A small stand-in for the Firebase Admin Realtime Database, plus the handful of
 // Nuxt/h3 auto-imports the API routes call. Enough to drive a route end to end
@@ -183,8 +184,9 @@ export function createFakeDatabase(initial: Data = {}, failWrite?: WriteFailure)
   }
 
   // `ref()` with no path is the database root, which is how a route addresses a
-  // multi-location update (one write across several paths).
-  return { data, db: { ref: (path = '') => makeRef(path) } }
+  // multi-location update (one write across several paths). Only what the routes
+  // call is implemented, so the fake is typed as the real database it replaces.
+  return { data, db: { ref: (path = '') => makeRef(path) } as unknown as Database }
 }
 
 /**

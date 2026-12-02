@@ -7,12 +7,136 @@ import {
   onAuthStateChanged,
   signOut,
   sendPasswordResetEmail,
-  updateProfile
+  updateProfile,
+  type User as FirebaseUser
 } from 'firebase/auth'
-import { getDatabase, ref, onValue } from 'firebase/database'
+import {
+  getDatabase,
+  ref,
+  onValue,
+  type DatabaseReference,
+  type Unsubscribe
+} from 'firebase/database'
 import { defineStore } from 'pinia'
+import type { AddedFrom, FoodNutrients, FoodSource } from '../composables/useApi'
 
-const defaultSettings = {
+// Records saved by older app versions can hold numbers as text, e.g. "150".
+// Read such values through the helpers in utils/nutrition.ts, never with `+`.
+type StoredNumber = number | string
+
+// Every list item carries its database key, added when the list is loaded.
+type Listed<T> = T & { '.key': string }
+
+export interface User {
+  id: string
+  name: string | null
+  email: string | null
+  photoUrl: string | null
+}
+
+export interface DiaryEntry {
+  itemId?: string
+  name: string
+  emoji?: string | null
+  icon?: string | null
+  pheReference?: StoredNumber | null
+  kcalReference?: StoredNumber | null
+  weight: StoredNumber
+  phe: StoredNumber
+  kcal: StoredNumber
+  note?: string | null
+  nutrients?: FoodNutrients | null
+  factor?: StoredNumber | null
+  source?: FoodSource | null
+  sourceId?: string | null
+  materiallyEdited?: boolean
+  addedFrom?: AddedFrom | null
+  createdAt?: number
+  updatedAt?: number
+}
+
+export interface DiaryDay {
+  date: string
+  phe: StoredNumber
+  kcal: StoredNumber
+  log?: DiaryEntry[]
+  // Not every food was logged, so the day stays out of the chart and stats.
+  incomplete?: boolean
+  createdAt?: number
+  updatedAt?: number
+}
+
+export interface LabValue {
+  date: string
+  phe?: StoredNumber | null
+  tyrosine?: StoredNumber | null
+  createdAt?: number
+  updatedAt?: number
+}
+
+export interface OwnFood {
+  name: string
+  emoji?: string | null
+  icon?: string | null
+  phe: StoredNumber
+  kcal: StoredNumber
+  note?: string | null
+  nutrients?: FoodNutrients | null
+  factor?: StoredNumber | null
+  source?: FoodSource | null
+  sourceId?: string | null
+  materiallyEdited?: boolean
+  createdAt?: number
+  updatedAt?: number
+}
+
+export interface ConsentChange {
+  action: 'given' | 'revoked'
+  date: string
+}
+
+export interface Settings {
+  maxPhe: StoredNumber | null
+  maxKcal: StoredNumber | null
+  bloodPheMin: StoredNumber | null
+  bloodPheMax: StoredNumber | null
+  bloodTyrMin: StoredNumber | null
+  bloodTyrMax: StoredNumber | null
+  labUnit: 'mgdl' | 'umoll'
+  progressStyle: 'bars' | 'circles'
+  preferredTool: 'food-search' | 'barcode-scanner' | 'ai-calculator' | 'phe-calculator'
+  license: string | null
+  healthDataConsent: boolean
+  healthDataConsentDate: string | null
+  healthDataConsentHistory: ConsentChange[]
+  emailConsent: boolean
+  emailConsentDate: string | null
+  emailConsentHistory: ConsentChange[]
+  gettingStartedCompleted: boolean
+  estimationCount: number
+  estimationDate: string | null
+}
+
+interface State {
+  user: User | null
+  pheDiary: Listed<DiaryDay>[]
+  labValues: Listed<LabValue>[]
+  ownFood: Listed<OwnFood>[]
+  settings: Settings
+  settingsLoaded: boolean
+  authChecked: boolean
+  pheDiaryLoaded: boolean
+  labValuesLoaded: boolean
+  ownFoodLoaded: boolean
+  userDataFailed: boolean
+  readState: {
+    loaded: boolean
+    news: { lastReadAt: number | null; lastSeenRevision: number | null }
+  }
+  unsubscribeFunctions: Record<string, Unsubscribe>
+}
+
+const defaultSettings: Settings = {
   maxPhe: null,
   maxKcal: null,
   bloodPheMin: null,
@@ -35,7 +159,7 @@ const defaultSettings = {
 }
 
 export const useStore = defineStore('main', {
-  state: () => ({
+  state: (): State => ({
     user: null,
     pheDiary: [],
     labValues: [],
@@ -79,7 +203,7 @@ export const useStore = defineStore('main', {
       }
       this.initRef()
     },
-    async registerWithEmail(email, password, name) {
+    async registerWithEmail(email: string, password: string, name: string) {
       const auth = getAuth()
       auth.useDeviceLanguage()
       const result = await createUserWithEmailAndPassword(auth, email, password)
@@ -94,7 +218,7 @@ export const useStore = defineStore('main', {
       }
       this.initRef()
     },
-    async signInWithEmail(email, password) {
+    async signInWithEmail(email: string, password: string) {
       const auth = getAuth()
       auth.useDeviceLanguage()
       const result = await signInWithEmailAndPassword(auth, email, password)
@@ -106,7 +230,7 @@ export const useStore = defineStore('main', {
       }
       this.initRef()
     },
-    autoSignIn(user) {
+    autoSignIn(user: FirebaseUser) {
       this.user = {
         id: user.uid,
         name: user.displayName,
@@ -145,7 +269,7 @@ export const useStore = defineStore('main', {
         console.error(error)
       }
     },
-    async resetPassword(email) {
+    async resetPassword(email: string) {
       const auth = getAuth()
       auth.useDeviceLanguage()
       await sendPasswordResetEmail(auth, email)
@@ -161,7 +285,7 @@ export const useStore = defineStore('main', {
       this.resetUserData()
 
       const db = getDatabase()
-      const userId = this.user.id
+      const userId = this.user!.id
       const initialState = {
         pheDiary: [],
         labValues: [],
@@ -169,7 +293,11 @@ export const useStore = defineStore('main', {
         settings: { ...defaultSettings }
       }
 
-      const bindRef = (key, dbRef) => {
+      // Database values arrive unchecked, as Firebase delivers them, so they
+      // are written into the store without type checks here.
+      const state = this as unknown as Record<string, unknown>
+
+      const bindRef = (key: keyof typeof initialState, dbRef: DatabaseReference) => {
         const unsubscribe = onValue(
           dbRef,
           (snapshot) => {
@@ -178,23 +306,26 @@ export const useStore = defineStore('main', {
 
             if (data && typeof data === 'object') {
               if (isInitiallyArray) {
-                this[key] = Object.entries(data).map(([key, value]) => ({ ...value, '.key': key }))
+                state[key] = Object.entries(data).map(([key, value]) => ({
+                  ...(value as object),
+                  '.key': key
+                }))
               } else if (key === 'settings') {
-                this[key] = { ...defaultSettings, ...data }
+                state[key] = { ...defaultSettings, ...data }
               } else {
-                this[key] = data
+                state[key] = data
               }
             } else {
               if (isInitiallyArray) {
-                this[key] = []
+                state[key] = []
               } else if (key === 'settings') {
-                this[key] = { ...defaultSettings }
+                state[key] = { ...defaultSettings }
               } else {
-                this[key] = {}
+                state[key] = {}
               }
             }
 
-            this[`${key}Loaded`] = true
+            state[`${key}Loaded`] = true
           },
           (error) => {
             console.error(`Failed to load ${key}:`, error)
@@ -209,7 +340,8 @@ export const useStore = defineStore('main', {
       bindRef('ownFood', ref(db, `${userId}/ownFood`))
       bindRef('settings', ref(db, `${userId}/settings`))
 
-      const marker = (value) => (Number.isSafeInteger(value) && value > 0 ? value : null)
+      const marker = (value: unknown) =>
+        typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : null
       this.unsubscribeFunctions['readState'] = onValue(
         ref(db, `${userId}/readState/news`),
         (snapshot) => {

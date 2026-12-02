@@ -59,9 +59,7 @@ export const useNewsContext = () => {
   const milestoneEntries = computed<NewsEntry[]>(() => {
     if (!userIsAuthenticated.value) return []
 
-    const diaryDays = (store.pheDiary as { date?: string }[]).filter(
-      (day) => !day.date || day.date <= today.value
-    )
+    const diaryDays = store.pheDiary.filter((day) => !day.date || day.date <= today.value)
 
     return streakMilestones(diaryDays).map((milestone) => ({
       key: `streak-${milestone.count}-${milestone.date}`,

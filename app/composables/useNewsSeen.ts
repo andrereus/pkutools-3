@@ -32,11 +32,8 @@ export const useNewsSeen = () => {
   const localReadAt = useState<number | null>('news-seen-last-read-at', () => null)
   const localRevision = useState<number | null>('news-seen-last-seen-revision', () => null)
 
-  // The store is plain JavaScript, so its fields are narrowed here.
-  const userId = computed(() => (store.user as { id?: string } | null)?.id ?? null)
-  const readState = computed(
-    () => store.readState as { loaded: boolean; news: Record<Field, number | null> }
-  )
+  const userId = computed(() => store.user?.id ?? null)
+  const readState = computed(() => store.readState)
   const account = computed(() => readState.value.news)
 
   // The restored sign-in decides whose positions count, and signed in, the

@@ -9,7 +9,7 @@ type Listener = (snapshot: { val: () => unknown }) => void
 const listeners = new Map<string, Listener>()
 const unsubscribes = new Map<string, ReturnType<typeof vi.fn>>()
 
-vi.mock(import('firebase/database'), () => ({
+vi.mock('firebase/database', () => ({
   getDatabase: () => ({}),
   ref: (_db: unknown, path: string) => ({ path }),
   onValue: (dbRef: { path: string }, callback: Listener) => {
@@ -20,7 +20,7 @@ vi.mock(import('firebase/database'), () => ({
   }
 }))
 
-vi.mock(import('firebase/auth'), () => ({
+vi.mock('firebase/auth', () => ({
   getAuth: () => ({ useDeviceLanguage: vi.fn() }),
   signInWithPopup: vi.fn(),
   GoogleAuthProvider: vi.fn(),
@@ -33,6 +33,8 @@ vi.mock(import('firebase/auth'), () => ({
 }))
 
 const { useStore } = await import('../app/stores/index')
+
+const testUser = (id: string) => ({ id, name: null, email: null, photoUrl: null })
 
 /** Pushes a Firebase snapshot into the listener bound to `path`. */
 const emit = (path: string, data: unknown) => {
@@ -50,7 +52,7 @@ beforeEach(() => {
 describe('store data binding', () => {
   it('maps a Firebase object into an array carrying its push key', () => {
     const store = useStore()
-    store.user = { id: 'user-1' }
+    store.user = testUser('user-1')
     store.initRef()
 
     emit('user-1/pheDiary', {
@@ -60,12 +62,12 @@ describe('store data binding', () => {
 
     expect(store.pheDiary).toHaveLength(2)
     expect(store.pheDiary[0]).toMatchObject({ date: '2026-07-26', phe: 300, '.key': '-Nabc' })
-    expect(store.pheDiary[1]['.key']).toBe('-Ndef')
+    expect(store.pheDiary[1]?.['.key']).toBe('-Ndef')
   })
 
   it('empties a collection when Firebase reports no data', () => {
     const store = useStore()
-    store.user = { id: 'user-1' }
+    store.user = testUser('user-1')
     store.initRef()
 
     emit('user-1/ownFood', { '-Nabc': { name: 'Shake' } })
@@ -77,7 +79,7 @@ describe('store data binding', () => {
 
   it('merges stored settings over the defaults', () => {
     const store = useStore()
-    store.user = { id: 'user-1' }
+    store.user = testUser('user-1')
     store.initRef()
 
     emit('user-1/settings', { maxPhe: 300, labUnit: 'umoll' })
@@ -94,7 +96,7 @@ describe('store data binding', () => {
   // on this flag; flipping it early would make those checks read local defaults.
   it('marks settings as loaded only once a settings snapshot arrives', () => {
     const store = useStore()
-    store.user = { id: 'user-1' }
+    store.user = testUser('user-1')
     store.initRef()
 
     expect(store.settingsLoaded).toBe(false)
@@ -108,7 +110,7 @@ describe('store data binding', () => {
 
   it('falls back to the defaults when nothing is stored', () => {
     const store = useStore()
-    store.user = { id: 'user-1' }
+    store.user = testUser('user-1')
     store.initRef()
 
     emit('user-1/settings', { maxPhe: 300 })
@@ -120,7 +122,7 @@ describe('store data binding', () => {
 
   it("reads the account's News marker", () => {
     const store = useStore()
-    store.user = { id: 'user-1' }
+    store.user = testUser('user-1')
     store.initRef()
     expect(store.readState.loaded).toBe(false)
 
@@ -137,7 +139,7 @@ describe('store account switching', () => {
   // without teardown every login stacks a second set of listeners on top.
   it('unsubscribes the previous listeners before binding new ones', () => {
     const store = useStore()
-    store.user = { id: 'user-1' }
+    store.user = testUser('user-1')
     store.initRef()
 
     const firstRound = new Map(unsubscribes)
@@ -158,7 +160,7 @@ describe('store account switching', () => {
 
   it('drops the previous account data before the new snapshots arrive', () => {
     const store = useStore()
-    store.user = { id: 'user-1' }
+    store.user = testUser('user-1')
     store.initRef()
 
     emit('user-1/pheDiary', { '-Nabc': { date: '2026-07-26', phe: 300 } })
@@ -168,7 +170,7 @@ describe('store account switching', () => {
 
     // Second account signs in; nothing of the first may be readable in the gap
     // before its first snapshot lands.
-    store.user = { id: 'user-2' }
+    store.user = testUser('user-2')
     store.initRef()
 
     expect(store.pheDiary).toEqual([])
@@ -181,9 +183,9 @@ describe('store account switching', () => {
 
   it('binds the second account listeners under its own path', () => {
     const store = useStore()
-    store.user = { id: 'user-1' }
+    store.user = testUser('user-1')
     store.initRef()
-    store.user = { id: 'user-2' }
+    store.user = testUser('user-2')
     store.initRef()
 
     expect(listeners.has('user-2/pheDiary')).toBe(true)
@@ -195,7 +197,7 @@ describe('store account switching', () => {
 
   it('clears health data and listeners on sign out', async () => {
     const store = useStore()
-    store.user = { id: 'user-1' }
+    store.user = testUser('user-1')
     store.initRef()
     emit('user-1/pheDiary', { '-Nabc': { date: '2026-07-26', phe: 300 } })
     emit('user-1/settings', { maxPhe: 300 })
@@ -215,7 +217,7 @@ describe('store account switching', () => {
 
   it('leaves no stale unsubscribe handles behind', () => {
     const store = useStore()
-    store.user = { id: 'user-1' }
+    store.user = testUser('user-1')
     store.initRef()
     store.unsubscribeAll()
 

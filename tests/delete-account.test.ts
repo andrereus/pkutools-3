@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Auth } from 'firebase-admin/auth'
 import { createFakeDatabase, installServerGlobals, requestEvent } from './helpers/server-harness'
 
 installServerGlobals()
@@ -8,7 +9,7 @@ const deleteUser = vi.fn()
 
 vi.mock(import('../server/utils/firebase-admin'), () => ({
   getAdminDatabase: () => fake.db,
-  getAdminAuth: () => ({ deleteUser })
+  getAdminAuth: () => ({ deleteUser }) as unknown as Auth
 }))
 vi.mock(import('../server/utils/auth'), () => ({ getAuthenticatedUser: async () => 'user-1' }))
 
