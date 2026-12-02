@@ -75,7 +75,7 @@ const dialog2 = ref<InstanceType<typeof ModalDialog> | null>(null)
 const notifications = useNotifications()
 const confirm = useConfirm()
 const { isPremium, isPremiumAI } = useLicense()
-const { addFoodItemToDiary, deleteDiaryDay, updateDiaryDay, createDiaryDay } = useApi()
+const { addFoodItemsToDiary, deleteDiaryDay, updateDiaryDay, createDiaryDay } = useApi()
 const { ensureEmojiForLogEntry, fetchEmojiForFood } = useFoodEmoji()
 
 // Reactive state
@@ -641,16 +641,13 @@ const deleteItem = async () => {
     notifications.success(t('diary.entry-deleted'), {
       undoAction: async () => {
         try {
-          // Restore the entry by recreating it
-          // If it has log items, restore them one by one
+          // Restore the entry by recreating it. Log items go back as they were,
+          // in one request, so the day returns complete or not at all.
           if (deletedItem.log && deletedItem.log.length > 0) {
-            for (const logItem of deletedItem.log) {
-              const itemWithEmoji = await ensureEmojiForLogEntry(diaryEntryForServer(logItem))
-              await addFoodItemToDiary({
-                date: deletedItem.date,
-                ...itemWithEmoji
-              })
-            }
+            await addFoodItemsToDiary({
+              date: deletedItem.date,
+              items: deletedItem.log.map((logItem) => diaryEntryForServer(logItem))
+            })
           } else {
             // Simple entry without log items - restore using createDiaryDay
             // This preserves the original structure without adding a "Manual Entry" log item

@@ -531,10 +531,10 @@ const deleteItem = async () => {
     notifications.success(t('diary.item-deleted'), {
       undoAction: async () => {
         try {
-          const restoredItem = await ensureEmojiForLogEntry(diaryEntryForServer(deletedItem))
+          // The entry goes back as it was, without filling in anything
           await addFoodItemToDiary({
             date: entryDate,
-            ...restoredItem
+            ...diaryEntryForServer(deletedItem)
           })
         } catch (error) {
           console.error('Undo error:', error)
