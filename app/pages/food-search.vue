@@ -1,12 +1,64 @@
-<script setup>
+<script setup lang="ts">
 import { useStore } from '../stores/index'
 import Fuse from 'fuse.js'
 import { format } from 'date-fns'
+import type ModalDialog from '../components/ModalDialog.vue'
+import type { AddedFrom, FoodNutrients, FoodSource, NewDiaryFoodItem } from '../composables/useApi'
 import { roundReference, scaleToWeight, isReported } from '../utils/nutrition'
+
+// The nutrient fields both reference databases ship, null where a database
+// has no value.
+interface ReferenceNutrients {
+  protein: number | null
+  fat: number | null
+  carbs: number | null
+  sugar: number | null
+  fiber: number | null
+  salt: number | null
+}
+
+// Rows of the static files in public/data. Phe is in g per 100 g.
+interface UsdaFood extends ReferenceNutrients {
+  id: number
+  en: string
+  de: string
+  es: string
+  fr: string
+  emoji: string
+  phe: number
+  kcal: number
+}
+
+interface BlsFood extends ReferenceNutrients {
+  id: string
+  name: string
+  emoji: string
+  phe: number
+  kcal: number
+}
+
+// One search result: a reference database food or an own food.
+interface SearchFood {
+  name: string
+  emoji?: string | null
+  icon?: string | null
+  phe: number
+  kcal?: number
+  note?: string | null
+  nutrients: FoodNutrients | null
+  factor?: number | null
+  // Only a reference database has this; the list badges it.
+  source?: 'usda' | 'bls'
+  sourceId: string | null
+  // Where an own food's values came from, kept apart from `source`.
+  valueSource?: FoodSource | null
+  materiallyEdited?: boolean
+  isOwnFood: boolean
+}
 
 const store = useStore()
 const { t, locale } = useI18n()
-const dialog = ref(null)
+const dialog = ref<InstanceType<typeof ModalDialog> | null>(null)
 const localePath = useLocalePath()
 const notifications = useNotifications()
 const { addFoodItemToDiary } = useApi()
@@ -14,24 +66,25 @@ const { ensureEmojiForLogEntry } = useFoodEmoji()
 
 // Reactive state
 const search = ref('')
-const phe = ref(null)
-const weight = ref(100)
+const phe = ref<number | null>(null)
+// A number field: a number, or '' once cleared.
+const weight = ref<number | string | null>(100)
 const name = ref('')
-const emoji = ref('🌱')
-const icon = ref(null)
-const advancedFood = ref(null)
+const emoji = ref<string | null>('🌱')
+const icon = ref<string | null>(null)
+const advancedFood = ref<SearchFood[] | null>(null)
 const visibleCount = ref(100)
 const loading = ref(false)
-const fuseInstance = ref(null)
-const cachedStaticFood = ref(null)
-const nutrients = ref(null)
+const fuseInstance = ref<Fuse<SearchFood> | null>(null)
+const cachedStaticFood = ref<SearchFood[] | null>(null)
+const nutrients = ref<FoodNutrients | null>(null)
 // Where the selected food's values originally came from. For an own food that
 // is the origin recorded when it was saved — a barcode, a label, a
 // hand-entered number — not the list it was picked from.
-const foodSource = ref(null)
-const foodSourceId = ref(null)
-const foodFactor = ref(null)
-const foodAddedFrom = ref(null)
+const foodSource = ref<FoodSource | null>(null)
+const foodSourceId = ref<string | null>(null)
+const foodFactor = ref<number | null>(null)
+const foodAddedFrom = ref<AddedFrom | null>(null)
 const foodMateriallyEdited = ref(false)
 
 // Source filter (all on by default, resets on every visit)
@@ -39,10 +92,12 @@ const showUsda = ref(true)
 const showBls = ref(true)
 const showOwn = ref(true)
 const sourceRefs = { usda: showUsda, bls: showBls, own: showOwn }
+type SourceKey = keyof typeof sourceRefs
 const isSaving = ref(false)
-const kcalReference = ref(null)
+// Own foods from older app versions have no kcal.
+const kcalReference = ref<number | null | undefined>(null)
 const selectedDate = ref(format(new Date(), 'yyyy-MM-dd'))
-const note = ref(null)
+const note = ref<string | null>(null)
 
 // Computed properties
 const userIsAuthenticated = computed(() => store.user !== null)
@@ -50,7 +105,7 @@ const ownFood = computed(() => store.ownFood)
 
 // Sources the filter offers; pills only appear when a source has content
 const visibleSources = computed(() => {
-  const sources = [
+  const sources: { key: SourceKey; label: string }[] = [
     { key: 'usda', label: 'USDA' },
     { key: 'bls', label: 'BLS' }
   ]
@@ -77,7 +132,7 @@ const tableHeaders = computed(() => [
 ])
 
 // Methods
-const loadItem = (item) => {
+const loadItem = (item: SearchFood) => {
   name.value = item.name
   emoji.value = item.emoji || null
   icon.value = item.icon !== undefined ? item.icon : null
@@ -96,12 +151,12 @@ const loadItem = (item) => {
   foodAddedFrom.value = item.isOwnFood ? 'own-food' : null
   note.value = item.note || null
   selectedDate.value = format(new Date(), 'yyyy-MM-dd')
-  dialog.value.openDialog()
+  dialog.value?.openDialog()
 }
 
-const calculatePhe = () => scaleToWeight(Number(phe.value), weight.value)
+const calculatePhe = () => scaleToWeight(Number(phe.value), Number(weight.value))
 
-const calculateKcal = () => scaleToWeight(Number(kcalReference.value), weight.value)
+const calculateKcal = () => scaleToWeight(Number(kcalReference.value), Number(weight.value))
 
 // What the details rows describe. A reference database has no source row:
 // it is badged in the list above and named in the search info below it.
@@ -125,7 +180,7 @@ const save = async () => {
     ? Object.fromEntries(Object.entries(nutrients.value).filter(([, value]) => isReported(value)))
     : null
 
-  let logEntry = {
+  let logEntry: NewDiaryFoodItem = {
     name: name.value,
     emoji: emoji.value || null,
     icon: icon.value || null,
@@ -158,7 +213,7 @@ const save = async () => {
     })
     notifications.success(t('common.saved'))
     // Close dialog and navigate after successful save
-    dialog.value.closeDialog()
+    dialog.value?.closeDialog()
     navigateTo(localePath('diary'))
   } catch (error) {
     console.error('Save error:', error)
@@ -175,7 +230,7 @@ const buildFuseIndex = () => {
     .filter((item) => (item.source === 'bls' ? showBls.value : showUsda.value))
     .concat(
       showOwn.value
-        ? ownFood.value.map((item) => ({
+        ? ownFood.value.map((item): SearchFood => ({
             name: item.name,
             icon: item.icon,
             emoji: item.emoji,
@@ -206,22 +261,22 @@ const buildFuseIndex = () => {
 }
 
 // Load USDA and BLS data once, sharing one request across concurrent calls
-let foodDataPromise = null
+let foodDataPromise: Promise<void> | null = null
 const loadFoodData = () => {
   if (!foodDataPromise) {
     foodDataPromise = Promise.all([
-      $fetch('/data/usda-phe-kcal.json'),
+      $fetch<UsdaFood[]>('/data/usda-phe-kcal.json'),
       // BLS ships one file per locale, each holding only that locale's names
-      $fetch(`/data/bls-nutrients-${locale.value}.json`)
+      $fetch<BlsFood[]>(`/data/bls-nutrients-${locale.value}.json`)
     ])
       .then(([usdaData, blsData]) => {
         // Both files store Phe as g/100 g, so × 1000 gives mg. BLS carries up to
         // five decimals there, which a whole-mg rounding would throw away — keep
         // two decimals so the stored reference is the published value.
-        const toMgPhe = (value) => roundReference(value * 1000)
+        const toMgPhe = (value: number) => roundReference(value * 1000)
         // Both files carry the same nutrient fields, null where the database
         // has no value
-        const nutrientsOf = (item) => ({
+        const nutrientsOf = (item: ReferenceNutrients): FoodNutrients => ({
           protein: item.protein,
           fat: item.fat,
           carbs: item.carbs,
@@ -229,7 +284,7 @@ const loadFoodData = () => {
           fiber: item.fiber,
           salt: item.salt
         })
-        const usdaFood = usdaData.map((item) => ({
+        const usdaFood = usdaData.map((item): SearchFood => ({
           name: item[locale.value] || item.en,
           emoji: item.emoji,
           phe: toMgPhe(item.phe),
@@ -239,7 +294,7 @@ const loadFoodData = () => {
           nutrients: nutrientsOf(item),
           isOwnFood: false
         }))
-        const blsFood = blsData.map((item) => ({
+        const blsFood = blsData.map((item): SearchFood => ({
           name: item.name,
           emoji: item.emoji,
           phe: toMgPhe(item.phe),
@@ -262,7 +317,7 @@ const loadFoodData = () => {
 }
 
 // Toggle a source on/off, always keeping at least one active
-const toggleSource = (key) => {
+const toggleSource = (key: SourceKey) => {
   const target = sourceRefs[key]
   const otherActive = visibleSources.value.some((s) => s.key !== key && sourceRefs[s.key].value)
   if (target.value && !otherActive) return
@@ -308,7 +363,8 @@ const searchFood = async () => {
     buildFuseIndex()
   }
 
-  const results = fuseInstance.value.search(query)
+  // Built above, now that the data has loaded.
+  const results = fuseInstance.value!.search(query)
   visibleCount.value = 100
   advancedFood.value = results.map((result) => result.item)
   loading.value = false

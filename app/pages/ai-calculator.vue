@@ -1,9 +1,11 @@
-<script setup>
+<script setup lang="ts">
 import { useStore } from '../stores/index'
-import { getAI, getGenerativeModel, GoogleAIBackend } from 'firebase/ai'
-import { getApp } from 'firebase/app'
+import { getAI, getGenerativeModel, GoogleAIBackend, type Part } from 'firebase/ai'
+import { getApp, type FirebaseApp } from 'firebase/app'
 import { getAuth } from 'firebase/auth'
 import { format } from 'date-fns'
+import type ModalDialog from '../components/ModalDialog.vue'
+import type { FoodNutrients, NewDiaryFoodItem } from '../composables/useApi'
 import {
   PHE_FACTORS,
   pheFactor,
@@ -11,10 +13,44 @@ import {
   roundReference,
   scaleToWeight,
   nutrientRows,
-  isReported
+  isReported,
+  type FoodType
 } from '../utils/nutrition'
 import { parseModelJson } from '../utils/model-json'
-import { resolveSaveNotes } from '../composables/useSaveToOwnFood'
+import { resolveSaveNotes, type OwnFoodSaveOutcome } from '../composables/useSaveToOwnFood'
+
+// A number field holds a number, or '' once cleared.
+type FieldValue = number | string | null
+
+// One food read from the model's answer. Every number has passed
+// parseNutrientNumber.
+interface AiFood {
+  source: 'estimate' | 'label'
+  name: string | null
+  emoji: string | null
+  phePer100g: number | null
+  proteinPer100g: number | null
+  kcalPer100g: number | null
+  weightInGrams: number | null
+  explanation: string | null
+  nutrients: FoodNutrients | null
+}
+
+// An ingredient of a split estimate, with the weight entered for it.
+interface Ingredient extends AiFood {
+  id: number
+  weight: FieldValue
+  showNutrients: boolean
+}
+
+interface SplitResult {
+  name: string | null
+  emoji: string | null
+  ingredients: Ingredient[]
+}
+
+// Both references are always computed here, so they are plain numbers.
+type AiEntry = NewDiaryFoodItem & { pheReference: number; kcalReference: number }
 
 const store = useStore()
 const { t, locale } = useI18n()
@@ -30,34 +66,34 @@ const route = useRoute()
 // Reactive state
 // 'estimate' | 'label' — ?mode=label deep-links straight to the label scanner
 // (used by the barcode scanner's label link)
-const mode = ref(route.query.mode === 'label' ? 'label' : 'estimate')
+const mode = ref<'estimate' | 'label'>(route.query.mode === 'label' ? 'label' : 'estimate')
 // ?text= prefills the description (used by the food search's AI button)
 const description = ref(typeof route.query.text === 'string' ? route.query.text : '')
 const selectedDate = ref(format(new Date(), 'yyyy-MM-dd'))
 const isEstimating = ref(false)
 const isReadingLabel = ref(false)
 const isSaving = ref(false)
-const imageFile = ref(null)
-const imagePreview = ref(null)
-const fileInputRef = ref(null)
-const labelImageFile = ref(null)
-const labelFileInputRef = ref(null)
-const labelFoodType = ref('other')
-const correctionDialog = ref(null)
+const imageFile = ref<File | null>(null)
+const imagePreview = ref<string | null>(null)
+const fileInputRef = ref<HTMLInputElement | null>(null)
+const labelImageFile = ref<File | null>(null)
+const labelFileInputRef = ref<HTMLInputElement | null>(null)
+const labelFoodType = ref<FoodType>('other')
+const correctionDialog = ref<InstanceType<typeof ModalDialog> | null>(null)
 const correctionHint = ref('')
 // Asks for one food per food or ingredient instead of one combined food
 const splitIntoIngredients = ref(false)
 
 // Result state
-const result = ref(null) // { name, emoji, phePer100g, proteinPer100g, kcalPer100g, weightInGrams, explanation, nutrients }
+const result = ref<AiFood | null>(null)
 // The input split into ingredients, each with the same fields as `result` plus
-// its own editable weight: { name, emoji, ingredients: [{ id, weight, showNutrients, ... }] }
-const splitResult = ref(null)
+// its own editable weight
+const splitResult = ref<SplitResult | null>(null)
 // The consumed weight of a split result as typed, while the field is in use
-const consumedWeightDraft = ref(null)
-const weight = ref(null)
+const consumedWeightDraft = ref<FieldValue>(null)
+const weight = ref<FieldValue>(null)
 const saveToOwnFood = ref(false)
-const ownFoodNote = ref(null)
+const ownFoodNote = ref<string | null>(null)
 
 // A new estimate or label is a new food, so the own-food option starts over
 const resetOwnFoodOption = () => {
@@ -148,15 +184,17 @@ const isProteinFallback = computed(() => {
   )
 })
 
-const totalPhe = computed(() => scaleToWeight(pheReference.value, weight.value))
+const totalPhe = computed(() => scaleToWeight(pheReference.value, Number(weight.value)))
 
-const totalKcal = computed(() => scaleToWeight(kcalReference.value, weight.value))
+const totalKcal = computed(() => scaleToWeight(kcalReference.value, Number(weight.value)))
 
-const resultNutrientRows = computed(() => nutrientRows(result.value?.nutrients, weight.value, t))
+const resultNutrientRows = computed(() =>
+  nutrientRows(result.value?.nutrients, Number(weight.value), t)
+)
 
 // An estimate's Phe per 100 g: the model's value, or protein × the general
 // factor where it gave only protein
-const estimatedPheReference = (food) => {
+const estimatedPheReference = (food: AiFood) => {
   if (food.phePer100g !== null) return food.phePer100g
   if (food.proteinPer100g !== null) return proteinPheReference(food.proteinPer100g, 'other')
   return 0
@@ -171,10 +209,10 @@ const ingredientRows = computed(() =>
       ingredient,
       pheReference,
       kcalReference,
-      phe: scaleToWeight(pheReference, ingredient.weight),
-      kcal: scaleToWeight(kcalReference, ingredient.weight),
+      phe: scaleToWeight(pheReference, Number(ingredient.weight)),
+      kcal: scaleToWeight(kcalReference, Number(ingredient.weight)),
       isProteinFallback: ingredient.phePer100g === null && ingredient.proteinPer100g !== null,
-      nutrientRows: nutrientRows(ingredient.nutrients, ingredient.weight, t)
+      nutrientRows: nutrientRows(ingredient.nutrients, Number(ingredient.weight), t)
     }
   })
 )
@@ -198,8 +236,8 @@ const ingredientsTotalWeight = computed(() =>
 )
 
 // Methods
-const resizeAndConvertToBase64 = (file) => {
-  return new Promise((resolve, reject) => {
+const resizeAndConvertToBase64 = (file: File) => {
+  return new Promise<string>((resolve, reject) => {
     const img = new Image()
     img.onload = () => {
       let { width, height } = img
@@ -211,10 +249,11 @@ const resizeAndConvertToBase64 = (file) => {
       const canvas = document.createElement('canvas')
       canvas.width = width
       canvas.height = height
-      const ctx = canvas.getContext('2d')
+      // A new canvas always has a 2D context, and a data URL always has a comma.
+      const ctx = canvas.getContext('2d')!
       ctx.drawImage(img, 0, 0, width, height)
       const dataUrl = canvas.toDataURL('image/jpeg', 0.8)
-      resolve(dataUrl.split(',')[1])
+      resolve(dataUrl.split(',')[1]!)
       URL.revokeObjectURL(img.src)
     }
     img.onerror = () => {
@@ -225,8 +264,8 @@ const resizeAndConvertToBase64 = (file) => {
   })
 }
 
-const onImageSelected = (event) => {
-  const file = event.target.files?.[0]
+const onImageSelected = (event: Event) => {
+  const file = (event.target as HTMLInputElement).files?.[0]
   if (!file) return
   if (!file.type.startsWith('image/')) {
     notifications.error(t('phe-calculator.estimate-error-invalid-image'))
@@ -253,7 +292,7 @@ const removeImage = () => {
   }
 }
 
-const sanitizePromptInput = (value) =>
+const sanitizePromptInput = (value: string) =>
   (value || '')
     .trim()
     .slice(0, MAX_INPUT_LENGTH)
@@ -274,10 +313,13 @@ const requestAiModel = async () => {
 
   const token = await currentUser.getIdToken()
 
-  const checkResponse = await $fetch('/api/gemini/check', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}` }
-  })
+  const checkResponse = await $fetch<{ allowed: boolean; dailyLimit: number }>(
+    '/api/gemini/check',
+    {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` }
+    }
+  )
 
   if (!checkResponse.allowed) {
     notifications.error(
@@ -286,7 +328,7 @@ const requestAiModel = async () => {
     return null
   }
 
-  let firebaseApp
+  let firebaseApp: FirebaseApp
   try {
     firebaseApp = getApp()
   } catch {
@@ -301,9 +343,11 @@ const requestAiModel = async () => {
   })
 }
 
-const notifyAiError = (error) => {
-  const errorMessage = error?.message || error?.error?.message || ''
-  const errorType = error?.type || error?.error?.type || ''
+const notifyAiError = (error: unknown) => {
+  type AiFailure = { message?: string; type?: string; error?: { message?: string; type?: string } }
+  const failure = error as AiFailure | null
+  const errorMessage = failure?.message || failure?.error?.message || ''
+  const errorType = failure?.type || failure?.error?.type || ''
 
   if (
     errorType === 'RESOURCE_EXHAUSTED' ||
@@ -318,7 +362,12 @@ const notifyAiError = (error) => {
 }
 
 const appLanguageName = () => {
-  const languageMap = { en: 'English', de: 'German', es: 'Spanish', fr: 'French' }
+  const languageMap: Record<string, string> = {
+    en: 'English',
+    de: 'German',
+    es: 'Spanish',
+    fr: 'French'
+  }
   return languageMap[locale.value] || 'English'
 }
 
@@ -327,7 +376,7 @@ const appLanguageName = () => {
 // (protein × factor in the Phe calculator and the scanner, g → mg in food
 // search). Values copied from a food database or typed by the user are not
 // rounded at all — they are stored exactly as published or entered.
-const parseNutrientNumber = (value) => {
+const parseNutrientNumber = (value: unknown): number | null => {
   // Model output is free-form JSON, so `true`, `[]` or `[5]` can turn up where a
   // number belongs — all of which coerce to a plausible-looking number
   if (!isReported(value) || Number(value) < 0) return null
@@ -352,26 +401,26 @@ const COMMON_NUTRIENT_FIELDS = {
 // The common nutrients per 100 g, from either response shape. What the model
 // left out is omitted rather than stored as null, so a label that only prints
 // protein and salt yields just those two.
-const parseCommonNutrients = (data) => {
+const parseCommonNutrients = (data: Record<string, unknown>): FoodNutrients | null => {
   const entries = Object.entries(COMMON_NUTRIENT_FIELDS)
-    .map(([key, field]) => [key, parseNutrientNumber(data[field])])
+    .map(([key, field]): [string, number | null] => [key, parseNutrientNumber(data[field])])
     .filter(([, value]) => value !== null)
   return entries.length > 0 ? Object.fromEntries(entries) : null
 }
 
 // Free-form model text, kept only where it is a non-empty string
-const parseModelText = (value) =>
+const parseModelText = (value: unknown) =>
   value && typeof value === 'string' && value.trim() !== '' ? value.trim() : null
 
 // One estimated food, from the whole-meal response or one of its ingredients
-const parseEstimatedFood = (foodData) => {
+const parseEstimatedFood = (foodData: Record<string, unknown>): AiFood => {
   // A serving size of 0 or less is not a serving, so it falls back to the
   // default weight rather than being offered as one
   const servingSize = parseNutrientNumber(foodData.weightInGrams)
 
   return {
     source: 'estimate',
-    name: foodData.name || null,
+    name: parseModelText(foodData.name),
     emoji: parseModelText(foodData.emoji),
     phePer100g: parseNutrientNumber(foodData.phePer100g),
     proteinPer100g: parseNutrientNumber(foodData.proteinPer100g),
@@ -471,10 +520,11 @@ Return JSON:
 }`
 
     // Build content parts
-    const contentParts = [prompt]
+    const contentParts: (string | Part)[] = [prompt]
     if (hasImage) {
-      const base64Data = await resizeAndConvertToBase64(imageFile.value)
+      const base64Data = await resizeAndConvertToBase64(imageFile.value!)
       contentParts.push({
+        type: 'inlineData',
         inlineData: { mimeType: 'image/jpeg', data: base64Data }
       })
     }
@@ -487,12 +537,15 @@ Return JSON:
 
     if (split) {
       const items = Array.isArray(foodData.items)
-        ? foodData.items.filter((item) => item !== null && typeof item === 'object')
+        ? foodData.items.filter(
+            (item: unknown): item is Record<string, unknown> =>
+              item !== null && typeof item === 'object'
+          )
         : []
       if (items.length === 0) throw new Error('No items in response')
 
       splitResult.value = {
-        name: foodData.name || null,
+        name: parseModelText(foodData.name),
         emoji: parseModelText(foodData.emoji),
         ingredients: items.map((item, index) => {
           const food = parseEstimatedFood(item)
@@ -547,7 +600,7 @@ Return JSON:
     const base64Data = await resizeAndConvertToBase64(labelImageFile.value)
     const aiResult = await model.generateContent([
       prompt,
-      { inlineData: { mimeType: 'image/jpeg', data: base64Data } }
+      { type: 'inlineData', inlineData: { mimeType: 'image/jpeg', data: base64Data } }
     ])
     const text = aiResult.response.text()
 
@@ -588,8 +641,8 @@ Return JSON:
   }
 }
 
-const onLabelImageSelected = async (event) => {
-  const file = event.target.files?.[0]
+const onLabelImageSelected = async (event: Event) => {
+  const file = (event.target as HTMLInputElement).files?.[0]
   if (labelFileInputRef.value) labelFileInputRef.value.value = ''
   if (!file) return
   if (!file.type.startsWith('image/')) {
@@ -619,11 +672,12 @@ const submitCorrection = async () => {
 
 // Nothing is saved yet, but getting a removed ingredient back would take a new
 // estimate, so the removal can be undone
-const removeIngredient = (id) => {
-  const current = splitResult.value
+const removeIngredient = (id: number) => {
+  // Only offered while a split result is shown.
+  const current = splitResult.value!
   const index = current.ingredients.findIndex((ingredient) => ingredient.id === id)
   if (index === -1) return
-  const removed = current.ingredients[index]
+  const removed = current.ingredients[index]!
   current.ingredients = current.ingredients.filter((ingredient) => ingredient.id !== id)
 
   notifications.success(t('ai-calculator.ingredient-removed'), {
@@ -644,32 +698,33 @@ const removeIngredient = (id) => {
 // ("4" before "400") does not shrink the recipe for good. They are kept by
 // ingredient id: an ingredient removed or restored meanwhile leaves the others'
 // weights where they belong, and one new to the list joins at its own.
-let recipeWeights = null
+let recipeWeights: Map<number, number> | null = null
 
 const startConsumedWeight = () => {
   recipeWeights = new Map()
 }
 
-const updateConsumedWeight = (value) => {
-  consumedWeightDraft.value = value
-  recipeWeights ??= new Map()
+// The field never sends undefined, but its type allows it; the template shows
+// undefined and null alike.
+const updateConsumedWeight = (value: FieldValue | undefined) => {
+  consumedWeightDraft.value = value ?? null
+  const weights = (recipeWeights ??= new Map())
 
-  const ingredients = splitResult.value.ingredients
+  // Only shown while a split result is.
+  const ingredients = splitResult.value!.ingredients
   for (const ingredient of ingredients) {
-    if (!recipeWeights.has(ingredient.id)) {
-      recipeWeights.set(ingredient.id, Number(ingredient.weight) || 0)
+    if (!weights.has(ingredient.id)) {
+      weights.set(ingredient.id, Number(ingredient.weight) || 0)
     }
   }
 
+  // Every ingredient has a weight in the map after the loop above.
   const target = Number(value)
-  const recipeTotal = ingredients.reduce(
-    (sum, ingredient) => sum + recipeWeights.get(ingredient.id),
-    0
-  )
+  const recipeTotal = ingredients.reduce((sum, ingredient) => sum + weights.get(ingredient.id)!, 0)
   if (!(target > 0) || !(recipeTotal > 0)) return
 
   for (const ingredient of ingredients) {
-    const recipeWeight = recipeWeights.get(ingredient.id)
+    const recipeWeight = weights.get(ingredient.id)!
     if (recipeWeight > 0) {
       ingredient.weight = Math.max(0.01, roundReference((recipeWeight * target) / recipeTotal))
     }
@@ -703,7 +758,7 @@ const saveIngredients = async () => {
   try {
     const logEntries = await Promise.all(
       ingredientRows.value.map((row) =>
-        ensureEmojiForLogEntry({
+        ensureEmojiForLogEntry<AiEntry>({
           name: row.ingredient.name || t('ai-calculator.title'),
           emoji: row.ingredient.emoji || null,
           icon: null,
@@ -728,7 +783,7 @@ const saveIngredients = async () => {
     // the foods already stored.
     await addFoodItemsToDiary({ date: entryDate, items: logEntries })
 
-    let ownFoodOutcomes = null
+    let ownFoodOutcomes: OwnFoodSaveOutcome[] | null = null
     if (shouldSaveToOwnFood) {
       ownFoodOutcomes = []
       for (const logEntry of logEntries) {
@@ -775,7 +830,7 @@ const save = async () => {
     defaultDiaryNote: result.value.explanation
   })
 
-  let logEntry = {
+  let logEntry: AiEntry = {
     name: result.value.name || t('ai-calculator.title'),
     emoji: result.value.emoji || null,
     icon: null,
@@ -800,7 +855,7 @@ const save = async () => {
   if (isLabelResult.value && isProteinFallback.value) {
     const chosenType = labelFoodType.value
     const labelProtein = result.value.proteinPer100g
-    const pheUnder = (foodType) =>
+    const pheUnder = (foodType: FoodType) =>
       scaleToWeight(proteinPheReference(labelProtein, foodType), logEntry.weight)
 
     const correctedType = await confirmFoodType(logEntry.name, chosenType, pheUnder)
@@ -822,7 +877,7 @@ const save = async () => {
 
   // Reported together with the diary entry below, rather than as a failure of
   // the whole save
-  let ownFoodOutcome = null
+  let ownFoodOutcome: OwnFoodSaveOutcome | null = null
 
   try {
     logEntry = await ensureEmojiForLogEntry(logEntry)
@@ -1010,7 +1065,7 @@ defineOgImage('Default', {
         <div v-if="imageFile" class="flex items-center gap-4 mt-3">
           <div class="relative">
             <img
-              :src="imagePreview"
+              :src="imagePreview ?? undefined"
               :alt="$t('phe-calculator.image-preview')"
               class="h-24 w-24 rounded-lg object-cover border border-gray-200 dark:border-gray-700"
             />

@@ -34,6 +34,23 @@ interface Provenance {
   materiallyEdited?: boolean
 }
 
+// A diary entry as the tools send it to the server.
+export type NewDiaryFoodItem = Provenance & {
+  itemId?: string
+  name: string
+  emoji?: string | null
+  icon?: string | null
+  pheReference?: number | null
+  kcalReference?: number | null
+  weight: number
+  phe: number
+  kcal: number
+  note?: string | null
+  addedFrom?: AddedFrom | null // Set when the entry was picked from a list
+  createdAt?: number // Only for undo-restore: preserves the original timestamps
+  updatedAt?: number
+}
+
 export const useApi = () => {
   const errorHandler = useErrorHandler()
 
@@ -91,22 +108,6 @@ export const useApi = () => {
     updatedAt?: number
   }): Promise<{ success: boolean; key?: string }> =>
     request('/api/diary/days', 'Create diary day', 'POST', data)
-
-  type NewDiaryFoodItem = Provenance & {
-    itemId?: string
-    name: string
-    emoji?: string | null
-    icon?: string | null
-    pheReference?: number | null
-    kcalReference?: number | null
-    weight: number
-    phe: number
-    kcal: number
-    note?: string | null
-    addedFrom?: AddedFrom | null // Set when the entry was picked from a list
-    createdAt?: number // Only for undo-restore: preserves the original timestamps
-    updatedAt?: number
-  }
 
   const addFoodItemToDiary = (
     data: NewDiaryFoodItem & { date?: string }

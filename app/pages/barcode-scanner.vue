@@ -1,21 +1,42 @@
-<script setup>
+<script setup lang="ts">
 import { useStore } from '../stores/index'
-import { QrcodeStream } from 'vue-qrcode-reader'
+import { QrcodeStream, type DetectedBarcode, type EmittedError } from 'vue-qrcode-reader'
 import { format } from 'date-fns'
+import type ModalDialog from '../components/ModalDialog.vue'
+import type { NewDiaryFoodItem } from '../composables/useApi'
+import type { OwnFoodSaveOutcome } from '../composables/useSaveToOwnFood'
 import {
   pheFactor,
   proteinPheReference,
   roundReference,
   scaleToWeight,
   nutrientRows,
-  isReported
+  isReported,
+  type FoodType
 } from '../utils/nutrition'
 import { foodTypeFromCategories } from '../utils/food-category'
+
+// The parts of an Open Food Facts product the scanner reads. The data is
+// community-edited, so nutrient values are checked where they are used.
+interface OffProduct {
+  product_name?: string
+  nutriments?: Record<string, unknown>
+  image_small_url?: string
+  categories_tags?: unknown
+}
+
+interface OffLookup {
+  status?: string
+  product?: OffProduct
+}
+
+// The scanner always derives the Phe reference from protein.
+type ScannerEntry = NewDiaryFoodItem & { pheReference: number }
 
 const store = useStore()
 const { accentPalette } = useAccentColor()
 const { t } = useI18n()
-const dialog = ref(null)
+const dialog = ref<InstanceType<typeof ModalDialog> | null>(null)
 const localePath = useLocalePath()
 const notifications = useNotifications()
 const { addFoodItemToDiary } = useApi()
@@ -33,29 +54,31 @@ const error = ref('')
 const lastFailedCode = ref('')
 // True while a product lookup is in flight (drives the in-dialog spinner).
 const looking = ref(false)
-const result = ref(null)
-const weight = ref(100)
-const select = ref('other')
+// A found product. Lookups without one are never kept.
+const result = ref<{ status?: string; product: OffProduct } | null>(null)
+// A number field: a number, or '' once cleared.
+const weight = ref<number | string | null>(100)
+const select = ref<FoodType>('other')
 const selectedDate = ref(format(new Date(), 'yyyy-MM-dd'))
 const isSaving = ref(false)
 const saveToOwnFood = ref(false)
-const note = ref(null)
+const note = ref<string | null>(null)
 // Open Food Facts has products with nutriments but no name. The name is what
 // every entry is found by later, so it is asked for rather than guessed.
 const nameOverride = ref('')
 // A conservative suggestion from the product's categories. It never changes
 // the calculation until the user explicitly applies it: Open Food Facts is
 // community-edited, and a lower factor must not silently lower the Phe result.
-const categorySuggestion = ref(null)
+const categorySuggestion = ref<FoodType | null>(null)
 // Which evidence the suggestion above rests on: the product's own categories,
 // or — when those say nothing — the product name alone. Only the sentence the
 // user reads differs; neither source applies itself.
-const suggestionSource = ref('category')
+const suggestionSource = ref<'category' | 'name'>('category')
 // Invalidates a pending name suggestion after any manual choice.
 let typeChoices = 0
 // The name suggestion for the product on screen while it is on its way, so a
 // save can wait for it rather than skip the question.
-let nameSuggestion = null
+let nameSuggestion: Promise<void> | null = null
 
 // Camera selection.
 // The MediaDevices API exposes no lens metadata, so there's no reliable way to
@@ -64,13 +87,19 @@ let nameSuggestion = null
 // we default to the OS choice (facingMode: environment) and remember the selection.
 const CAMERA_STORAGE_KEY = 'barcode_camera'
 const LEGACY_CAMERA_STORAGE_KEY = 'pku-barcode-camera'
-const cameras = ref([]) // [{ deviceId, label }]
+const cameras = ref<{ deviceId: string; label: string }[]>([])
 const selectedCameraId = ref('') // '' = OS default, otherwise a specific deviceId
 
 // `advanced` requests continuous autofocus on top of the chosen camera (best-effort;
 // silently ignored where unsupported, e.g. iOS Safari). The library deep-watches
 // this, so changing the selection re-acquires the camera.
-const constraints = computed(() => {
+// focusMode comes from the Image Capture spec, which TypeScript's DOM types
+// don't describe.
+interface CameraConstraints extends MediaTrackConstraints {
+  advanced: (MediaTrackConstraintSet & { focusMode: string })[]
+}
+
+const constraints = computed((): CameraConstraints => {
   const base = selectedCameraId.value
     ? { deviceId: { exact: selectedCameraId.value } }
     : { facingMode: { ideal: 'environment' } }
@@ -148,7 +177,7 @@ const categorySuggestionLabel = computed(
 // straight away, and the box appears underneath it when the answer arrives. A
 // save waits for it instead. A suggestion that only repeats the active type is
 // dropped rather than shown.
-const suggestFromName = async (forCode, foodName) => {
+const suggestFromName = async (forCode: string, foodName: string) => {
   const choicesWhenAsked = typeChoices
   const suggested = await suggestFoodType(foodName)
   // Drop the result when the scan or selection changed while it was pending.
@@ -166,14 +195,14 @@ const applyCategorySuggestion = () => {
 }
 
 // A manual choice overrides every pending or visible suggestion.
-const selectFoodType = (foodType) => {
+const selectFoodType = (foodType: FoodType) => {
   typeChoices += 1
   select.value = foodType
   categorySuggestion.value = null
 }
 
 // Methods
-const paintBoundingBox = (detectedCodes, ctx) => {
+const paintBoundingBox = (detectedCodes: DetectedBarcode[], ctx: CanvasRenderingContext2D) => {
   for (const detectedCode of detectedCodes) {
     const {
       boundingBox: { x, y, width, height }
@@ -192,7 +221,7 @@ const onReady = () => {
   refreshCameras()
 }
 
-const onDetect = async (detectedCodes) => {
+const onDetect = async (detectedCodes: DetectedBarcode[]) => {
   const scannedCode = detectedCodes[0]?.rawValue
   // Look up the first detected code immediately — a clean single-frame read is
   // enough. Freeze the camera right away; the `looking` guard ignores any stray
@@ -205,14 +234,14 @@ const onDetect = async (detectedCodes) => {
   code.value = scannedCode
 
   try {
-    const response = await $fetch(
+    const response = await $fetch<OffLookup>(
       `https://world.openfoodfacts.org/api/v3/product/${scannedCode}.json?fields=product_name,nutriments,image_small_url,categories_tags`
     )
     // v3 reports found products as "success" or "success_with_warnings", so
     // don't match on "success" alone. Keep result null on failure so the
     // template (and calc helpers) never deref result.product.
     if (response?.status?.startsWith('success') && response.product) {
-      result.value = response
+      result.value = { ...response, product: response.product }
       // A new product is a new decision — the own-food option starts unchecked
       // rather than carrying over from the product scanned before it.
       saveToOwnFood.value = false
@@ -240,7 +269,8 @@ const onDetect = async (detectedCodes) => {
   } catch (err) {
     // Open Food Facts returns 404 for unknown barcodes; treat anything else as
     // a real lookup/network failure.
-    const status = err?.statusCode ?? err?.response?.status
+    const failure = err as { statusCode?: number; response?: { status?: number } } | null
+    const status = failure?.statusCode ?? failure?.response?.status
     showLookupError(
       scannedCode,
       status === 404 ? t('barcode-scanner.error-not-found') : t('barcode-scanner.error')
@@ -254,7 +284,7 @@ const onDetect = async (detectedCodes) => {
 // A lookup failed. The camera stays frozen (paused) showing the captured frame;
 // we surface the code + message and the user resumes via "scan again". No
 // auto-rescanning, which on awkward surfaces tends to pick up misread numbers.
-const showLookupError = (scannedCode, message) => {
+const showLookupError = (scannedCode: string, message: string) => {
   result.value = null
   error.value = message
   lastFailedCode.value = scannedCode
@@ -269,7 +299,7 @@ const scanAgain = () => {
   paused.value = false
 }
 
-const onError = (err) => {
+const onError = (err: EmittedError) => {
   // A selected deviceId can go stale (camera unplugged / id rotated). Fall back to
   // the OS default once, rather than surfacing a hard error.
   if (err.name === 'OverconstrainedError' && selectedCameraId.value) {
@@ -314,7 +344,7 @@ const openDialog = async () => {
   looking.value = false
   // Show the dialog (and its loading spinner) immediately, then refresh the camera
   // list so the picker is pre-populated if permission was granted on a prior visit.
-  dialog.value.openDialog()
+  dialog.value?.openDialog()
   await refreshCameras()
   open.value = true
 }
@@ -323,7 +353,7 @@ const cancel = () => {
   paused.value = true
   loaded.value = false
   open.value = false
-  dialog.value.closeDialog()
+  dialog.value?.closeDialog()
 }
 
 const nutriments = computed(() => result.value?.product?.nutriments || {})
@@ -362,12 +392,14 @@ const scannedNutrients = computed(() => {
   return Object.fromEntries(available.map(([key, value]) => [key, Number(value)]))
 })
 
-const productNutrientRows = computed(() => nutrientRows(scannedNutrients.value, weight.value, t))
+const productNutrientRows = computed(() =>
+  nutrientRows(scannedNutrients.value, Number(weight.value), t)
+)
 
-const calculatePhe = () => scaleToWeight(pheReference.value, weight.value)
+const calculatePhe = () => scaleToWeight(pheReference.value, Number(weight.value))
 
 const calculateKcal = () =>
-  scaleToWeight(Number(nutriments.value['energy-kcal_100g']), weight.value)
+  scaleToWeight(Number(nutriments.value['energy-kcal_100g']), Number(weight.value))
 
 // The suggestion while it would change the entry. A product without protein
 // comes out the same under every type, so there is nothing to decide.
@@ -391,7 +423,7 @@ const suggestionMessage = computed(() => {
   )
   const corrected = scaleToWeight(
     proteinPheReference(nutriments.value.proteins_100g, suggested),
-    weight.value
+    Number(weight.value)
   )
   return describeSuggestion(reason, calculatePhe(), corrected)
 })
@@ -429,12 +461,12 @@ const save = async () => {
     selectFoodType(chosen)
   }
 
-  let logEntry = {
+  let logEntry: ScannerEntry = {
     name: productName.value,
     emoji: null,
     icon: null,
     pheReference: pheReference.value,
-    kcalReference: nutriments.value['energy-kcal_100g'] || 0,
+    kcalReference: Number(nutriments.value['energy-kcal_100g']) || 0,
     weight: Number(weight.value),
     phe: calculatePhe(),
     kcal: calculateKcal(),
@@ -461,7 +493,7 @@ const save = async () => {
 
   // Reported together with the diary entry below, rather than as a failure of
   // the whole save
-  let ownFoodOutcome = null
+  let ownFoodOutcome: OwnFoodSaveOutcome | null = null
 
   // Use server API for all writes - validates with Zod
   try {
@@ -647,15 +679,15 @@ defineOgImage('Default', {
         Code: {{ code }}
       </p>
 
-      <div v-if="isReported(result.product.nutriments?.proteins_100g)">
+      <div v-if="isReported(nutriments.proteins_100g)">
         <div class="flex gap-4 text-gray-600 dark:text-gray-400 mb-4">
           <span class="flex-1">
-            {{ result.product.nutriments.proteins_100g }}
-            {{ result.product.nutriments.proteins_unit }}
+            {{ nutriments.proteins_100g }}
+            {{ nutriments.proteins_unit }}
             {{ $t('common.short-protein-per-100g') }}
           </span>
-          <span v-if="result.product.nutriments['energy-kcal_100g']" class="flex-1">
-            {{ result.product.nutriments['energy-kcal_100g'] || 0 }}
+          <span v-if="nutriments['energy-kcal_100g']" class="flex-1">
+            {{ nutriments['energy-kcal_100g'] || 0 }}
             {{ $t('common.kcal-per-100g') }}
           </span>
         </div>
@@ -667,11 +699,12 @@ defineOgImage('Default', {
           :label="$t('common.date')"
         />
 
+        <!-- The options are exactly the four food types -->
         <SelectMenu
           :model-value="select"
           id-name="factor"
           :label="$t('common.food-type')"
-          @update:model-value="selectFoodType"
+          @update:model-value="selectFoodType($event as FoodType)"
         >
           <option v-for="option in type" :key="option.value" :value="option.value">
             {{ option.title }}
@@ -701,7 +734,7 @@ defineOgImage('Default', {
 
         <div class="flex gap-4 my-4">
           <span class="flex-1 text-lg">≈ {{ calculatePhe() }} mg Phe</span>
-          <span v-if="result.product.nutriments['energy-kcal_100g']" class="flex-1 text-lg">
+          <span v-if="nutriments['energy-kcal_100g']" class="flex-1 text-lg">
             = {{ calculateKcal() }} {{ $t('common.kcal') }}
           </span>
         </div>
@@ -729,7 +762,7 @@ defineOgImage('Default', {
         />
       </div>
 
-      <p v-if="!isReported(result.product.nutriments?.proteins_100g)">
+      <p v-if="!isReported(nutriments.proteins_100g)">
         {{ $t('barcode-scanner.no-protein') }}
         {{ ' ' }}
         <i18n-t keypath="barcode-scanner.no-protein-link" tag="span" scope="global">

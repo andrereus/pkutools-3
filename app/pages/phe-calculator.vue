@@ -1,7 +1,15 @@
-<script setup>
+<script setup lang="ts">
 import { useStore } from '../stores/index'
 import { format } from 'date-fns'
-import { pheFactor, proteinPheReference, scaleToWeight } from '../utils/nutrition'
+import type { NewDiaryFoodItem } from '../composables/useApi'
+import type { OwnFoodSaveOutcome } from '../composables/useSaveToOwnFood'
+import { pheFactor, proteinPheReference, scaleToWeight, type FoodType } from '../utils/nutrition'
+
+// What a number field holds: a number, or '' once cleared.
+type FieldValue = number | string | null
+
+// The calculator always computes both references, so they are plain numbers.
+type CalculatorEntry = NewDiaryFoodItem & { pheReference: number; kcalReference: number }
 
 const store = useStore()
 const { t } = useI18n()
@@ -13,17 +21,18 @@ const { ensureEmojiForLogEntry } = useFoodEmoji()
 const { confirmFoodType } = useFoodTypeSuggestion()
 
 // Reactive state
-const phe = ref(null)
-const protein = ref(null)
-const weight = ref(null)
+const phe = ref<FieldValue>(null)
+const protein = ref<FieldValue>(null)
+const weight = ref<FieldValue>(null)
 const name = ref('')
-const emoji = ref(null)
-const kcalReference = ref(null)
-const select = ref('phe')
+const emoji = ref<string | null>(null)
+const kcalReference = ref<FieldValue>(null)
+// 'phe' enters Phe directly, a food type converts from protein.
+const select = ref<'phe' | FoodType>('phe')
 const selectedDate = ref(format(new Date(), 'yyyy-MM-dd'))
 const isSaving = ref(false)
 const saveToOwnFood = ref(false)
-const note = ref(null)
+const note = ref<string | null>(null)
 
 // Computed properties
 const userIsAuthenticated = computed(() => store.user !== null)
@@ -47,9 +56,9 @@ const pheReference = computed(() =>
 )
 
 // Methods
-const calculatePhe = () => scaleToWeight(pheReference.value, weight.value)
+const calculatePhe = () => scaleToWeight(pheReference.value, Number(weight.value))
 
-const calculateKcal = () => scaleToWeight(Number(kcalReference.value), weight.value)
+const calculateKcal = () => scaleToWeight(Number(kcalReference.value), Number(weight.value))
 
 const save = async () => {
   if (!store.user || store.settings.healthDataConsent !== true) {
@@ -62,12 +71,12 @@ const save = async () => {
   // `|| 0` and silently log a 0 mg-Phe food, is caught — the server can't, since
   // it only sees the computed value). An explicit 0 is allowed. Messages reuse
   // the same i18n keys as the server, so wording stays consistent and translated.
-  const isEmpty = (v) => v === null || v === undefined || v === ''
+  const isEmpty = (v: unknown) => v === null || v === undefined || v === ''
   const nutritionalValue = select.value === 'phe' ? phe.value : protein.value
   const nutritionalLabel =
     select.value === 'phe' ? 'common.phe-per-100g' : 'common.protein-per-100g'
 
-  const validationErrors = []
+  const validationErrors: string[] = []
   if (!name.value?.trim()) {
     validationErrors.push(t('errors.validation.required', { field: t('common.food-name') }))
   }
@@ -84,7 +93,7 @@ const save = async () => {
     return
   }
 
-  let logEntry = {
+  let logEntry: CalculatorEntry = {
     name: name.value,
     emoji: emoji.value || null,
     icon: null,
@@ -114,8 +123,8 @@ const save = async () => {
   // Direct-Phe mode has no protein conversion to check.
   const chosenType = select.value
   if (chosenType !== 'phe') {
-    const pheUnder = (foodType) =>
-      scaleToWeight(proteinPheReference(logEntry.nutrients.protein, foodType), logEntry.weight)
+    const pheUnder = (foodType: FoodType) =>
+      scaleToWeight(proteinPheReference(logEntry.nutrients?.protein, foodType), logEntry.weight)
 
     const correctedType = await confirmFoodType(logEntry.name, chosenType, pheUnder)
     if (correctedType === null) {
@@ -123,7 +132,7 @@ const save = async () => {
       return
     }
     if (correctedType !== chosenType) {
-      const reference = proteinPheReference(logEntry.nutrients.protein, correctedType)
+      const reference = proteinPheReference(logEntry.nutrients?.protein, correctedType)
       logEntry = {
         ...logEntry,
         pheReference: reference,
@@ -137,7 +146,7 @@ const save = async () => {
 
   // Reported together with the diary entry below, rather than as a failure of
   // the whole save
-  let ownFoodOutcome = null
+  let ownFoodOutcome: OwnFoodSaveOutcome | null = null
 
   // Use server API for all writes - validates with Zod
   try {
