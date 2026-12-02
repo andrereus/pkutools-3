@@ -141,8 +141,9 @@ export default defineAuthedHandler(async ({ event, userId }) => {
             // A Diet Report addition always has a creation timestamp, so a
             // delete-plus-add cannot inherit the deleted item's provenance.
             existingLog.length === log.length &&
-              indexedExisting?.itemId == null &&
-              indexedExisting?.createdAt == null &&
+              indexedExisting != null &&
+              indexedExisting.itemId == null &&
+              indexedExisting.createdAt == null &&
               unmatchedExisting.has(indexedExisting)
             ? indexedExisting
             : undefined

@@ -21,8 +21,8 @@ export default defineNuxtRouteMiddleware((to, from) => {
 
   const tabs = useStore().user ? signedInTabs : signedOutTabs
   const getRouteBaseName = useRouteBaseName()
-  const fromName = getRouteBaseName(from) ?? ''
-  const toName = getRouteBaseName(to) ?? ''
+  const fromName = String(getRouteBaseName(from) ?? '')
+  const toName = String(getRouteBaseName(to) ?? '')
 
   let fromPosition = tabs.findIndex((slot) => slot.includes(fromName))
   let toPosition = tabs.findIndex((slot) => slot.includes(toName))

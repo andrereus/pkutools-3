@@ -23,10 +23,10 @@ function initializeAdminApp(): App {
   }
 
   const config = useRuntimeConfig()
-  const apps = getApps()
+  const existingApp = getApps()[0]
 
-  if (apps.length > 0) {
-    adminApp = apps[0]
+  if (existingApp) {
+    adminApp = existingApp
   } else {
     // Check if we're in development with emulators
     const isDev = process.env.NODE_ENV === 'development' || import.meta.dev
