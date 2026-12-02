@@ -1,5 +1,5 @@
 <script setup>
-import { useStore } from '../../stores/index'
+import { useStore } from '../stores/index'
 import { QrcodeStream } from 'vue-qrcode-reader'
 import { format } from 'date-fns'
 import {

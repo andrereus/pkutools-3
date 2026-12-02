@@ -1,5 +1,5 @@
 <script setup>
-import { useStore } from '../../stores/index'
+import { useStore } from '../stores/index'
 import { getAI, getGenerativeModel, GoogleAIBackend } from 'firebase/ai'
 import { getApp } from 'firebase/app'
 import { getAuth } from 'firebase/auth'

@@ -1,5 +1,5 @@
 <script setup>
-import { useStore } from '../../stores/index'
+import { useStore } from '../stores/index'
 import { format } from 'date-fns'
 import { pheFactor, proteinPheReference, scaleToWeight } from '../utils/nutrition'
 

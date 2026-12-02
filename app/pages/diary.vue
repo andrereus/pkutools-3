@@ -1,5 +1,5 @@
 <script setup>
-import { useStore } from '../../stores/index'
+import { useStore } from '../stores/index'
 import { format, parseISO, subDays, addDays } from 'date-fns'
 import {
   LucideCalendar,

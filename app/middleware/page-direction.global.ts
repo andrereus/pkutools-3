@@ -1,4 +1,4 @@
-import { useStore } from '../../stores/index'
+import { useStore } from '../stores/index'
 
 // The tab bar slots in the default layout, left to right. Pages that share a
 // slot share its position: Home covers the start page and the diary, and Add

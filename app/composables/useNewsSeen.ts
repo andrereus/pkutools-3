@@ -1,4 +1,4 @@
-import { useStore } from '../../stores/index'
+import { useStore } from '../stores/index'
 import { isNewsTimestamp } from '../utils/news-grouping'
 
 // The two positions covered by the last News visit: time covers chronological

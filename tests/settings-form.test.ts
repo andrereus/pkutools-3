@@ -20,7 +20,7 @@ let store: {
   settings: typeof defaults
   settingsLoaded: boolean
 }
-vi.mock('../stores/index', () => ({ useStore: () => store }))
+vi.mock('../app/stores/index', () => ({ useStore: () => store }))
 
 const updateSettings = vi.fn()
 const success = vi.fn()

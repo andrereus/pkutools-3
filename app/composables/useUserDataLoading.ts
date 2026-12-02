@@ -1,4 +1,4 @@
-import { useStore } from '../../stores/index'
+import { useStore } from '../stores/index'
 
 /**
  * True while a page that shows the signed-in user's data can't show it yet:

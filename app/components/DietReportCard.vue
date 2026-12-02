@@ -1,5 +1,5 @@
 <script setup>
-import { useStore } from '../../stores/index'
+import { useStore } from '../stores/index'
 import { subDays, subMonths, parseISO, format, differenceInDays } from 'date-fns'
 
 const store = useStore()

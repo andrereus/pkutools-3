@@ -1,4 +1,4 @@
-import { useStore } from '../../stores/index'
+import { useStore } from '../stores/index'
 
 type AppSettings = {
   maxPhe: number | null

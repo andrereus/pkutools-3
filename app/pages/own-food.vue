@@ -1,5 +1,5 @@
 <script setup>
-import { useStore } from '../../stores/index'
+import { useStore } from '../stores/index'
 import Fuse from 'fuse.js'
 import { format } from 'date-fns'
 import { FlexRender, useTable } from '@tanstack/vue-table'

@@ -1,5 +1,5 @@
 import { getAuth } from 'firebase/auth'
-import { useStore } from '../../stores/index'
+import { useStore } from '../stores/index'
 
 // Module scope, not composable scope: every caller of useLicense() shares one
 // cache. validateLicense() reuses entries younger than CACHE_DURATION; only

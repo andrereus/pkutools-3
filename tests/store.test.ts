@@ -32,7 +32,7 @@ vi.mock(import('firebase/auth'), () => ({
   updateProfile: vi.fn()
 }))
 
-const { useStore } = await import('../stores/index')
+const { useStore } = await import('../app/stores/index')
 
 /** Pushes a Firebase snapshot into the listener bound to `path`. */
 const emit = (path: string, data: unknown) => {

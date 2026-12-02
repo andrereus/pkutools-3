@@ -52,13 +52,13 @@ pkutools-3/
 │   ├── lib/            # Utility functions (e.g., table-utils)
 │   ├── pages/          # File-based routing
 │   ├── plugins/        # Firebase, ApexCharts
+│   ├── stores/         # Pinia store
 │   └── utils/          # Shared calculation and formatting helpers
 ├── i18n/locales/       # Translation files (en, de, es, fr)
 ├── public/data/        # Food database (JSON/CSV)
 ├── server/api/         # Server routes (diary, lab-values, own-food, etc.)
 ├── server/utils/       # Auth, validation, error handling
 ├── shared/utils/       # Code shared by app and server
-├── stores/             # Pinia stores
 ├── tests/              # Vitest suites
 ├── scripts/            # Food database conversion and translation data
 └── nuxt.config.ts

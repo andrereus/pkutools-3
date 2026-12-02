@@ -2,7 +2,7 @@
 import { format, parseISO } from 'date-fns'
 import { enUS, de, fr, es } from 'date-fns/locale'
 import { getAuth, updateProfile } from 'firebase/auth'
-import { useStore } from '../../stores/index'
+import { useStore } from '../stores/index'
 
 const store = useStore()
 const { t } = useI18n()
