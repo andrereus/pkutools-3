@@ -104,6 +104,36 @@ describe('adding a food item to an existing day', () => {
     expect(ids).toContain('-Noriginal')
   })
 
+  // Undo-restore sends the position the entry was deleted from, so it comes
+  // back where it was rather than at the end of the day.
+  it('puts a restored item back at its old position', async () => {
+    seedDiary({
+      day1: {
+        date: '2026-07-26',
+        phe: 200,
+        kcal: 1000,
+        log: [
+          { name: 'Bread', weight: 50, phe: 100, kcal: 500 },
+          { name: 'Rice', weight: 50, phe: 100, kcal: 500 }
+        ]
+      }
+    })
+
+    await addFoodItem(requestEvent({ ...ENTRY, date: '2026-07-26', logIndex: 1 }))
+
+    const log = day('day1').log as unknown as Array<{ name: string }>
+    expect(log.map((item) => item.name)).toEqual(['Bread', 'Apple', 'Rice'])
+    expect(log[1]).not.toHaveProperty('logIndex')
+    expect(day('day1')).toMatchObject({ phe: 227, kcal: 1078 })
+  })
+
+  it('appends a restored item whose old position is past the end of the day', async () => {
+    await addFoodItem(requestEvent({ ...ENTRY, date: '2026-07-26', logIndex: 5 }))
+
+    const log = day('day1').log as unknown as Array<{ name: string }>
+    expect(log.map((item) => item.name)).toEqual(['Bread', 'Apple'])
+  })
+
   // Totals are summed from the log rather than added to the stored total, so a
   // day whose stored total had drifted is corrected on the next write.
   it('recomputes totals from the log', async () => {

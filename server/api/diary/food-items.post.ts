@@ -12,19 +12,26 @@ const MAX_ITEMS_PER_REQUEST = 100
 
 // Either a single log entry or `{ items }`, several entries for the same day
 // (a meal split into ingredients). A list is appended in one write, so the day
-// never ends up holding only part of it. The optional date is not part of
-// DiaryEntrySchema: it only selects the day.
+// never ends up holding only part of it. The optional date and log index are not
+// part of DiaryEntrySchema: they only select the day and the place in its log.
 const DiaryFoodItemRequestSchema = z.preprocess(
   // A single entry is the same request with one item
   (body) =>
     body !== null && typeof body === 'object' && !Array.isArray((body as { items?: unknown }).items)
-      ? { date: (body as { date?: unknown }).date, items: [body] }
+      ? {
+          date: (body as { date?: unknown }).date,
+          logIndex: (body as { logIndex?: unknown }).logIndex,
+          items: [body]
+        }
       : body,
   z.object({
     date: z
       .string()
       .regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date format')
       .optional(),
+    // For undo-restore: the position the items had in the day's log. Without
+    // it, or past the end of the log, they are appended.
+    logIndex: z.number().int().nonnegative('Log index must be non-negative').optional(),
     items: z
       .array(DiaryEntrySchema)
       .min(1, 'At least one food item is required')
@@ -33,7 +40,11 @@ const DiaryFoodItemRequestSchema = z.preprocess(
 )
 
 export default defineAuthedHandler(async ({ event, userId }) => {
-  const { date: requestDate, items } = await validateBody(event, DiaryFoodItemRequestSchema)
+  const {
+    date: requestDate,
+    logIndex,
+    items
+  } = await validateBody(event, DiaryFoodItemRequestSchema)
 
   // Timestamps are server-owned; client values are honored only so
   // undo-restore can keep the original creation time of a deleted item.
@@ -110,8 +121,14 @@ export default defineAuthedHandler(async ({ event, userId }) => {
     }
     // Use the value we already fetched from the query
     const existingEntry = existingEntryVal as DiaryEntry
-    const logEntries = withItemIds(existingEntry.log || [])
-    const updatedLog = [...(existingEntry.log || []), ...logEntries]
+    const existingLog = existingEntry.log || []
+    const logEntries = withItemIds(existingLog)
+    const insertAt = Math.min(logIndex ?? existingLog.length, existingLog.length)
+    const updatedLog = [
+      ...existingLog.slice(0, insertAt),
+      ...logEntries,
+      ...existingLog.slice(insertAt)
+    ]
 
     const totalPhe = updatedLog.reduce((sum: number, item) => sum + storedNumberOrZero(item.phe), 0)
     // null removes the field: a day without kcal has no kcal total

@@ -523,7 +523,7 @@ const deleteItem = async () => {
   close()
 
   try {
-    await deleteFoodItemFromDiary({
+    const { deletedLogIndex } = await deleteFoodItemFromDiary({
       entryKey: entryKey,
       ...itemLocator
     })
@@ -531,10 +531,12 @@ const deleteItem = async () => {
     notifications.success(t('diary.item-deleted'), {
       undoAction: async () => {
         try {
-          // The entry goes back as it was, without filling in anything
+          // The entry goes back as it was, without filling in anything, and to
+          // the position the server removed it from
           await addFoodItemToDiary({
             date: entryDate,
-            ...diaryEntryForServer(deletedItem)
+            ...diaryEntryForServer(deletedItem),
+            logIndex: deletedLogIndex ?? logIndex
           })
         } catch (error) {
           console.error('Undo error:', error)

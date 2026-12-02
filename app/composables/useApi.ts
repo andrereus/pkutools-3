@@ -110,7 +110,8 @@ export const useApi = () => {
     request('/api/diary/days', 'Create diary day', 'POST', data)
 
   const addFoodItemToDiary = (
-    data: NewDiaryFoodItem & { date?: string }
+    // logIndex is only for undo-restore: the entry goes back to its old position
+    data: NewDiaryFoodItem & { date?: string; logIndex?: number }
   ): Promise<{ success: boolean; key?: string; updated?: boolean }> =>
     request('/api/diary/food-items', 'Add food item to diary', 'POST', data)
 
