@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { useStore } from '../stores/index'
 import {
   LucideCircleUser,
@@ -43,11 +43,18 @@ const user = computed(() => store.user)
 const pageDirection = usePageDirection()
 const toolPageShown = useToolPageShown()
 const showToolSwitcher = computed(() => userIsAuthenticated.value && toolPageShown.value)
-const pinToolSwitcher = (el) => {
-  if (pageDirection.value) pinLeavingElement(el)
+const pinToolSwitcher = (el: Element) => {
+  // The tool switcher's root is an HTML element.
+  if (pageDirection.value) pinLeavingElement(el as HTMLElement)
 }
 
-const navigation = computed(() => {
+interface NavItem {
+  name: string
+  icon: keyof typeof iconMap
+  route: string
+}
+
+const navigation = computed((): NavItem[] => {
   return [
     { name: 'app.start', icon: 'LucideHouse', route: 'index' },
     { name: 'food-search.title', icon: 'LucideSearch', route: 'food-search' },
@@ -66,7 +73,7 @@ const navigation = computed(() => {
 // rather than the whole changelog, which every page would otherwise carry.
 const { hasUnread } = useNewsBadge()
 
-const tabNavigation = computed(() => {
+const tabNavigation = computed((): NavItem[] => {
   if (userIsAuthenticated.value) {
     return [
       { name: 'home.title', icon: 'LucideHouse', route: 'diary' },
@@ -90,7 +97,7 @@ const tabNavigation = computed(() => {
   }
 })
 
-const userNavigation = computed(() => {
+const userNavigation = computed((): NavItem[] => {
   return [
     { name: 'settings.title', icon: 'LucideSettings', route: 'settings' },
     { name: 'news.title', icon: 'LucideNewspaper', route: 'news' },
@@ -130,7 +137,7 @@ const footerNavigation = computed(() => {
   }
 })
 
-const isTabActive = computed(() => (item) => {
+const isTabActive = computed(() => (item: { route: string }) => {
   // Home-Tab aktiv für index und diary
   const homeRoutes = [localePath('index'), localePath('diary')]
   if (homeRoutes.includes(route.fullPath) && homeRoutes.includes(localePath(item.route))) {
@@ -177,7 +184,7 @@ onMounted(() => {
 // against a single settings field cannot work, because for a new user the local
 // default and the empty snapshot are both null, so nothing ever changes.
 watch(
-  () => [store.settingsLoaded, store.settings],
+  () => [store.settingsLoaded, store.settings] as const,
   ([settingsLoaded, settings]) => {
     if (!store.user || !settingsLoaded) return
     // Legacy users may have consent without gettingStartedCompleted (and older
@@ -215,7 +222,7 @@ const iconMap = {
   LucideShield
 }
 
-const handleCookieConsent = (consent) => {
+const handleCookieConsent = (consent: 'yes' | 'no') => {
   if (window.posthog) {
     window.posthog.set_config({ persistence: consent === 'yes' ? 'localStorage+cookie' : 'memory' })
   }
@@ -437,7 +444,7 @@ const handleCookieConsent = (consent) => {
                         <LucideUser
                           class="mr-3 h-5 w-5 text-gray-700 group-hover:text-gray-500 dark:text-gray-300 dark:group-hover:text-gray-300"
                           aria-hidden="true"
-                        />{{ user.name || user.email }}
+                        />{{ user?.name || user?.email }}
                       </a>
                     </HeadlessMenuItem>
                     <HeadlessMenuItem v-if="userIsAuthenticated" v-slot="{ active, close }">

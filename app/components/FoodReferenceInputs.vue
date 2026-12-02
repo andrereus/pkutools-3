@@ -13,8 +13,8 @@ defineProps({
   idPrefix: { type: String, default: '' }
 })
 
-// What a number field holds: a number, '' once cleared, or a stored value as
-// text (see StoredNumber in the store).
+// What a number field holds: a number, '' once cleared, or a stored reference
+// as text (see StoredReference in the store).
 type FieldValue = number | string | null
 type EditedNutrients = Omit<FoodNutrients, 'protein'> & { protein?: FieldValue }
 

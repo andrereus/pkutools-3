@@ -20,9 +20,9 @@ import {
 import { defineStore } from 'pinia'
 import type { AddedFrom, FoodNutrients, FoodSource } from '../composables/useApi'
 
-// Records saved by older app versions can hold numbers as text, e.g. "150".
-// Read such values through the helpers in utils/nutrition.ts, never with `+`.
-type StoredNumber = number | string
+// Log entries saved by older app versions can hold their Phe per 100 g as text,
+// like "150". Read it through the helpers in utils/nutrition.ts, never with `+`.
+type StoredReference = number | string
 
 // Every list item carries its database key, added when the list is loaded.
 type Listed<T> = T & { '.key': string }
@@ -39,14 +39,15 @@ export interface DiaryEntry {
   name: string
   emoji?: string | null
   icon?: string | null
-  pheReference?: StoredNumber | null
-  kcalReference?: StoredNumber | null
-  weight: StoredNumber
-  phe: StoredNumber
-  kcal: StoredNumber
+  pheReference?: StoredReference | null
+  kcalReference?: number | null
+  weight: number
+  phe: number
+  // Entries from older app versions have no kcal.
+  kcal?: number
   note?: string | null
   nutrients?: FoodNutrients | null
-  factor?: StoredNumber | null
+  factor?: number | null
   source?: FoodSource | null
   sourceId?: string | null
   materiallyEdited?: boolean
@@ -57,8 +58,9 @@ export interface DiaryEntry {
 
 export interface DiaryDay {
   date: string
-  phe: StoredNumber
-  kcal: StoredNumber
+  phe: number
+  // Days from older app versions have no kcal.
+  kcal?: number
   log?: DiaryEntry[]
   // Not every food was logged, so the day stays out of the chart and stats.
   incomplete?: boolean
@@ -68,8 +70,8 @@ export interface DiaryDay {
 
 export interface LabValue {
   date: string
-  phe?: StoredNumber | null
-  tyrosine?: StoredNumber | null
+  phe?: number | null
+  tyrosine?: number | null
   createdAt?: number
   updatedAt?: number
 }
@@ -78,11 +80,12 @@ export interface OwnFood {
   name: string
   emoji?: string | null
   icon?: string | null
-  phe: StoredNumber
-  kcal: StoredNumber
+  phe: number
+  // Own foods from older app versions have no kcal.
+  kcal?: number
   note?: string | null
   nutrients?: FoodNutrients | null
-  factor?: StoredNumber | null
+  factor?: number | null
   source?: FoodSource | null
   sourceId?: string | null
   materiallyEdited?: boolean
@@ -96,12 +99,12 @@ export interface ConsentChange {
 }
 
 export interface Settings {
-  maxPhe: StoredNumber | null
-  maxKcal: StoredNumber | null
-  bloodPheMin: StoredNumber | null
-  bloodPheMax: StoredNumber | null
-  bloodTyrMin: StoredNumber | null
-  bloodTyrMax: StoredNumber | null
+  maxPhe: number | null
+  maxKcal: number | null
+  bloodPheMin: number | null
+  bloodPheMax: number | null
+  bloodTyrMin: number | null
+  bloodTyrMax: number | null
   labUnit: 'mgdl' | 'umoll'
   progressStyle: 'bars' | 'circles'
   preferredTool: 'food-search' | 'barcode-scanner' | 'ai-calculator' | 'phe-calculator'
@@ -203,7 +206,7 @@ export const useStore = defineStore('main', {
       }
       this.initRef()
     },
-    async registerWithEmail(email: string, password: string, name: string) {
+    async registerWithEmail(email: string, password: string, name: string | null) {
       const auth = getAuth()
       auth.useDeviceLanguage()
       const result = await createUserWithEmailAndPassword(auth, email, password)

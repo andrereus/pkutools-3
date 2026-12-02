@@ -1,22 +1,26 @@
-<script setup>
+<script setup lang="ts">
+import type { TransitionProps } from 'vue'
+
 const pageDirection = usePageDirection()
 const navigationCount = usePageNavigationCount()
 const toolPageShown = useToolPageShown()
 const router = useRouter()
 const getRouteBaseName = useRouteBaseName()
 
-const isToolRoute = () => toolPages.includes(getRouteBaseName(router.currentRoute.value))
+const isToolRoute = () =>
+  toolPages.includes(String(getRouteBaseName(router.currentRoute.value) ?? ''))
 toolPageShown.value = isToolRoute()
 
 // Between tab pages both pages are on screen at the same time. Once the
 // new page is in, the direction is cleared, so a later change without a
 // navigation, such as the tool row leaving on sign-out, doesn't slide.
 let enteringNavigation = 0
-const pageTransition = computed(() => ({
+const pageTransition = computed<TransitionProps>(() => ({
   name: 'page',
   mode: pageDirection.value ? 'default' : 'out-in',
   onBeforeLeave: (el) => {
-    if (pageDirection.value) pinLeavingElement(el)
+    // A page's root is always an HTML element.
+    if (pageDirection.value) pinLeavingElement(el as HTMLElement)
   },
   onBeforeEnter: () => {
     toolPageShown.value = isToolRoute()

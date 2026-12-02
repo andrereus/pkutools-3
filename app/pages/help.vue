@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 const { t } = useI18n()
 
 // Install and contact come first (the app's "install" button links here, and
@@ -19,7 +19,7 @@ const faqItems = [
 useSchemaOrg([
   defineWebPage({ '@type': ['WebPage', 'FAQPage'] }),
   ...faqItems
-    .filter((item) => item.a)
+    .filter((item) => item.a !== undefined)
     .map((item) =>
       defineQuestion({
         name: () => t(item.q),

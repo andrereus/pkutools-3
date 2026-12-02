@@ -1,6 +1,7 @@
-<script setup>
+<script setup lang="ts">
 import { format, formatDistanceToNow, parseISO, differenceInCalendarDays } from 'date-fns'
 import { enUS, de, es, fr } from 'date-fns/locale'
+import type { NewsEntry } from '../composables/useNewsContext'
 import {
   emptySeen,
   filterNewsItems,
@@ -9,7 +10,8 @@ import {
   NEWS_PAGE_SIZE,
   seenAfterVisit,
   utcDayForLocalFormatting,
-  visibleNewsItems
+  visibleNewsItems,
+  type NewsPostFilter
 } from '../utils/news-grouping'
 
 // Combines the authored changelog with entries derived from existing store data.
@@ -22,9 +24,9 @@ const seenState = useNewsSeen()
 // Authenticated feeds paginate; the public changelog remains complete for SSR.
 const PAGE_SIZE = NEWS_PAGE_SIZE
 const visibleCount = ref(PAGE_SIZE)
-const selectedFilter = ref('all')
+const selectedFilter = ref<NewsPostFilter>('all')
 
-const filterDefinitions = [
+const filterDefinitions: { key: NewsPostFilter; label: string }[] = [
   { key: 'all', label: 'news.filter-all' },
   { key: 'note', label: 'news.filter-app' },
   { key: 'streak', label: 'news.filter-personal' }
@@ -60,7 +62,7 @@ const seen = ref(emptySeen())
 // decoration. This avoids a hydration mismatch and works with or without an
 // account.
 const canBeUnread = computed(() => seenState.ready.value)
-const isItemUnread = (item) => canBeUnread.value && isUnread(item, seen.value)
+const isItemUnread = (item: NewsEntry) => canBeUnread.value && isUnread(item, seen.value)
 
 // The read snapshot remains frozen for this visit, so an older item revealed by
 // Load more still carries its original unread label. Opening News counts as the
@@ -71,7 +73,7 @@ const visibleItems = computed(() =>
 // A linked card beyond the shown part of the feed is shown first, on its own,
 // rather than loading everything newer to reach its place.
 // A line beneath it sets it apart from the feed's history.
-const pinnedKey = ref(null)
+const pinnedKey = ref<string | null>(null)
 const pinnedItem = computed(() => {
   const key = pinnedKey.value
   if (!key || visibleItems.value.some((item) => item.key === key)) return null
@@ -88,7 +90,7 @@ const loadMore = () => {
 }
 
 // Any card can be linked to, from the diary.
-const revealCard = async (key) => {
+const revealCard = async (key: string) => {
   if (!items.value.some((item) => item.key === key)) return
   selectedFilter.value = 'all'
   // Let the filter's pagination reset finish before placing the card.
@@ -106,11 +108,11 @@ const revealCard = async (key) => {
 // The card a link opened is outlined until the reader next taps or types, so
 // it is found at a glance. The browser's own focus ring would show only
 // sometimes, depending on how the page was reached.
-const highlightedKey = ref(null)
+const highlightedKey = ref<string | null>(null)
 const endHighlight = () => {
   highlightedKey.value = null
 }
-const highlightCard = (key) => {
+const highlightCard = (key: string) => {
   highlightedKey.value = key
   window.addEventListener('pointerdown', endHighlight, { once: true })
   window.addEventListener('keydown', endHighlight, { once: true })
@@ -121,7 +123,7 @@ onUnmounted(() => {
 })
 
 onMounted(() => {
-  let revealedHash = null
+  let revealedHash: string | null = null
   watch(
     () => route.hash,
     () => {
@@ -143,10 +145,10 @@ onMounted(() => {
   )
 })
 
-const titleFor = (item) =>
+const titleFor = (item: NewsEntry) =>
   item.kind === 'note' ? item.title : t('news.streak-title', { days: item.count })
-const bodyFor = (item) => (item.kind === 'note' ? item.body : t('news.streak-text'))
-const metaLabelFor = (item) =>
+const bodyFor = (item: NewsEntry) => (item.kind === 'note' ? item.body : t('news.streak-text'))
+const metaLabelFor = (item: NewsEntry) =>
   item.kind === 'note' ? t(`news.category-${item.category}`) : t('news.only-you')
 
 // Render authored text without v-html while turning bare HTTPS URLs into links.
@@ -154,7 +156,7 @@ const metaLabelFor = (item) =>
 const URL_SPLIT = /(https?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)])/g
 const URL_MATCH = /^https?:\/\//
 
-const bodyParts = (text) =>
+const bodyParts = (text: string | undefined) =>
   (text ?? '')
     .split(URL_SPLIT)
     .filter((part) => part !== '')
@@ -166,7 +168,7 @@ const dateLocales = { en: enUS, de, es, fr }
 
 const now = ref(new Date())
 const mounted = ref(false)
-let clock = null
+let clock: ReturnType<typeof setInterval> | undefined
 
 onMounted(() => {
   mounted.value = true
@@ -178,9 +180,9 @@ onMounted(() => {
 onUnmounted(() => clearInterval(clock))
 
 // Milestones are calendar dates; notes are instants.
-const entryDate = (item) => (item.date ? parseISO(item.date) : new Date(item.createdAt))
+const entryDate = (item: NewsEntry) => (item.date ? parseISO(item.date) : new Date(item.createdAt))
 
-const formatDate = (item) => {
+const formatDate = (item: NewsEntry) => {
   const value = entryDate(item)
   const dateLocale = dateLocales[locale.value] ?? enUS
   // Read first, unconditionally, so the render always subscribes to the clock.
@@ -202,8 +204,9 @@ const formatDate = (item) => {
   return format(value, 'PP', { locale: dateLocale })
 }
 
-const emojiFor = (item) =>
-  item.kind === 'note' ? { new: '✨', improved: '🔧', tip: '💡' }[item.category] : '🔥'
+const NOTE_EMOJI: Record<string, string> = { new: '✨', improved: '🔧', tip: '💡' }
+const emojiFor = (item: NewsEntry) =>
+  item.kind === 'note' ? NOTE_EMOJI[item.category ?? ''] : '🔥'
 
 // Visiting counts as seeing in this browser. The frozen `seen` value keeps the
 // unread labels visible for this visit. Time never moves backwards; revision

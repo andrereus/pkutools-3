@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { getAuth, updateProfile } from 'firebase/auth'
 import { useStore } from '../stores/index'
 
@@ -18,7 +18,7 @@ const consentGiven = ref(store.settings?.healthDataConsent ?? false)
 const emailConsent = ref(store.settings?.emailConsent ?? false)
 
 // Step 2: Name. The field shows the stored name until it is edited.
-const usernameDraft = ref(null)
+const usernameDraft = ref<string | null>(null)
 const usernameInput = computed({
   get: () => usernameDraft.value ?? store.user?.name ?? '',
   set: (value) => {
@@ -148,7 +148,7 @@ const saveName = async () => {
       }
       await updateProfile(user, { displayName: name })
       // Profile updates don't trigger onAuthStateChanged.
-      store.user = { ...store.user, name }
+      if (store.user) store.user = { ...store.user, name }
     }
     currentStep.value = 3
   } catch (error) {

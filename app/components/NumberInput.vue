@@ -4,7 +4,7 @@ defineProps({
   label: { type: String, required: true },
   placeholder: { type: String, default: undefined }
 })
-// A cleared field emits '', and stored values may be text (see StoredNumber in the store).
+// A cleared field emits '', and a stored reference may be text (see StoredReference in the store).
 const model = defineModel<number | string | null>()
 </script>
 

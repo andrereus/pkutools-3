@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { useStore } from '../stores/index'
 
 const store = useStore()
@@ -8,9 +8,9 @@ const notifications = useNotifications()
 const { handleError } = useErrorHandler()
 
 // Reactive state
-const name = ref(null)
-const email = ref(null)
-const password = ref(null)
+const name = ref<string | null>(null)
+const email = ref('')
+const password = ref('')
 
 // Computed properties
 const userIsAuthenticated = computed(() => store.user !== null)

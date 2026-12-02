@@ -1,7 +1,8 @@
-<script setup>
-import { format, parseISO } from 'date-fns'
+<script setup lang="ts">
+import { format, parseISO, type Locale } from 'date-fns'
 import { enUS, de, fr, es } from 'date-fns/locale'
 import { getAuth, updateProfile } from 'firebase/auth'
+import type { Customization } from '../composables/useSettingsForm'
 import { useStore } from '../stores/index'
 
 const store = useStore()
@@ -19,9 +20,9 @@ const {
 } = useApi()
 
 // Date formatting function
-const formatConsentDate = (dateString) => {
+const formatConsentDate = (dateString: string | null) => {
   if (dateString) {
-    const locales = { enUS, de, fr, es }
+    const locales: Record<string, Locale> = { enUS, de, fr, es }
     return format(parseISO(dateString), 'PPP', { locale: locales[i18nLocale.value] })
   }
   return ''
@@ -30,7 +31,7 @@ const formatConsentDate = (dateString) => {
 // Reactive state
 const selectedTheme = ref('system')
 const username = ref('')
-const customizationControls = ref(null)
+const customizationControls = ref<HTMLElement | null>(null)
 
 // Computed properties
 const userIsAuthenticated = computed(() => store.user !== null)
@@ -54,7 +55,10 @@ const unitOptions = computed(() => [
 // Methods
 const { handleError } = useErrorHandler()
 
-const handleCustomizationChange = async (key, value) => {
+const handleCustomizationChange = async <K extends keyof Customization>(
+  key: K,
+  value: Customization[K]
+) => {
   const focusedControl = document.activeElement
   await saveCustomization(key, value)
   await nextTick()
@@ -66,8 +70,8 @@ const handleCustomizationChange = async (key, value) => {
     customizationControls.value?.contains(focusedControl)
   ) {
     focusedControl
-      .closest('fieldset')
-      ?.querySelector('input:checked')
+      ?.closest('fieldset')
+      ?.querySelector<HTMLInputElement>('input:checked')
       ?.focus({ preventScroll: true })
   }
 }
@@ -205,7 +209,7 @@ const revokeHealthDataConsent = async () => {
   }
 }
 
-const toggleHealthConsent = (value) => {
+const toggleHealthConsent = (value: boolean) => {
   if (value === true) {
     giveHealthDataConsent()
   } else {
@@ -213,7 +217,7 @@ const toggleHealthConsent = (value) => {
   }
 }
 
-const updateEmailConsent = async (emailConsent) => {
+const updateEmailConsent = async (emailConsent: boolean) => {
   try {
     await updateConsent({ emailConsent })
     notifications.success(t('health-consent.email-consent-updated'))
@@ -251,9 +255,11 @@ const saveUsername = async () => {
     // Update the store to reflect the change immediately
     // Note: Firebase Auth profile updates don't trigger onAuthStateChanged,
     // so we update the store directly for immediate UI feedback
-    store.user = {
-      ...store.user,
-      name: username.value?.trim() || null
+    if (store.user) {
+      store.user = {
+        ...store.user,
+        name: username.value?.trim() || null
+      }
     }
 
     notifications.success(t('settings.username-saved'))

@@ -1,5 +1,7 @@
 <script setup lang="ts">
-const model = defineModel({ type: String, required: true })
+import type { Settings } from '../stores/index'
+
+const model = defineModel<Settings['preferredTool']>({ required: true })
 const { t } = useI18n()
 const options = computed(() => [
   { title: t('app.search'), value: 'food-search' },

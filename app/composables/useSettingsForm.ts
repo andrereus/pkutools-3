@@ -11,7 +11,7 @@ type AppSettings = {
   license: string | null
 }
 
-type Customization = {
+export type Customization = {
   progressStyle: 'bars' | 'circles'
   preferredTool: 'food-search' | 'barcode-scanner' | 'ai-calculator' | 'phe-calculator'
 }
