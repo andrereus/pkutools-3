@@ -11,8 +11,10 @@ import {
   proteinPheReference,
   roundReference,
   scaleToWeight,
+  scaleOptional,
   nutrientRows,
   isReported,
+  parseReference,
   type FoodType
 } from '../utils/nutrition'
 import { foodTypeFromCategories } from '../utils/food-category'
@@ -398,8 +400,10 @@ const productNutrientRows = computed(() =>
 
 const calculatePhe = () => scaleToWeight(pheReference.value, Number(weight.value))
 
-const calculateKcal = () =>
-  scaleToWeight(Number(nutriments.value['energy-kcal_100g']), Number(weight.value))
+// A product without kcal on Open Food Facts stays without kcal.
+const kcalReference = computed(() => parseReference(nutriments.value['energy-kcal_100g']))
+
+const calculateKcal = () => scaleOptional(kcalReference.value, Number(weight.value))
 
 // The suggestion while it would change the entry. A product without protein
 // comes out the same under every type, so there is nothing to decide.
@@ -466,7 +470,7 @@ const save = async () => {
     emoji: null,
     icon: null,
     pheReference: pheReference.value,
-    kcalReference: Number(nutriments.value['energy-kcal_100g']) || 0,
+    kcalReference: kcalReference.value,
     weight: Number(weight.value),
     phe: calculatePhe(),
     kcal: calculateKcal(),
@@ -509,7 +513,7 @@ const save = async () => {
         icon: null,
         emoji: logEntry.emoji || null,
         phe: logEntry.pheReference,
-        kcal: Number(logEntry.kcalReference) || 0,
+        kcal: logEntry.kcalReference,
         note: entryNote,
         source: 'barcode',
         sourceId: logEntry.sourceId,
@@ -686,8 +690,8 @@ defineOgImage('Default', {
             {{ nutriments.proteins_unit }}
             {{ $t('common.short-protein-per-100g') }}
           </span>
-          <span v-if="nutriments['energy-kcal_100g']" class="flex-1">
-            {{ nutriments['energy-kcal_100g'] || 0 }}
+          <span v-if="kcalReference !== null" class="flex-1">
+            {{ kcalReference }}
             {{ $t('common.kcal-per-100g') }}
           </span>
         </div>
@@ -734,7 +738,7 @@ defineOgImage('Default', {
 
         <div class="flex gap-4 my-4">
           <span class="flex-1 text-lg">≈ {{ calculatePhe() }} mg Phe</span>
-          <span v-if="nutriments['energy-kcal_100g']" class="flex-1 text-lg">
+          <span v-if="kcalReference !== null" class="flex-1 text-lg">
             = {{ calculateKcal() }} {{ $t('common.kcal') }}
           </span>
         </div>

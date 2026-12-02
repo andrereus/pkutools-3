@@ -4,6 +4,7 @@ import { validateBody } from '../../../utils/validation'
 import { DeleteFoodItemSchema } from '../../../types/schemas'
 import { resolveDiaryItemIndex } from '../../../utils/diary-item'
 import { storedNumberOrZero } from '../../../utils/numeric'
+import { sumOfKnown } from '../../../../shared/utils/day-total'
 
 export default defineAuthedHandler(async ({ event, userId }) => {
   const key = getRouterParam(event, 'key')
@@ -39,7 +40,8 @@ export default defineAuthedHandler(async ({ event, userId }) => {
 
   // Recalculate totals
   const totalPhe = currentLog.reduce((sum: number, item) => sum + storedNumberOrZero(item.phe), 0)
-  const totalKcal = currentLog.reduce((sum: number, item) => sum + storedNumberOrZero(item.kcal), 0)
+  // null removes the field: a day without kcal has no kcal total
+  const totalKcal = sumOfKnown(currentLog.map((item) => item.kcal))
 
   await diaryEntryRef.update({
     log: currentLog,

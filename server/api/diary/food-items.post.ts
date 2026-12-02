@@ -5,6 +5,7 @@ import { defineAuthedHandler } from '../../utils/handler'
 import { validateBody } from '../../utils/validation'
 import { checkPremiumStatus } from '../../utils/license'
 import { storedNumberOrZero } from '../../utils/numeric'
+import { sumOfKnown } from '../../../shared/utils/day-total'
 import { z } from 'zod'
 
 const MAX_ITEMS_PER_REQUEST = 100
@@ -103,9 +104,9 @@ export default defineAuthedHandler(async ({ event, userId }) => {
     // Update existing entry - add new log items
     interface DiaryEntry {
       date: string
-      log: Array<{ itemId?: string; phe: unknown; kcal: unknown }>
+      log: Array<{ itemId?: string; phe: unknown; kcal?: unknown }>
       phe: number
-      kcal: number
+      kcal?: number
     }
     // Use the value we already fetched from the query
     const existingEntry = existingEntryVal as DiaryEntry
@@ -113,10 +114,8 @@ export default defineAuthedHandler(async ({ event, userId }) => {
     const updatedLog = [...(existingEntry.log || []), ...logEntries]
 
     const totalPhe = updatedLog.reduce((sum: number, item) => sum + storedNumberOrZero(item.phe), 0)
-    const totalKcal = updatedLog.reduce(
-      (sum: number, item) => sum + storedNumberOrZero(item.kcal),
-      0
-    )
+    // null removes the field: a day without kcal has no kcal total
+    const totalKcal = sumOfKnown(updatedLog.map((item) => item.kcal))
 
     await db.ref(`/${userId}/pheDiary/${existingEntryKey}`).update({
       log: updatedLog,
@@ -135,7 +134,7 @@ export default defineAuthedHandler(async ({ event, userId }) => {
     // TODO: Make date creation atomic.
     const logEntries = withItemIds()
     const totalPhe = logEntries.reduce((sum, item) => sum + storedNumberOrZero(item.phe), 0)
-    const totalKcal = logEntries.reduce((sum, item) => sum + storedNumberOrZero(item.kcal), 0)
+    const totalKcal = sumOfKnown(logEntries.map((item) => item.kcal))
 
     const newEntryRef = db.ref(`/${userId}/pheDiary`).push()
     await newEntryRef.set({

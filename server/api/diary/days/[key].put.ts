@@ -4,6 +4,7 @@ import { defineAuthedHandler } from '../../../utils/handler'
 import { validateBody } from '../../../utils/validation'
 import { applyDiaryEditProvenance } from '../../../utils/food-provenance'
 import { storedNumberOrZero } from '../../../utils/numeric'
+import { sumOfKnown } from '../../../../shared/utils/day-total'
 
 export default defineAuthedHandler(async ({ event, userId }) => {
   const key = getRouterParam(event, 'key')
@@ -174,9 +175,8 @@ export default defineAuthedHandler(async ({ event, userId }) => {
     updateData.phe = hasItems
       ? updatedLog.reduce((sum, item) => sum + storedNumberOrZero(item.phe), 0)
       : phe
-    updateData.kcal = hasItems
-      ? updatedLog.reduce((sum, item) => sum + storedNumberOrZero(item.kcal), 0)
-      : kcal
+    // null removes the field: a day without kcal has no kcal total
+    updateData.kcal = hasItems ? sumOfKnown(updatedLog.map((item) => item.kcal)) : (kcal ?? null)
   }
   // If log is not provided, don't update log (preserve existing log structure)
 

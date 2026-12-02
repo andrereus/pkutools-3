@@ -44,7 +44,7 @@ export type NewDiaryFoodItem = Provenance & {
   kcalReference?: number | null
   weight: number
   phe: number
-  kcal: number
+  kcal?: number | null // Optional, like kcal everywhere: unknown is never sent as 0
   note?: string | null
   addedFrom?: AddedFrom | null // Set when the entry was picked from a list
   createdAt?: number // Only for undo-restore: preserves the original timestamps
@@ -103,7 +103,7 @@ export const useApi = () => {
   const createDiaryDay = (data: {
     date: string
     phe: number
-    kcal: number
+    kcal?: number | null
     createdAt?: number // Only for undo-restore: preserves the original timestamps
     updatedAt?: number
   }): Promise<{ success: boolean; key?: string }> =>
@@ -126,7 +126,7 @@ export const useApi = () => {
     entryKey: string
     date?: string
     phe: number
-    kcal: number
+    kcal?: number | null
     log?: NewDiaryFoodItem[]
     incomplete?: boolean
   }): Promise<{ success: boolean; key?: string; updated?: boolean }> =>
@@ -150,7 +150,7 @@ export const useApi = () => {
         kcalReference?: number | null
         weight: number
         phe: number
-        kcal: number
+        kcal?: number | null
         note?: string | null
         addedFrom?: AddedFrom | null
       }
@@ -214,7 +214,7 @@ export const useApi = () => {
       icon?: string | null
       emoji?: string | null
       phe: number
-      kcal: number
+      kcal?: number | null
       note?: string | null
       createdAt?: number // Only for undo-restore: preserves the original timestamps
       updatedAt?: number
@@ -235,7 +235,8 @@ export const useApi = () => {
       icon?: string | null
       emoji?: string | null
       phe: number
-      kcal: number
+      // null clears the stored kcal; the update leaves out what is undefined
+      kcal: number | null
       note?: string | null
     }
   ): Promise<{ success: boolean; key?: string }> =>

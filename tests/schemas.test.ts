@@ -70,6 +70,16 @@ describe('DiaryEntrySchema', () => {
     expect(DiaryEntrySchema.safeParse({ ...validEntry, phe: 0, kcal: 0 }).success).toBe(true)
   })
 
+  // Phe is required; kcal may be unknown on entries, days and own foods alike.
+  it('lets kcal be left out or empty but requires phe', () => {
+    const { kcal: _kcal, ...withoutKcal } = validEntry
+    expect(DiaryEntrySchema.parse(withoutKcal)).not.toHaveProperty('kcal')
+    expect(DiaryEntrySchema.parse({ ...validEntry, kcal: null }).kcal).toBeNull()
+    expect(CreateDaySchema.safeParse({ date: '2026-07-26', phe: 300 }).success).toBe(true)
+    expect(OwnFoodSchema.safeParse({ name: 'Shake', phe: 10 }).success).toBe(true)
+    expect(DiaryEntrySchema.safeParse({ ...validEntry, phe: undefined }).success).toBe(false)
+  })
+
   it('rejects a non-numeric phe rather than storing NaN', () => {
     for (const value of ['abc', '12abc', NaN, Infinity, {}]) {
       expect(

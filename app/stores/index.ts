@@ -43,8 +43,8 @@ export interface DiaryEntry {
   kcalReference?: number | null
   weight: number
   phe: number
-  // Entries from older app versions have no kcal.
-  kcal?: number
+  // Optional: an entry without kcal has none, never 0.
+  kcal?: number | null
   note?: string | null
   nutrients?: FoodNutrients | null
   factor?: number | null
@@ -59,7 +59,7 @@ export interface DiaryEntry {
 export interface DiaryDay {
   date: string
   phe: number
-  // Days from older app versions have no kcal.
+  // The sum of the entries' kcal; a day whose entries have none has no kcal.
   kcal?: number
   log?: DiaryEntry[]
   // Not every food was logged, so the day stays out of the chart and stats.
@@ -81,7 +81,7 @@ export interface OwnFood {
   emoji?: string | null
   icon?: string | null
   phe: number
-  // Own foods from older app versions have no kcal.
+  // Optional: a food without kcal has none, never 0.
   kcal?: number
   note?: string | null
   nutrients?: FoodNutrients | null

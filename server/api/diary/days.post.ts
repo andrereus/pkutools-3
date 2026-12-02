@@ -43,7 +43,8 @@ export default defineAuthedHandler(async ({ event, userId }) => {
   await newEntryRef.set({
     date,
     phe,
-    kcal,
+    // null leaves the field out: a day entered without kcal has none
+    kcal: kcal ?? null,
     log: [], // Empty log array - this is a day entry, not a food item entry
     createdAt: createdAt ?? now,
     updatedAt: updatedAt ?? now

@@ -345,7 +345,8 @@
     "chart-info": "Das Diagramm wird nach dem zweiten Eintrag angezeigt.",
     "unit": "Einheit für Blutwerte",
     "unit-info": "Einheit änderbar in den Einstellungen.",
-    "item-deleted": "Blutwert gelöscht"
+    "item-deleted": "Blutwert gelöscht",
+    "phe-or-tyrosine-required": "Gib Phe oder Tyrosin ein."
   },
   "settings": {
     "title": "Einstellungen",

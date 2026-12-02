@@ -12,10 +12,12 @@ import {
   proteinPheReference,
   roundReference,
   scaleToWeight,
+  scaleOptional,
   nutrientRows,
   isReported,
   type FoodType
 } from '../utils/nutrition'
+import { sumOfKnown } from '#shared/utils/day-total'
 import { parseModelJson } from '../utils/model-json'
 import { resolveSaveNotes, type OwnFoodSaveOutcome } from '../composables/useSaveToOwnFood'
 import type { FieldValue } from '../types/form'
@@ -48,7 +50,7 @@ interface SplitResult {
 }
 
 // Both references are always computed here, so they are plain numbers.
-type AiEntry = NewDiaryFoodItem & { pheReference: number; kcalReference: number }
+type AiEntry = NewDiaryFoodItem & { pheReference: number; kcalReference: number | null }
 
 const store = useStore()
 const { t, locale } = useI18n()
@@ -166,11 +168,11 @@ const pheReference = computed(() => {
 })
 
 const kcalReference = computed(() => {
-  if (!result.value) return 0
+  if (!result.value) return null
   if (result.value.kcalPer100g !== null && !isNaN(result.value.kcalPer100g)) {
     return result.value.kcalPer100g
   }
-  return 0
+  return null
 })
 
 const isProteinFallback = computed(() => {
@@ -184,14 +186,17 @@ const isProteinFallback = computed(() => {
 
 const totalPhe = computed(() => scaleToWeight(pheReference.value, Number(weight.value)))
 
-const totalKcal = computed(() => scaleToWeight(kcalReference.value, Number(weight.value)))
+const totalKcal = computed(() => scaleOptional(kcalReference.value, Number(weight.value)))
 
 const resultNutrientRows = computed(() =>
   nutrientRows(result.value?.nutrients, Number(weight.value), t)
 )
 
+const lacksPhe = (food: AiFood) => food.phePer100g === null && food.proteinPer100g === null
+
 // An estimate's Phe per 100 g: the model's value, or protein × the general
-// factor where it gave only protein
+// factor where it gave only protein. Estimates without either are refused when
+// they arrive, so the last fallback is never shown.
 const estimatedPheReference = (food: AiFood) => {
   if (food.phePer100g !== null) return food.phePer100g
   if (food.proteinPer100g !== null) return proteinPheReference(food.proteinPer100g, 'other')
@@ -202,13 +207,13 @@ const estimatedPheReference = (food: AiFood) => {
 const ingredientRows = computed(() =>
   (splitResult.value?.ingredients ?? []).map((ingredient) => {
     const pheReference = estimatedPheReference(ingredient)
-    const kcalReference = ingredient.kcalPer100g ?? 0
+    const kcalReference = ingredient.kcalPer100g
     return {
       ingredient,
       pheReference,
       kcalReference,
       phe: scaleToWeight(pheReference, Number(ingredient.weight)),
-      kcal: scaleToWeight(kcalReference, Number(ingredient.weight)),
+      kcal: scaleOptional(kcalReference, Number(ingredient.weight)),
       isProteinFallback: ingredient.phePer100g === null && ingredient.proteinPer100g !== null,
       nutrientRows: nutrientRows(ingredient.nutrients, Number(ingredient.weight), t)
     }
@@ -219,9 +224,7 @@ const ingredientRows = computed(() =>
 const ingredientsTotalPhe = computed(() =>
   ingredientRows.value.reduce((sum, row) => sum + row.phe, 0)
 )
-const ingredientsTotalKcal = computed(() =>
-  ingredientRows.value.reduce((sum, row) => sum + row.kcal, 0)
-)
+const ingredientsTotalKcal = computed(() => sumOfKnown(ingredientRows.value.map((row) => row.kcal)))
 // Rounded like the weights it sums, so 0.1 + 0.2 shows as 0.3 and not as
 // 0.30000000000000004
 const ingredientsTotalWeight = computed(() =>
@@ -542,17 +545,23 @@ Return JSON:
         : []
       if (items.length === 0) throw new Error('No items in response')
 
+      const foods = items.map(parseEstimatedFood)
+      // Phe is what the result is for: without Phe or protein to derive it from,
+      // the estimate failed, like a label without either
+      if (foods.some(lacksPhe)) throw new Error('No Phe or protein in response')
+
       splitResult.value = {
         name: parseModelText(foodData.name),
         emoji: parseModelText(foodData.emoji),
-        ingredients: items.map((item, index) => {
-          const food = parseEstimatedFood(item)
+        ingredients: foods.map((food, index) => {
           return { ...food, id: index, weight: food.weightInGrams || 100, showNutrients: false }
         })
       }
     } else {
-      result.value = parseEstimatedFood(foodData)
-      weight.value = result.value.weightInGrams || 100
+      const food = parseEstimatedFood(foodData)
+      if (lacksPhe(food)) throw new Error('No Phe or protein in response')
+      result.value = food
+      weight.value = food.weightInGrams || 100
     }
 
     // Clear correction hint after a successful re-estimate
@@ -1155,13 +1164,13 @@ defineOgImage('Default', {
         <span v-else-if="result.proteinPer100g !== null" class="flex-1"
           >{{ result.proteinPer100g }} {{ $t('common.g-protein-per-100g') }}</span
         >
-        <span v-if="kcalReference" class="flex-1"
+        <span v-if="kcalReference !== null" class="flex-1"
           >{{ kcalReference }} {{ $t('common.kcal-per-100g') }}</span
         >
       </div>
       <div v-else class="flex gap-4 text-gray-600 dark:text-gray-400 mb-4">
         <span class="flex-1">{{ pheReference }} {{ $t('common.mg-phe-per-100g') }}</span>
-        <span v-if="kcalReference" class="flex-1"
+        <span v-if="kcalReference !== null" class="flex-1"
           >{{ kcalReference }} {{ $t('common.kcal-per-100g') }}</span
         >
       </div>
@@ -1198,7 +1207,7 @@ defineOgImage('Default', {
           <template v-else>=</template>
           {{ totalPhe }} mg Phe
         </span>
-        <span v-if="kcalReference" class="flex-1 text-lg"
+        <span v-if="kcalReference !== null" class="flex-1 text-lg"
           >= {{ totalKcal }} {{ $t('common.kcal') }}</span
         >
       </div>
@@ -1267,7 +1276,7 @@ defineOgImage('Default', {
           <template v-else>=</template>
           {{ ingredientsTotalPhe }} mg Phe {{ $t('app.total') }}
         </span>
-        <span v-if="ingredientsTotalKcal" class="flex-1"
+        <span v-if="ingredientsTotalKcal !== null" class="flex-1"
           >= {{ ingredientsTotalKcal }} {{ $t('common.kcal') }} {{ $t('app.total') }}</span
         >
       </div>
@@ -1320,7 +1329,7 @@ defineOgImage('Default', {
               {{ row.phe }} mg Phe
             </span>
             <span class="flex flex-1 min-w-0 items-center justify-between gap-1">
-              <span v-if="row.kcalReference">= {{ row.kcal }} {{ $t('common.kcal') }}</span>
+              <span v-if="row.kcal !== null">= {{ row.kcal }} {{ $t('common.kcal') }}</span>
               <button
                 v-if="row.nutrientRows.length > 0"
                 type="button"

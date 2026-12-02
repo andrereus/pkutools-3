@@ -571,10 +571,12 @@ const deleteItem = async () => {
       undoAction: async () => {
         try {
           // Restore the item by adding it back via save API
+          // A stored 0 comes back empty, as an edit saves it: blood values
+          // are positive or not there
           await saveLabValue({
             date: deletedItem.date,
-            phe: deletedItem.phe,
-            tyrosine: deletedItem.tyrosine,
+            phe: deletedItem.phe || null,
+            tyrosine: deletedItem.tyrosine || null,
             createdAt: deletedItem.createdAt,
             updatedAt: deletedItem.updatedAt
           })
@@ -617,6 +619,12 @@ const save = async () => {
   const entryDate = editedItem.value.date
   const entryPhe = editedItem.value.phe ? Number(editedItem.value.phe) : null
   const entryTyrosine = editedItem.value.tyrosine ? Number(editedItem.value.tyrosine) : null
+
+  // Empty and 0 both count as not entered; a reading needs Phe or tyrosine
+  if (entryPhe === null && entryTyrosine === null) {
+    notifications.error(t('blood-values.phe-or-tyrosine-required'))
+    return
+  }
 
   isSaving.value = true
   try {

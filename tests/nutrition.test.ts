@@ -12,7 +12,8 @@ import {
   diaryProvenanceAfterEdit,
   foodTypeForFactor,
   proteinPheReference,
-  pheContradictsConversion
+  pheContradictsConversion,
+  emptyPheField
 } from '../app/utils/nutrition'
 
 // Shared calculation and formatting contract for every food workflow.
@@ -122,6 +123,20 @@ describe('parseReference', () => {
     expect(parseReference('780')).toBe(parseReference(780))
     expect(parseReference(0)).toBe(parseReference('0'))
     expect(parseReference(null)).toBe(parseReference(''))
+  })
+})
+
+// An empty field must never save as 0 mg Phe: the save names the field to fill.
+describe('emptyPheField', () => {
+  it('asks for Phe when it is empty, but takes a typed 0', () => {
+    expect(emptyPheField('', null, null)).toBe('phe')
+    expect(emptyPheField(null, undefined, undefined)).toBe('phe')
+    expect(emptyPheField(0, null, null)).toBeNull()
+  })
+
+  it('asks for protein when the Phe is calculated from it', () => {
+    expect(emptyPheField(0, '', PHE_FACTORS.fruit)).toBe('protein')
+    expect(emptyPheField(27, 1, PHE_FACTORS.fruit)).toBeNull()
   })
 })
 

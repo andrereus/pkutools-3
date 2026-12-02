@@ -64,6 +64,22 @@ export const numericOrZero = (value: unknown): number => (isReported(value) ? Nu
 export const parseReference = (value: unknown): number | null =>
   isReported(value) ? Number(value) : null
 
+// Phe is the one value a food can't be saved without. It is typed in, or
+// calculated from protein, which is then the field to fill. Returns the empty
+// field, or null when the Phe is known; a typed 0 counts as known. The
+// protein check mirrors FoodReferenceInputs, which shows protein instead of Phe
+// for a food with a factor and a protein field.
+export const emptyPheField = (
+  phe: unknown,
+  protein: unknown,
+  factor: unknown
+): 'phe' | 'protein' | null => {
+  if (foodTypeForFactor(factor) !== null && protein != null) {
+    return isReported(protein) ? null : 'protein'
+  }
+  return isReported(phe) ? null : 'phe'
+}
+
 interface DiaryProvenance {
   factor?: unknown
   source?: FoodSource | null
@@ -99,12 +115,10 @@ export const diaryProvenanceAfterEdit = (item: DiaryProvenance, materialChange: 
 })
 
 // A stored diary entry as the server accepts it back, for the full-day save and
-// for undo. Entries from older app versions can lack kcal, which every total
-// already counts as 0, and can hold their Phe reference as text.
+// for undo. Entries from older app versions can hold their Phe reference as text.
 export const diaryEntryForServer = (entry: DiaryEntry): NewDiaryFoodItem => ({
   ...entry,
-  pheReference: parseReference(entry.pheReference),
-  kcal: entry.kcal ?? 0
+  pheReference: parseReference(entry.pheReference)
 })
 
 // Round half up, on the decimal value rather than on its binary approximation.
@@ -132,6 +146,11 @@ export const roundReference = (value: number): number => roundHalfUp(value, 2)
 // otherwise surface as NaN.
 export const scaleToWeight = (reference: number, weight: number): number =>
   roundHalfUp((weight * reference) / 100) || 0
+
+// The same for an optional value such as kcal: a food without a per-100 g
+// value has no consumed amount either, rather than 0.
+export const scaleOptional = (reference: number | null, weight: number): number | null =>
+  reference === null ? null : scaleToWeight(reference, weight)
 
 // Display rounding for a nutrient amount in grams, so a row of values stays
 // visually comparable:

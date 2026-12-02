@@ -345,7 +345,8 @@
     "chart-info": "Le graphique s'affiche après la deuxième entrée.",
     "unit": "Unité pour les valeurs sanguines",
     "unit-info": "Unité modifiable dans les paramètres.",
-    "item-deleted": "Valeur sanguine supprimée"
+    "item-deleted": "Valeur sanguine supprimée",
+    "phe-or-tyrosine-required": "Saisis la Phe ou la tyrosine."
   },
   "settings": {
     "title": "Paramètres",

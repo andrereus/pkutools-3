@@ -4,7 +4,13 @@ import Fuse from 'fuse.js'
 import { format } from 'date-fns'
 import type ModalDialog from '../components/ModalDialog.vue'
 import type { AddedFrom, FoodNutrients, FoodSource, NewDiaryFoodItem } from '../composables/useApi'
-import { roundReference, scaleToWeight, isReported } from '../utils/nutrition'
+import {
+  roundReference,
+  scaleToWeight,
+  scaleOptional,
+  isReported,
+  parseReference
+} from '../utils/nutrition'
 import type { FieldValue } from '../types/form'
 
 // The nutrient fields both reference databases ship, null where a database
@@ -156,7 +162,7 @@ const loadItem = (item: SearchFood) => {
 
 const calculatePhe = () => scaleToWeight(Number(phe.value), Number(weight.value))
 
-const calculateKcal = () => scaleToWeight(Number(kcalReference.value), Number(weight.value))
+const calculateKcal = () => scaleOptional(parseReference(kcalReference.value), Number(weight.value))
 
 // What the details rows describe. A reference database has no source row:
 // it is badged in the list above and named in the search info below it.
@@ -185,7 +191,7 @@ const save = async () => {
     emoji: emoji.value || null,
     icon: icon.value || null,
     pheReference: phe.value,
-    kcalReference: Number(kcalReference.value) || 0,
+    kcalReference: parseReference(kcalReference.value),
     weight: Number(weight.value),
     phe: calculatePhe(),
     kcal: calculateKcal(),
@@ -594,7 +600,11 @@ defineOgImage('Default', {
              dialog: values, details, note. -->
         <div class="mt-4 flex gap-4 font-semibold text-gray-900 dark:text-white">
           <span class="flex-1">= {{ calculatePhe() }} mg Phe</span>
-          <span class="flex-1">= {{ calculateKcal() }} {{ $t('common.kcal') }}</span>
+          <span class="flex-1">
+            <template v-if="calculateKcal() !== null"
+              >= {{ calculateKcal() }} {{ $t('common.kcal') }}</template
+            >
+          </span>
         </div>
 
         <!-- Nutrients for the entered weight, then source and Phe calculation:

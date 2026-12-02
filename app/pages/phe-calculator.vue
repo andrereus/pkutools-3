@@ -3,11 +3,18 @@ import { useStore } from '../stores/index'
 import { format } from 'date-fns'
 import type { NewDiaryFoodItem } from '../composables/useApi'
 import type { OwnFoodSaveOutcome } from '../composables/useSaveToOwnFood'
-import { pheFactor, proteinPheReference, scaleToWeight, type FoodType } from '../utils/nutrition'
+import {
+  parseReference,
+  pheFactor,
+  proteinPheReference,
+  scaleOptional,
+  scaleToWeight,
+  type FoodType
+} from '../utils/nutrition'
 import type { FieldValue } from '../types/form'
 
-// The calculator always computes both references, so they are plain numbers.
-type CalculatorEntry = NewDiaryFoodItem & { pheReference: number; kcalReference: number }
+// The calculator always computes the Phe reference; kcal per 100 g is optional.
+type CalculatorEntry = NewDiaryFoodItem & { pheReference: number; kcalReference: number | null }
 
 const store = useStore()
 const { t } = useI18n()
@@ -56,7 +63,7 @@ const pheReference = computed(() =>
 // Methods
 const calculatePhe = () => scaleToWeight(pheReference.value, Number(weight.value))
 
-const calculateKcal = () => scaleToWeight(Number(kcalReference.value), Number(weight.value))
+const calculateKcal = () => scaleOptional(parseReference(kcalReference.value), Number(weight.value))
 
 const save = async () => {
   if (!store.user || store.settings.healthDataConsent !== true) {
@@ -96,7 +103,7 @@ const save = async () => {
     emoji: emoji.value || null,
     icon: null,
     pheReference: pheReference.value,
-    kcalReference: Number(kcalReference.value) || 0,
+    kcalReference: parseReference(kcalReference.value),
     weight: Number(weight.value),
     phe: calculatePhe(),
     kcal: calculateKcal(),
@@ -282,7 +289,11 @@ defineOgImage('Default', {
           <template v-if="select === 'phe'">= {{ calculatePhe() }} mg Phe</template>
           <template v-else>≈ {{ calculatePhe() }} mg Phe</template>
         </span>
-        <span class="flex-1 ml-1 text-lg">= {{ calculateKcal() }} {{ $t('common.kcal') }}</span>
+        <span class="flex-1 ml-1 text-lg">
+          <template v-if="calculateKcal() !== null"
+            >= {{ calculateKcal() }} {{ $t('common.kcal') }}</template
+          >
+        </span>
       </div>
 
       <SaveToOwnFood v-if="userIsAuthenticated" v-model="saveToOwnFood" v-model:note="note" />

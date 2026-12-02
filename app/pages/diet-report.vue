@@ -40,8 +40,11 @@ import {
   numericOrZero,
   pheContradictsConversion,
   diaryProvenanceAfterEdit,
-  diaryEntryForServer
+  diaryEntryForServer,
+  emptyPheField,
+  isReported
 } from '../utils/nutrition'
+import { sumOfKnown } from '#shared/utils/day-total'
 import { hasMaterialFoodChange, type MaterialFoodValues } from '#shared/utils/material-food'
 
 type ListedDay = Listed<DiaryDay>
@@ -654,7 +657,7 @@ const deleteItem = async () => {
             await createDiaryDay({
               date: deletedItem.date,
               phe: deletedItem.phe || 0,
-              kcal: deletedItem.kcal || 0,
+              kcal: deletedItem.kcal,
               createdAt: deletedItem.createdAt,
               updatedAt: deletedItem.updatedAt
             })
@@ -693,15 +696,19 @@ const save = async () => {
     return
   }
 
+  // A day without entries has typed totals: Phe is required, kcal optional
+  if (showDayTotalInputs.value && !isReported(editedItem.value.phe)) {
+    notifications.error(t('errors.validation.required', { field: t('diet-report.phe') }))
+    return
+  }
+
   // Convert phe and kcal to numbers, handling null/undefined/NaN/empty string
   // v-model.number can produce NaN for empty inputs, so we need to handle that
   const pheNum = Number(editedItem.value.phe)
-  const kcalNum = Number(editedItem.value.kcal)
 
   const pheValue =
     editedItem.value.phe != null && editedItem.value.phe !== '' && !isNaN(pheNum) ? pheNum : 0
-  const kcalValue =
-    editedItem.value.kcal != null && editedItem.value.kcal !== '' && !isNaN(kcalNum) ? kcalNum : 0
+  const kcalValue = parseReference(editedItem.value.kcal)
 
   // Capture state (needed to determine if editing or creating)
   const isEditing = editedIndex.value > -1
@@ -855,9 +862,13 @@ const calculatePhe = () => {
   return scaleToWeight(reference, Number(editedLogItem.value.weight))
 }
 
+// The same for kcal, except that an entry may have no kcal at all.
 const calculateKcal = () => {
   const reference = parseReference(editedLogItem.value.kcalReference)
-  if (reference === null) return Math.round(Number(editedLogItem.value.kcal)) || 0
+  if (reference === null) {
+    const stored = parseReference(editedLogItem.value.kcal)
+    return stored === null ? null : Math.round(stored)
+  }
   return scaleToWeight(reference, Number(editedLogItem.value.weight))
 }
 
@@ -900,9 +911,8 @@ const deleteLogItem = () => {
 
   // Recalculate totals
   const totalPhe = editedItem.value.log.reduce((sum, item) => sum + numericOrZero(item.phe), 0)
-  const totalKcal = editedItem.value.log.reduce((sum, item) => sum + numericOrZero(item.kcal), 0)
   editedItem.value.phe = totalPhe
-  editedItem.value.kcal = totalKcal
+  editedItem.value.kcal = sumOfKnown(editedItem.value.log.map((item) => item.kcal))
 
   // Close the log edit dialog
   closeLogEdit()
@@ -939,6 +949,19 @@ const saveLogEdit = async () => {
     return
   }
 
+  // Without a reference the stored result counts, as in calculatePhe
+  const emptyField = emptyPheField(
+    parseReference(editedLogItem.value.pheReference) ?? editedLogItem.value.phe,
+    editedLogItem.value.nutrients?.protein,
+    editedLogItem.value.factor
+  )
+  if (emptyField) {
+    notifications.error(
+      t('errors.validation.required', { field: t(`common.${emptyField}-per-100g`) })
+    )
+    return
+  }
+
   const pheReference = parseReference(editedLogItem.value.pheReference)
   const kcalReference = parseReference(editedLogItem.value.kcalReference)
   const materialChange =
@@ -964,7 +987,7 @@ const saveLogEdit = async () => {
       editedLogItem.value.note && editedLogItem.value.note.trim() !== ''
         ? editedLogItem.value.note.trim()
         : null,
-    // A cleared protein field is still '' here; the server refuses it with a message.
+    // The protein field is checked above, so it holds a number here.
     nutrients: (editedLogItem.value.nutrients as FoodNutrients | null | undefined) || null,
     ...diaryProvenanceAfterEdit(editedLogItem.value, materialChange)
   }
@@ -990,12 +1013,8 @@ const saveLogEdit = async () => {
           (sum, item) => sum + numericOrZero(item.phe),
           0
         )
-        const totalKcal = editedItem.value.log.reduce(
-          (sum, item) => sum + numericOrZero(item.kcal),
-          0
-        )
         editedItem.value.phe = totalPhe
-        editedItem.value.kcal = totalKcal
+        editedItem.value.kcal = sumOfKnown(editedItem.value.log.map((item) => item.kcal))
       }
 
       notifications.success(t('common.saved'))
@@ -1018,9 +1037,8 @@ const saveLogEdit = async () => {
 
       // Recalculate totals
       const totalPhe = log.reduce((sum, item) => sum + numericOrZero(item.phe), 0)
-      const totalKcal = log.reduce((sum, item) => sum + numericOrZero(item.kcal), 0)
       editedItem.value.phe = totalPhe
-      editedItem.value.kcal = totalKcal
+      editedItem.value.kcal = sumOfKnown(log.map((item) => item.kcal))
 
       notifications.success(t('common.saved'))
     }
@@ -1376,7 +1394,9 @@ defineOgImage('Default', {
         <div v-else class="flex gap-4 text-gray-600 dark:text-gray-400 mt-5 mb-4">
           <span class="flex-1 ml-1">{{ editedItem.phe || 0 }} mg Phe {{ $t('app.total') }}</span>
           <span class="flex-1 ml-1">
-            {{ editedItem.kcal || 0 }} {{ $t('common.kcal') }} {{ $t('app.total') }}
+            <template v-if="editedItem.kcal != null"
+              >{{ editedItem.kcal }} {{ $t('common.kcal') }} {{ $t('app.total') }}</template
+            >
           </span>
         </div>
 
@@ -1539,7 +1559,11 @@ defineOgImage('Default', {
           />
           <div class="flex gap-4 mt-4">
             <span class="flex-1 ml-1">= {{ calculatePhe() }} mg Phe</span>
-            <span class="flex-1 ml-1">= {{ calculateKcal() }} {{ $t('common.kcal') }}</span>
+            <span class="flex-1 ml-1">
+              <template v-if="calculateKcal() !== null"
+                >= {{ calculateKcal() }} {{ $t('common.kcal') }}</template
+              >
+            </span>
           </div>
 
           <!-- Nutrient breakdown for the entered weight, when the food was saved

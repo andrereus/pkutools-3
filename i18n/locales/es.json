@@ -345,7 +345,8 @@
     "chart-info": "El gráfico aparece después de la segunda entrada.",
     "unit": "Unidad de los valores sanguíneos",
     "unit-info": "La unidad puede cambiarse en los ajustes.",
-    "item-deleted": "Valor sanguíneo eliminado"
+    "item-deleted": "Valor sanguíneo eliminado",
+    "phe-or-tyrosine-required": "Introduce la Phe o la tirosina."
   },
   "settings": {
     "title": "Configuración",

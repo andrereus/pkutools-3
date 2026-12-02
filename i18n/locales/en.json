@@ -345,7 +345,8 @@
     "chart-info": "The chart appears after the second entry.",
     "unit": "Unit for blood values",
     "unit-info": "Unit can be changed in the settings.",
-    "item-deleted": "Blood value deleted"
+    "item-deleted": "Blood value deleted",
+    "phe-or-tyrosine-required": "Enter Phe or tyrosine."
   },
   "settings": {
     "title": "Settings",

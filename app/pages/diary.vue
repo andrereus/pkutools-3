@@ -26,7 +26,8 @@ import {
   parseReference,
   pheContradictsConversion,
   diaryProvenanceAfterEdit,
-  diaryEntryForServer
+  diaryEntryForServer,
+  emptyPheField
 } from '../utils/nutrition'
 import { hasMaterialFoodChange, type MaterialFoodValues } from '#shared/utils/material-food'
 
@@ -455,9 +456,13 @@ const calculatePhe = () => {
   return scaleToWeight(reference, Number(editedItem.value.weight))
 }
 
+// The same for kcal, except that an entry may have no kcal at all.
 const calculateKcal = () => {
   const reference = parseReference(editedItem.value.kcalReference)
-  if (reference === null) return Math.round(Number(editedItem.value.kcal)) || 0
+  if (reference === null) {
+    const stored = parseReference(editedItem.value.kcal)
+    return stored === null ? null : Math.round(stored)
+  }
   return scaleToWeight(reference, Number(editedItem.value.weight))
 }
 
@@ -563,6 +568,19 @@ const save = async () => {
     return
   }
 
+  // Without a reference the stored result counts, as in calculatePhe
+  const emptyField = emptyPheField(
+    parseReference(editedItem.value.pheReference) ?? editedItem.value.phe,
+    editedItem.value.nutrients?.protein,
+    editedItem.value.factor
+  )
+  if (emptyField) {
+    notifications.error(
+      t('errors.validation.required', { field: t(`common.${emptyField}-per-100g`) })
+    )
+    return
+  }
+
   // Capture state (needed to determine if editing or adding)
   const isEditing = selectedDiaryEntry.value && editedIndex.value > -1
   const entryKey = selectedDiaryEntry.value?.['.key']
@@ -597,7 +615,7 @@ const save = async () => {
       editedItem.value.note && editedItem.value.note.trim() !== ''
         ? editedItem.value.note.trim()
         : null,
-    // A cleared protein field is still '' here; the server refuses it with a message.
+    // The protein field is checked above, so it holds a number here.
     nutrients: (editedItem.value.nutrients as FoodNutrients | null | undefined) || null,
     // Original provenance and collection history survive; only the monotonic
     // edit flag changes.
@@ -645,7 +663,7 @@ const toggleIncomplete = async () => {
       entryKey: entry['.key'],
       date: entry.date,
       phe: entry.phe ?? 0,
-      kcal: entry.kcal ?? 0,
+      kcal: entry.kcal ?? null,
       incomplete
     })
   } catch (error) {
@@ -1259,7 +1277,11 @@ defineOgImage('Default', {
         />
         <div class="flex gap-4 mt-4">
           <span class="flex-1 ml-1">= {{ calculatePhe() }} mg Phe</span>
-          <span class="flex-1 ml-1">= {{ calculateKcal() }} {{ $t('common.kcal') }}</span>
+          <span class="flex-1 ml-1">
+            <template v-if="calculateKcal() !== null"
+              >= {{ calculateKcal() }} {{ $t('common.kcal') }}</template
+            >
+          </span>
         </div>
 
         <!-- Nutrient breakdown for the entered weight, when the food was saved

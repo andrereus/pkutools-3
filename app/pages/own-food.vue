@@ -21,7 +21,10 @@ import type { EditedNutrients, FieldValue } from '../types/form'
 import { LucideStickyNote } from '@lucide/vue'
 import {
   scaleToWeight,
+  scaleOptional,
   isReported,
+  parseReference,
+  emptyPheField,
   pheContradictsConversion,
   foodTypeForFactor,
   pheFactor,
@@ -284,8 +287,7 @@ const deleteItem = async () => {
             icon: deletedItem.icon || null,
             emoji: deletedItem.emoji || null,
             phe: deletedItem.phe,
-            // An own food without kcal comes back with 0, as an edit saves it.
-            kcal: deletedItem.kcal ?? 0,
+            kcal: deletedItem.kcal,
             note: deletedItem.note || null,
             createdAt: deletedItem.createdAt,
             updatedAt: deletedItem.updatedAt,
@@ -339,6 +341,18 @@ const save = async () => {
     return
   }
 
+  const emptyField = emptyPheField(
+    editedItem.value.phe,
+    editedItem.value.nutrients?.protein,
+    editedItem.value.factor
+  )
+  if (emptyField) {
+    notifications.error(
+      t('errors.validation.required', { field: t(`common.${emptyField}-per-100g`) })
+    )
+    return
+  }
+
   // Capture state before closing (needed to determine if editing or adding)
   const isEditing = editedIndex.value > -1
   const entryKey = editedKey.value
@@ -346,7 +360,7 @@ const save = async () => {
   const entryEmoji = editedItem.value.emoji || null
   const entryIcon = editedItem.value.icon || null
   let entryPhe = Number(editedItem.value.phe)
-  const entryKcal = Number(editedItem.value.kcal) || 0
+  const entryKcal = parseReference(editedItem.value.kcal)
   // Conversion metadata travels with derived Phe.
   const entryNutrients = editedItem.value.nutrients ?? null
   let entryFactor = editedItem.value.factor ?? null
@@ -395,8 +409,7 @@ const save = async () => {
         phe: entryPhe,
         kcal: entryKcal,
         note: entryNote,
-        // A cleared protein field is still '' here; the server refuses it
-        // with a message.
+        // The protein field is checked above, so it holds a number here.
         nutrients: entryNutrients as FoodNutrients | null,
         factor: entryFactor
       })
@@ -445,7 +458,8 @@ const addItem = (item: ListedOwnFood) => {
 
 const calculatePhe = () => scaleToWeight(Number(editedItem.value.phe), Number(weight.value))
 
-const calculateKcal = () => scaleToWeight(Number(editedItem.value.kcal), Number(weight.value))
+const calculateKcal = () =>
+  scaleOptional(parseReference(editedItem.value.kcal), Number(weight.value))
 
 // Own Food holds hand-entered values next to scanned products, read labels and
 // AI estimates, and months later they look alike. The origin is what separates
@@ -472,7 +486,7 @@ const add = async () => {
     icon: editedItem.value.icon || null,
     emoji: editedItem.value.emoji || null,
     pheReference: Number(editedItem.value.phe),
-    kcalReference: Number(editedItem.value.kcal) || 0,
+    kcalReference: parseReference(editedItem.value.kcal),
     weight: Number(weight.value),
     phe: calculatePhe(),
     kcal: calculateKcal(),
@@ -800,7 +814,11 @@ defineOgImage('Default', {
              dialog: values, details, note, warning. -->
         <div class="mt-4 flex gap-4 font-semibold text-gray-900 dark:text-white">
           <span class="flex-1">= {{ calculatePhe() }} mg Phe</span>
-          <span class="flex-1">= {{ calculateKcal() }} {{ $t('common.kcal') }}</span>
+          <span class="flex-1">
+            <template v-if="calculateKcal() !== null"
+              >= {{ calculateKcal() }} {{ $t('common.kcal') }}</template
+            >
+          </span>
         </div>
 
         <!-- Nutrients for the entered weight, then source and Phe calculation:

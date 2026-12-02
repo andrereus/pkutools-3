@@ -20,6 +20,12 @@ const numeric = <T extends z.ZodTypeAny>(schema: T) =>
     schema
   )
 
+// kcal is optional wherever it appears: an empty field stays empty rather than
+// being stored as 0.
+const optionalKcal = numeric(
+  z.number().nonnegative('Kcal value must be non-negative').nullable().optional()
+)
+
 // Server-owned timestamps (ms epoch). Accepted in
 // request schemas only so round trips (log sync, undo-restore) don't strip
 // them; endpoints decide whether to honor or override the client value.
@@ -112,7 +118,7 @@ export const DiaryEntrySchema = z.object({
     z.number().positive('Weight must be a positive number').max(10000, 'Weight is too large')
   ),
   phe: numeric(z.number().nonnegative('Phe value must be non-negative')),
-  kcal: numeric(z.number().nonnegative('Kcal value must be non-negative')),
+  kcal: optionalKcal,
   note: z.string().max(500, 'Note is too long').nullable().optional(),
   ...provenanceFields,
   // Only diary entries are added from somewhere: an own food is the
@@ -140,7 +146,7 @@ export const OwnFoodSchema = z.object({
   icon: z.string().nullable().optional(),
   emoji: z.string().nullable().optional(),
   phe: numeric(z.number().nonnegative('Phe value must be non-negative')),
-  kcal: numeric(z.number().nonnegative('Kcal value must be non-negative')),
+  kcal: optionalKcal,
   note: z.string().max(500, 'Note is too long').nullable().optional(),
   ...provenanceFields,
   ...timestampFields
@@ -167,7 +173,7 @@ export const NewsSeenSchema = z
 export const CreateDaySchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date format'),
   phe: numeric(z.number().nonnegative('Phe value must be non-negative')),
-  kcal: numeric(z.number().nonnegative('Kcal value must be non-negative')),
+  kcal: optionalKcal,
   ...timestampFields
 })
 
@@ -177,7 +183,7 @@ export const UpdateDaySchema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date format')
     .optional(), // Optional date to allow date changes
   phe: numeric(z.number().nonnegative('Phe value must be non-negative')),
-  kcal: numeric(z.number().nonnegative('Kcal value must be non-negative')),
+  kcal: optionalKcal,
   log: z.array(DiaryEntrySchema).optional(), // Optional log array to sync deletions - validate structure
   incomplete: z.boolean().optional() // When true, the day is flagged as incomplete (not every food was logged) and hidden from chart + stats
 })

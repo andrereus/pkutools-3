@@ -121,6 +121,26 @@ describe('adding a food item to an existing day', () => {
     expect(day('day1')).toMatchObject({ phe: 127, kcal: 578 })
   })
 
+  // kcal is optional: the day sums the kcal that are known, and has none when
+  // no entry has any, rather than a total of 0.
+  it('sums only known kcal and leaves a day without any kcal empty', async () => {
+    const { kcal: _kcal, ...withoutKcal } = ENTRY
+    seedDiary({
+      day1: {
+        date: '2026-07-26',
+        phe: 100,
+        log: [{ name: 'Bread', weight: 50, phe: 100 }]
+      }
+    })
+
+    await addFoodItem(requestEvent({ ...withoutKcal, date: '2026-07-26' }))
+    expect(day('day1').phe).toBe(127)
+    expect(day('day1')).not.toHaveProperty('kcal')
+
+    await addFoodItem(requestEvent({ ...ENTRY, date: '2026-07-26' }))
+    expect(day('day1')).toMatchObject({ phe: 154, kcal: 78 })
+  })
+
   it('normalizes legacy numeric strings when recomputing totals', async () => {
     seedDiary({
       day1: {

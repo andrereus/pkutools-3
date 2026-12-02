@@ -20,7 +20,7 @@ interface OwnFoodInput {
   icon?: string | null
   emoji?: string | null
   phe: number
-  kcal: number
+  kcal?: number | null
   note?: string | null
   nutrients?: FoodNutrients | null
   factor?: number | null
