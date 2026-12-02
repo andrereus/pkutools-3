@@ -4,9 +4,7 @@ import { format } from 'date-fns'
 import type { NewDiaryFoodItem } from '../composables/useApi'
 import type { OwnFoodSaveOutcome } from '../composables/useSaveToOwnFood'
 import { pheFactor, proteinPheReference, scaleToWeight, type FoodType } from '../utils/nutrition'
-
-// What a number field holds: a number, or '' once cleared.
-type FieldValue = number | string | null
+import type { FieldValue } from '../types/form'
 
 // The calculator always computes both references, so they are plain numbers.
 type CalculatorEntry = NewDiaryFoodItem & { pheReference: number; kcalReference: number }

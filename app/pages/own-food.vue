@@ -1,12 +1,23 @@
-<script setup>
-import { useStore } from '../stores/index'
+<script setup lang="ts">
+import { useStore, type Listed, type OwnFood } from '../stores/index'
 import Fuse from 'fuse.js'
 import { format } from 'date-fns'
-import { FlexRender, useTable } from '@tanstack/vue-table'
+import {
+  FlexRender,
+  useTable,
+  type CellData,
+  type ColumnDef,
+  type ColumnFiltersState,
+  type ColumnVisibilityState,
+  type SortingState
+} from '@tanstack/vue-table'
 import { h, ref, computed } from 'vue'
 import { dataTableFeatures, valueUpdater } from '@/lib/table-utils'
 import DataTableColumnHeader from '@/components/DataTableColumnHeader.vue'
 import DataTablePagination from '@/components/DataTablePagination.vue'
+import type ModalDialog from '../components/ModalDialog.vue'
+import type { FoodNutrients, FoodSource, NewDiaryFoodItem } from '../composables/useApi'
+import type { EditedNutrients, FieldValue } from '../types/form'
 import { LucideStickyNote } from '@lucide/vue'
 import {
   scaleToWeight,
@@ -17,10 +28,28 @@ import {
   proteinPheReference
 } from '../utils/nutrition'
 
+type ListedOwnFood = Listed<OwnFood>
+
+// The food in the dialogs: the stored food while it is viewed or logged, the
+// form while it is edited.
+interface EditedFood {
+  name: string
+  icon?: string | null
+  emoji?: string | null
+  phe: FieldValue
+  kcal?: FieldValue
+  note?: string | null
+  nutrients?: EditedNutrients | null
+  factor?: number | null
+  source?: FoodSource | null
+  sourceId?: string | null
+  materiallyEdited?: boolean
+}
+
 const store = useStore()
 const { t } = useI18n()
-const dialog = ref(null)
-const dialog2 = ref(null)
+const dialog = ref<InstanceType<typeof ModalDialog> | null>(null)
+const dialog2 = ref<InstanceType<typeof ModalDialog> | null>(null)
 const localePath = useLocalePath()
 const notifications = useNotifications()
 const confirm = useConfirm()
@@ -32,8 +61,8 @@ const { confirmFoodType } = useFoodTypeSuggestion()
 // Reactive state
 const search = ref('')
 const editedIndex = ref(-1)
-const editedKey = ref(null)
-const weight = ref(100)
+const editedKey = ref<string | null>(null)
+const weight = ref<FieldValue>(100)
 const selectedDate = ref(format(new Date(), 'yyyy-MM-dd'))
 const isSaving = ref(false)
 const isGeneratingEmoji = ref(false)
@@ -44,7 +73,7 @@ const emojiBasisName = ref('')
 // without having to change the food name
 const hasRerolledIcon = ref(false)
 
-const defaultItem = {
+const defaultItem: EditedFood = {
   name: '',
   icon: null,
   emoji: null,
@@ -53,7 +82,7 @@ const defaultItem = {
   note: null
 }
 
-const editedItem = ref({ ...defaultItem })
+const editedItem = ref<EditedFood>({ ...defaultItem })
 
 // Computed properties
 const userIsAuthenticated = computed(() => store.user !== null)
@@ -107,16 +136,20 @@ const filteredOwnFood = computed(() => {
 })
 
 // Table state
-const sorting = ref([])
-const columnFilters = ref([])
-const columnVisibility = ref({})
+const sorting = ref<SortingState>([])
+const columnFilters = ref<ColumnFiltersState>([])
+const columnVisibility = ref<ColumnVisibilityState>({})
+
+// The header component is generic over the row type, which h() can't work out
+// on its own, so the type is named here.
+const ColumnHeader = DataTableColumnHeader<ListedOwnFood, CellData>
 
 // Column definitions
-const columns = [
+const columns: ColumnDef<typeof dataTableFeatures, ListedOwnFood>[] = [
   {
     accessorKey: 'name',
     header: ({ column }) => {
-      return h(DataTableColumnHeader, {
+      return h(ColumnHeader, {
         column: column,
         title: t('common.food')
       })
@@ -129,7 +162,8 @@ const columns = [
         ? h(
             'span',
             { class: 'text-xl flex-shrink-0 inline-block align-middle leading-none' },
-            item.emoji
+            // Checked by hasEmoji above.
+            item.emoji!
           )
         : hasIcon
           ? h('img', {
@@ -137,8 +171,8 @@ const columns = [
               width: 25,
               class: 'food-icon flex-shrink-0',
               alt: 'Food Icon',
-              onError: (e) => {
-                e.target.src = '/images/food-icons/organic-food.svg'
+              onError: (e: Event) => {
+                ;(e.target as HTMLImageElement).src = '/images/food-icons/organic-food.svg'
               }
             })
           : h(
@@ -169,7 +203,7 @@ const columns = [
   {
     accessorKey: 'phe',
     header: ({ column }) => {
-      return h(DataTableColumnHeader, {
+      return h(ColumnHeader, {
         column: column,
         title: t('common.phe')
       })
@@ -181,7 +215,7 @@ const columns = [
   {
     accessorKey: 'kcal',
     header: ({ column }) => {
-      return h(DataTableColumnHeader, {
+      return h(ColumnHeader, {
         column: column,
         title: t('common.kcal')
       })
@@ -199,6 +233,7 @@ const table = useTable({
   columns,
   initialState: {
     pagination: {
+      pageIndex: 0,
       pageSize: 20
     }
   },
@@ -221,14 +256,15 @@ const table = useTable({
 // Methods
 
 const editItem = () => {
-  dialog2.value.closeDialog()
-  dialog.value.openDialog()
+  dialog2.value?.closeDialog()
+  dialog.value?.openDialog()
 }
 
 const deleteItem = async () => {
-  // Capture values before closing (needed for API call and undo)
-  const entryKey = editedKey.value
-  const deletedItem = JSON.parse(
+  // Capture values before closing (needed for API call and undo). Delete is
+  // only offered for a stored food, so there is a key.
+  const entryKey = editedKey.value!
+  const deletedItem: ListedOwnFood = JSON.parse(
     JSON.stringify(ownFood.value.find((item) => item['.key'] === entryKey))
   )
 
@@ -248,7 +284,8 @@ const deleteItem = async () => {
             icon: deletedItem.icon || null,
             emoji: deletedItem.emoji || null,
             phe: deletedItem.phe,
-            kcal: deletedItem.kcal,
+            // An own food without kcal comes back with 0, as an edit saves it.
+            kcal: deletedItem.kcal ?? 0,
             note: deletedItem.note || null,
             createdAt: deletedItem.createdAt,
             updatedAt: deletedItem.updatedAt,
@@ -327,14 +364,14 @@ const save = async () => {
       const correctedType = await confirmFoodType(
         entryName,
         chosenType,
-        (foodType) => proteinPheReference(entryNutrients.protein, foodType),
+        (foodType) => proteinPheReference(entryNutrients?.protein, foodType),
         () => dismissals === dismissalsWhenAsked
       )
       if (dismissals !== dismissalsWhenAsked) return
       if (correctedType === null) return
       if (correctedType !== chosenType) {
         entryFactor = pheFactor(correctedType)
-        entryPhe = proteinPheReference(entryNutrients.protein, correctedType)
+        entryPhe = proteinPheReference(entryNutrients?.protein, correctedType)
         // Keep a failed save on the correction the user accepted.
         editedItem.value.factor = entryFactor
         editedItem.value.phe = entryPhe
@@ -358,7 +395,9 @@ const save = async () => {
         phe: entryPhe,
         kcal: entryKcal,
         note: entryNote,
-        nutrients: entryNutrients,
+        // A cleared protein field is still '' here; the server refuses it
+        // with a message.
+        nutrients: entryNutrients as FoodNutrients | null,
         factor: entryFactor
       })
     } else {
@@ -393,7 +432,7 @@ const save = async () => {
   }
 }
 
-const addItem = (item) => {
+const addItem = (item: ListedOwnFood) => {
   weight.value = 100
   editedIndex.value = ownFood.value.indexOf(item)
   editedKey.value = item['.key']
@@ -401,12 +440,12 @@ const addItem = (item) => {
   emojiBasisName.value = editedItem.value.name || ''
   hasRerolledIcon.value = false
   selectedDate.value = format(new Date(), 'yyyy-MM-dd')
-  dialog2.value.openDialog()
+  dialog2.value?.openDialog()
 }
 
-const calculatePhe = () => scaleToWeight(Number(editedItem.value.phe), weight.value)
+const calculatePhe = () => scaleToWeight(Number(editedItem.value.phe), Number(weight.value))
 
-const calculateKcal = () => scaleToWeight(Number(editedItem.value.kcal), weight.value)
+const calculateKcal = () => scaleToWeight(Number(editedItem.value.kcal), Number(weight.value))
 
 // Own Food holds hand-entered values next to scanned products, read labels and
 // AI estimates, and months later they look alike. The origin is what separates
@@ -427,12 +466,13 @@ const add = async () => {
     return
   }
 
-  let logEntry = {
+  // This dialog shows the stored food (see addItem), so its values are numbers.
+  let logEntry: NewDiaryFoodItem = {
     name: editedItem.value.name,
     icon: editedItem.value.icon || null,
     emoji: editedItem.value.emoji || null,
-    pheReference: editedItem.value.phe,
-    kcalReference: editedItem.value.kcal || 0,
+    pheReference: Number(editedItem.value.phe),
+    kcalReference: Number(editedItem.value.kcal) || 0,
     weight: Number(weight.value),
     phe: calculatePhe(),
     kcal: calculateKcal(),
@@ -446,7 +486,7 @@ const add = async () => {
     // a claim.
     source: editedItem.value.source || null,
     addedFrom: 'own-food',
-    nutrients: editedItem.value.nutrients || null,
+    nutrients: (editedItem.value.nutrients as FoodNutrients | null | undefined) || null,
     factor: editedItem.value.factor ?? null,
     sourceId: editedItem.value.sourceId || null,
     ...(editedItem.value.materiallyEdited === true && { materiallyEdited: true })
@@ -463,7 +503,7 @@ const add = async () => {
       ...logEntry
     })
     notifications.success(t('common.saved'))
-    dialog2.value.closeDialog()
+    dialog2.value?.closeDialog()
     navigateTo(localePath('diary'))
   } catch (error) {
     console.error('Save error:', error)
@@ -472,7 +512,7 @@ const add = async () => {
   }
 }
 
-const escapeCSV = (value) => {
+const escapeCSV = (value: string | number | null | undefined) => {
   if (value === null || value === undefined) return ''
   return `"${value.toString().replace(/"/g, '""')}"`
 }
@@ -503,7 +543,7 @@ const exportOwnFood = async () => {
   }
 }
 
-const triggerDownload = (csvContent) => {
+const triggerDownload = (csvContent: string) => {
   const encodedUri = encodeURI(csvContent)
   const link = document.createElement('a')
   link.setAttribute('href', encodedUri)
@@ -675,7 +715,7 @@ defineOgImage('Default', {
         <DataTablePagination :table="table" />
       </div>
 
-      <PrimaryButton :text="$t('common.add')" @click="$refs.dialog.openDialog()" />
+      <PrimaryButton :text="$t('common.add')" @click="dialog?.openDialog()" />
 
       <ModalDialog
         ref="dialog"

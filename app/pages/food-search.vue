@@ -5,6 +5,7 @@ import { format } from 'date-fns'
 import type ModalDialog from '../components/ModalDialog.vue'
 import type { AddedFrom, FoodNutrients, FoodSource, NewDiaryFoodItem } from '../composables/useApi'
 import { roundReference, scaleToWeight, isReported } from '../utils/nutrition'
+import type { FieldValue } from '../types/form'
 
 // The nutrient fields both reference databases ship, null where a database
 // has no value.
@@ -67,8 +68,7 @@ const { ensureEmojiForLogEntry } = useFoodEmoji()
 // Reactive state
 const search = ref('')
 const phe = ref<number | null>(null)
-// A number field: a number, or '' once cleared.
-const weight = ref<number | string | null>(100)
+const weight = ref<FieldValue>(100)
 const name = ref('')
 const emoji = ref<string | null>('🌱')
 const icon = ref<string | null>(null)

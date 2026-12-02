@@ -5,6 +5,7 @@ import { format } from 'date-fns'
 import type ModalDialog from '../components/ModalDialog.vue'
 import type { NewDiaryFoodItem } from '../composables/useApi'
 import type { OwnFoodSaveOutcome } from '../composables/useSaveToOwnFood'
+import type { FieldValue } from '../types/form'
 import {
   pheFactor,
   proteinPheReference,
@@ -56,8 +57,7 @@ const lastFailedCode = ref('')
 const looking = ref(false)
 // A found product. Lookups without one are never kept.
 const result = ref<{ status?: string; product: OffProduct } | null>(null)
-// A number field: a number, or '' once cleared.
-const weight = ref<number | string | null>(100)
+const weight = ref<FieldValue>(100)
 const select = ref<FoodType>('other')
 const selectedDate = ref(format(new Date(), 'yyyy-MM-dd'))
 const isSaving = ref(false)

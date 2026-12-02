@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { FoodNutrients } from '../composables/useApi'
+import type { EditedNutrients, FieldValue } from '../types/form'
 import {
   foodTypeForFactor,
   pheContradictsConversion,
@@ -13,15 +13,11 @@ defineProps({
   idPrefix: { type: String, default: '' }
 })
 
-// What a number field holds: a number, '' once cleared, or a stored reference
-// as text (see StoredReference in the store).
-type FieldValue = number | string | null
-type EditedNutrients = Omit<FoodNutrients, 'protein'> & { protein?: FieldValue }
-
 const phe = defineModel<FieldValue>('phe')
 const kcal = defineModel<FieldValue>('kcal')
 const nutrients = defineModel<EditedNutrients | null>('nutrients')
-const factor = defineModel<FieldValue>('factor')
+// Only ever set from pheFactor, never typed in.
+const factor = defineModel<number | null>('factor')
 
 const { t } = useI18n()
 

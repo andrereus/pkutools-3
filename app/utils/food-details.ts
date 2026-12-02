@@ -1,3 +1,4 @@
+import type { FieldValue } from '../types/form'
 import { foodSourceLabel } from './food-source-label'
 import { nutrientRows, PHE_FACTORS, type NutrientRow } from './nutrition'
 
@@ -6,7 +7,7 @@ import { nutrientRows, PHE_FACTORS, type NutrientRow } from './nutrition'
 // factor they were calculated with.
 
 export interface DetailFood {
-  nutrients?: Record<string, number | null | undefined> | null
+  nutrients?: Record<string, FieldValue | undefined> | null
   source?: string | null
   sourceId?: string | null
   materiallyEdited?: boolean

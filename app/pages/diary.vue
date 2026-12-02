@@ -1,6 +1,16 @@
-<script setup>
-import { useStore } from '../stores/index'
+<script setup lang="ts">
+import {
+  useStore,
+  type DiaryDay,
+  type DiaryEntry,
+  type Listed,
+  type Settings
+} from '../stores/index'
 import { format, parseISO, subDays, addDays } from 'date-fns'
+import type { ApexOptions } from 'apexcharts'
+import type ModalDialog from '../components/ModalDialog.vue'
+import type { FoodNutrients, NewDiaryFoodItem } from '../composables/useApi'
+import type { EditedDiaryEntry } from '../types/form'
 import {
   LucideCalendar,
   LucideSparkles,
@@ -15,14 +25,18 @@ import {
   nutrientRows,
   parseReference,
   pheContradictsConversion,
-  diaryProvenanceAfterEdit
+  diaryProvenanceAfterEdit,
+  diaryEntryForServer
 } from '../utils/nutrition'
-import { hasMaterialFoodChange } from '#shared/utils/material-food'
+import { hasMaterialFoodChange, type MaterialFoodValues } from '#shared/utils/material-food'
+
+// A food from the recent days, ranked by how often and how recently it was logged.
+type RecentFood = DiaryEntry & { score: number }
 
 const store = useStore()
 const { accentColor, accentPalette } = useAccentColor()
 const { t, locale } = useI18n()
-const dialog2 = ref(null)
+const dialog2 = ref<InstanceType<typeof ModalDialog> | null>(null)
 const localePath = useLocalePath()
 const notifications = useNotifications()
 const { isPremium, isPremiumAI } = useLicense()
@@ -37,7 +51,7 @@ const { ensureEmojiForLogEntry, fetchEmojiForFood } = useFoodEmoji()
 
 // Reactive state
 const editedIndex = ref(-1)
-const editedKey = ref(null)
+const editedKey = ref<string | null>(null)
 // References are collapsed by default; the disclosure reveals the inputs
 const showReferenceInputs = ref(false)
 // The food name the current emoji was generated for; when the name is edited
@@ -51,7 +65,7 @@ const date = ref(format(new Date(), 'yyyy-MM-dd'))
 const visibleItems = ref(5)
 const ensuredOnboarding = ref(false)
 
-const defaultItem = {
+const defaultItem: EditedDiaryEntry = {
   name: '',
   emoji: null,
   icon: null,
@@ -68,7 +82,7 @@ const defaultItem = {
   addedFrom: null
 }
 
-const editedItem = ref({ ...defaultItem })
+const editedItem = ref<EditedDiaryEntry>({ ...defaultItem })
 
 // Computed properties
 const userIsAuthenticated = computed(() => store.user !== null)
@@ -183,7 +197,7 @@ const icons = [LucideSun, LucideSparkles, LucideCoffee, LucideHeart, LucideZap, 
 
 // greeting-1 alone varies with the current clock time, so it is the one greeting
 // that does not stay fixed for a given date
-const getTimeBasedGreeting = (greetingKey) => {
+const getTimeBasedGreeting = (greetingKey: string) => {
   if (greetingKey === 'diary.empty-state.greeting-1') {
     const hour = new Date().getHours()
     if (hour >= 5 && hour < 12) {
@@ -207,10 +221,11 @@ const selectedGreeting = computed(() => {
   const greetingIndex = (dateNum + 1000) % greetings.length
   const messageIndex = (dateNum + 2000) % messages.length
 
+  // Each index is taken modulo its list's length, so it is always in the list.
   return {
-    icon: icons[iconIndex],
-    greeting: getTimeBasedGreeting(greetings[greetingIndex]),
-    message: messages[messageIndex]
+    icon: icons[iconIndex]!,
+    greeting: getTimeBasedGreeting(greetings[greetingIndex]!),
+    message: messages[messageIndex]!
   }
 })
 
@@ -232,7 +247,7 @@ const kcalResult = computed(() => {
 
 // Which value the table's last column and the share bars show, Phe or Kcal.
 // Transient per visit like `viewStyle`, so the diary always opens on Phe.
-const shareMetric = ref('phe')
+const shareMetric = ref<'phe' | 'kcal'>('phe')
 
 // Each row's share bar is measured against the metric's target, or against the
 // day's total once that is higher (or no target is set), so bars never overflow.
@@ -264,7 +279,7 @@ const shareSegments = computed(() => {
 // Over the target, a linear progress bar fills with the accent like the circles,
 // and the overage takes the right end in the darker shade. The bar then stands for
 // the day's total, so the overage starts where the food bars turn dark.
-const progressBar = (result, max) => {
+const progressBar = (result: number, max: number | null | undefined) => {
   const over = !!max && result > max
   const width = over ? ((result - max) * 100) / result : (result * 100) / (max || 1)
   return { over, width }
@@ -276,7 +291,7 @@ const kcalBar = computed(() => progressBar(kcalResult.value, settings.value?.max
 // be toggled freely without changing the saved preference; while it's null the
 // view follows the saved default (settings.progressStyle), which is set in
 // Settings. Re-entering the diary remounts this page, so the default shows first.
-const viewStyle = ref(null)
+const viewStyle = ref<Settings['progressStyle'] | null>(null)
 const progressStyle = computed(() => viewStyle.value ?? settings.value?.progressStyle ?? 'circles')
 
 const phePercent = computed(() =>
@@ -300,7 +315,12 @@ const isDark = ref(
 // Radial bar options shared by both circles, themed for the current color mode.
 // When over budget the track shows the full sky-colored ring (100% reached) and the
 // overage continues on top in a darker shade, conveying how far past the limit.
-const buildCircleOptions = (label, percent, total, size) => {
+const buildCircleOptions = (
+  label: string,
+  percent: number,
+  total: number,
+  size: number
+): ApexOptions => {
   const dark = isDark.value
   const over = percent > 100
   const small = size < 96
@@ -346,7 +366,7 @@ const buildCircleOptions = (label, percent, total, size) => {
 
 // Arc length to draw: under budget shows the actual %, over budget shows just
 // the overage (0–100) layered on top of the full sky-colored track.
-const circleSeries = (percent) => (percent > 100 ? Math.min(percent - 100, 100) : percent)
+const circleSeries = (percent: number) => (percent > 100 ? Math.min(percent - 100, 100) : percent)
 
 const pheCircleOptions = computed(() =>
   buildCircleOptions(t('common.phe'), phePercent.value, pheResult.value, circleSize.value)
@@ -363,11 +383,11 @@ const kcalCircleSeries = computed(() => circleSeries(kcalPercent.value))
 const circleSize = ref(
   typeof window !== 'undefined' && !window.matchMedia('(min-width: 640px)').matches ? 88 : 92
 )
-let circleMq = null
+let circleMq: MediaQueryList | null = null
 const applyCircleSize = () => {
   if (circleMq) circleSize.value = circleMq.matches ? 92 : 88
 }
-let themeObserver = null
+let themeObserver: MutationObserver | null = null
 onMounted(() => {
   circleMq = window.matchMedia('(min-width: 640px)')
   applyCircleSize()
@@ -384,7 +404,7 @@ onUnmounted(() => {
   themeObserver?.disconnect()
 })
 
-const setProgressStyle = (style) => {
+const setProgressStyle = (style: Settings['progressStyle']) => {
   // Transient: only changes what's shown this visit, not the saved default.
   viewStyle.value = style
 }
@@ -392,20 +412,20 @@ const setProgressStyle = (style) => {
 const lastAdded = computed(() => {
   // Get the food items from the last diary entries that have a log
   const lastEntries = pheDiary.value
-    .filter((obj) => Array.isArray(obj.log))
+    .filter((obj): obj is Listed<DiaryDay> & { log: DiaryEntry[] } => Array.isArray(obj.log))
     .slice(-5)
     .map((obj) => obj.log)
 
   // Flatten and reverse the array to prioritize the most recent items
-  const flattenedLogs = [].concat(...lastEntries).reverse()
+  const flattenedLogs = ([] as DiaryEntry[]).concat(...lastEntries).reverse()
 
   // Use a Map to filter out duplicates and keep track of their recency-weighted score
-  const itemMap = new Map()
+  const itemMap = new Map<string, RecentFood>()
 
   flattenedLogs.forEach((item, index) => {
     const recencyWeight = flattenedLogs.length / (index + 1) // More recent items have higher weight
-    if (itemMap.has(item.name)) {
-      const entry = itemMap.get(item.name)
+    const entry = itemMap.get(item.name)
+    if (entry) {
       entry.score += recencyWeight
     } else {
       itemMap.set(item.name, { ...item, score: recencyWeight })
@@ -432,34 +452,34 @@ const showMoreItems = () => {
 const calculatePhe = () => {
   const reference = parseReference(editedItem.value.pheReference)
   if (reference === null) return Math.round(Number(editedItem.value.phe)) || 0
-  return scaleToWeight(reference, editedItem.value.weight)
+  return scaleToWeight(reference, Number(editedItem.value.weight))
 }
 
 const calculateKcal = () => {
   const reference = parseReference(editedItem.value.kcalReference)
   if (reference === null) return Math.round(Number(editedItem.value.kcal)) || 0
-  return scaleToWeight(reference, editedItem.value.weight)
+  return scaleToWeight(reference, Number(editedItem.value.weight))
 }
 
 const entryNutrientRows = computed(() =>
-  nutrientRows(editedItem.value.nutrients, editedItem.value.weight, t)
+  nutrientRows(editedItem.value.nutrients, Number(editedItem.value.weight), t)
 )
 
 // Material edits are measured against the snapshot that opened the dialog.
 // Weight, notes and presentation fields are deliberately outside this shape.
-const itemContradictsConversion = (item) =>
+const itemContradictsConversion = (item: EditedDiaryEntry) =>
   pheContradictsConversion(item.pheReference, item.nutrients?.protein, item.factor)
 
-const materialValues = (item) => ({
+const materialValues = (item: EditedDiaryEntry): MaterialFoodValues => ({
   name: item.name,
   phe: parseReference(item.pheReference),
   kcal: parseReference(item.kcalReference),
   nutrients: item.nutrients,
   factor: item.factor
 })
-const openedMaterialValues = ref(null)
+const openedMaterialValues = ref<MaterialFoodValues | null>(null)
 
-const editItem = (item, index) => {
+const editItem = (item: DiaryEntry, index: number) => {
   editedIndex.value = index
   editedItem.value = JSON.parse(JSON.stringify(item))
   openedMaterialValues.value = materialValues(editedItem.value)
@@ -467,17 +487,17 @@ const editItem = (item, index) => {
   showReferenceInputs.value = itemContradictsConversion(editedItem.value)
   emojiBasisName.value = editedItem.value.name || ''
   hasRerolledEmoji.value = false
-  dialog2.value.openDialog()
+  dialog2.value?.openDialog()
 }
 
-const addLastAdded = (item) => {
+const addLastAdded = (item: RecentFood) => {
   editedItem.value = JSON.parse(JSON.stringify(item))
   openedMaterialValues.value = materialValues(editedItem.value)
   // Expand inconsistent conversions automatically.
   showReferenceInputs.value = itemContradictsConversion(editedItem.value)
   emojiBasisName.value = editedItem.value.name || ''
   hasRerolledEmoji.value = false
-  dialog2.value.openDialog()
+  dialog2.value?.openDialog()
 }
 
 const deleteItem = async () => {
@@ -489,7 +509,9 @@ const deleteItem = async () => {
   const entryKey = selectedDiaryEntry.value['.key']
   const logIndex = editedIndex.value
   const entryDate = selectedDiaryEntry.value.date
-  const deletedItem = JSON.parse(JSON.stringify(selectedDayLog.value[editedIndex.value]))
+  const deletedItem: DiaryEntry = JSON.parse(
+    JSON.stringify(selectedDayLog.value[editedIndex.value])
+  )
   const itemLocator = deletedItem.itemId ? { itemId: deletedItem.itemId } : { logIndex: logIndex }
 
   // Close dialog immediately for instant feedback
@@ -504,7 +526,7 @@ const deleteItem = async () => {
     notifications.success(t('diary.item-deleted'), {
       undoAction: async () => {
         try {
-          const restoredItem = await ensureEmojiForLogEntry(deletedItem)
+          const restoredItem = await ensureEmojiForLogEntry(diaryEntryForServer(deletedItem))
           await addFoodItemToDiary({
             date: entryDate,
             ...restoredItem
@@ -522,7 +544,7 @@ const deleteItem = async () => {
 }
 
 const close = () => {
-  dialog2.value.closeDialog()
+  dialog2.value?.closeDialog()
   editedItem.value = { ...defaultItem }
   openedMaterialValues.value = null
   editedIndex.value = -1
@@ -562,7 +584,7 @@ const save = async () => {
       factor: editedItem.value.factor
     })
 
-  let newLogEntry = {
+  let newLogEntry: NewDiaryFoodItem = {
     name: editedItem.value.name,
     emoji: editedItem.value.emoji || null,
     icon: editedItem.value.icon || null,
@@ -575,7 +597,8 @@ const save = async () => {
       editedItem.value.note && editedItem.value.note.trim() !== ''
         ? editedItem.value.note.trim()
         : null,
-    nutrients: editedItem.value.nutrients || null,
+    // A cleared protein field is still '' here; the server refuses it with a message.
+    nutrients: (editedItem.value.nutrients as FoodNutrients | null | undefined) || null,
     // Original provenance and collection history survive; only the monotonic
     // edit flag changes.
     ...diaryProvenanceAfterEdit(editedItem.value, materialChange)
@@ -657,12 +680,12 @@ const SWIPE_MIN_DISTANCE = 60
 const SWIPE_MAX_DURATION = 600
 // iOS uses swipes from the screen edges for back and forward
 const SWIPE_EDGE = 24
-let swipeStart = null
+let swipeStart: { x: number; y: number; time: number } | null = null
 
 // Sideways swipes on an element that scrolls sideways, such as the log on a
 // narrow screen, scroll it instead
-const scrollsSideways = (element, boundary) => {
-  for (let el = element; el && el !== boundary; el = el.parentElement) {
+const scrollsSideways = (element: Element, boundary: EventTarget | null) => {
+  for (let el: Element | null = element; el && el !== boundary; el = el.parentElement) {
     if (el.scrollWidth > el.clientWidth && /auto|scroll/.test(getComputedStyle(el).overflowX)) {
       return true
     }
@@ -670,19 +693,23 @@ const scrollsSideways = (element, boundary) => {
   return false
 }
 
-const onSwipeStart = (event) => {
+const onSwipeStart = (event: TouchEvent) => {
   swipeStart = null
   if (event.touches.length !== 1) return
-  const touch = event.touches[0]
+  // Exactly one touch, checked above.
+  const touch = event.touches[0]!
+  // A touch always starts on an element.
+  const target = event.target as Element
   if (touch.clientX < SWIPE_EDGE || touch.clientX > window.innerWidth - SWIPE_EDGE) return
-  if (event.target.closest('input, textarea, select')) return
-  if (scrollsSideways(event.target, event.currentTarget)) return
+  if (target.closest('input, textarea, select')) return
+  if (scrollsSideways(target, event.currentTarget)) return
   swipeStart = { x: touch.clientX, y: touch.clientY, time: event.timeStamp }
 }
 
-const onSwipeEnd = (event) => {
+const onSwipeEnd = (event: TouchEvent) => {
   if (!swipeStart) return
-  const touch = event.changedTouches[0]
+  // A touchend always carries the touch that ended.
+  const touch = event.changedTouches[0]!
   const dx = touch.clientX - swipeStart.x
   const dy = touch.clientY - swipeStart.y
   const duration = event.timeStamp - swipeStart.time
@@ -1134,8 +1161,9 @@ defineOgImage('Default', {
                       :class="index === selectedDayLog.length - 1 ? 'px-0 pt-0 pb-1.5' : 'p-0'"
                     >
                       <!-- Rendered once settings have loaded, like the progress bar, so it
-                     appears at its final width instead of being scaled to the day's total first -->
-                      <div v-if="store.settingsLoaded" class="flex h-0.5">
+                     appears at its final width instead of being scaled to the day's total first.
+                     shareSegments has one segment per log row. -->
+                      <div v-if="store.settingsLoaded && shareSegments[index]" class="flex h-0.5">
                         <div
                           class="shrink-0 bg-gray-200 dark:bg-gray-700 transition-[width] duration-500 ease-out"
                           :style="{ width: `${shareSegments[index].start}%` }"

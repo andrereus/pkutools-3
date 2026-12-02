@@ -127,7 +127,7 @@ export const useApi = () => {
     date?: string
     phe: number
     kcal: number
-    log?: Array<unknown>
+    log?: NewDiaryFoodItem[]
     incomplete?: boolean
   }): Promise<{ success: boolean; key?: string; updated?: boolean }> =>
     request(`/api/diary/days/${data.entryKey}`, 'Update diary day', 'PUT', {

@@ -1,6 +1,10 @@
 // Shared nutrition rules for calculators and food editors. Keeping them here
 // ensures stored and displayed values use the same calculations.
 
+import type { AddedFrom, FoodSource, NewDiaryFoodItem } from '../composables/useApi'
+import type { DiaryEntry } from '../stores/index'
+import type { FieldValue } from '../types/form'
+
 // Phe conversion factors in mg Phe per gram of protein, by food type. The FAQ
 // documents these same numbers.
 export const PHE_FACTORS = {
@@ -62,9 +66,9 @@ export const parseReference = (value: unknown): number | null =>
 
 interface DiaryProvenance {
   factor?: unknown
-  source?: string | null
+  source?: FoodSource | null
   sourceId?: string | null
-  addedFrom?: string | null
+  addedFrom?: AddedFrom | null
   materiallyEdited?: boolean
 }
 
@@ -92,6 +96,15 @@ export const diaryProvenanceAfterEdit = (item: DiaryProvenance, materialChange: 
   sourceId: item.sourceId || null,
   addedFrom: item.addedFrom || null,
   ...((item.materiallyEdited === true || materialChange) && { materiallyEdited: true })
+})
+
+// A stored diary entry as the server accepts it back, for the full-day save and
+// for undo. Entries from older app versions can lack kcal, which every total
+// already counts as 0, and can hold their Phe reference as text.
+export const diaryEntryForServer = (entry: DiaryEntry): NewDiaryFoodItem => ({
+  ...entry,
+  pheReference: parseReference(entry.pheReference),
+  kcal: entry.kcal ?? 0
 })
 
 // Round half up, on the decimal value rather than on its binary approximation.
@@ -164,8 +177,9 @@ export interface NutrientRow {
 // Rows for the nutrient grid: every nutrient the food actually carries, scaled
 // from per 100 g to the consumed weight. What the food has no value for is left
 // out, so a scanned product with protein alone doesn't render five empty rows.
+// Nutrients from an edit form can hold a number field's text; Number() reads it.
 export const nutrientRows = (
-  nutrients: Record<string, number | null | undefined> | null | undefined,
+  nutrients: Record<string, FieldValue | undefined> | null | undefined,
   weight: number,
   t: (key: string) => string
 ): NutrientRow[] => {

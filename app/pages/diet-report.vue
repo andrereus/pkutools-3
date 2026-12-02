@@ -1,16 +1,37 @@
-<script setup>
-import { useStore } from '../stores/index'
-import { format, parseISO, formatISO, subMonths, subWeeks, differenceInDays } from 'date-fns'
+<script setup lang="ts">
+import { useStore, type DiaryDay, type DiaryEntry, type Listed } from '../stores/index'
+import {
+  format,
+  parseISO,
+  formatISO,
+  subMonths,
+  subWeeks,
+  differenceInDays,
+  type Locale
+} from 'date-fns'
 import { enUS, de, fr, es } from 'date-fns/locale'
 import enChart from 'apexcharts/dist/locales/en.json'
 import deChart from 'apexcharts/dist/locales/de.json'
 import frChart from 'apexcharts/dist/locales/fr.json'
 import esChart from 'apexcharts/dist/locales/es.json'
-import { FlexRender, useTable } from '@tanstack/vue-table'
-import { h, ref, computed, watch } from 'vue'
+import type { ApexOptions } from 'apexcharts'
+import type VueApexCharts from 'vue3-apexcharts'
+import {
+  FlexRender,
+  useTable,
+  type CellData,
+  type ColumnDef,
+  type ColumnFiltersState,
+  type ColumnVisibilityState,
+  type SortingState
+} from '@tanstack/vue-table'
+import { h, ref, computed, watch, type VNode } from 'vue'
 import { dataTableFeatures, valueUpdater } from '@/lib/table-utils'
 import DataTableColumnHeader from '@/components/DataTableColumnHeader.vue'
 import DataTablePagination from '@/components/DataTablePagination.vue'
+import type ModalDialog from '../components/ModalDialog.vue'
+import type { FoodNutrients } from '../composables/useApi'
+import type { EditedDiaryEntry, FieldValue } from '../types/form'
 import { LucideStickyNote, LucideEyeOff } from '@lucide/vue'
 import {
   scaleToWeight,
@@ -18,15 +39,36 @@ import {
   parseReference,
   numericOrZero,
   pheContradictsConversion,
-  diaryProvenanceAfterEdit
+  diaryProvenanceAfterEdit,
+  diaryEntryForServer
 } from '../utils/nutrition'
-import { hasMaterialFoodChange } from '#shared/utils/material-food'
+import { hasMaterialFoodChange, type MaterialFoodValues } from '#shared/utils/material-food'
+
+type ListedDay = Listed<DiaryDay>
+
+// The day in the edit dialog. Its totals are number fields while the day has
+// no log.
+interface EditedDay {
+  date: string
+  phe: FieldValue
+  kcal?: FieldValue
+  incomplete?: boolean
+  log?: DiaryEntry[]
+  createdAt?: number
+  updatedAt?: number
+}
+
+// A day's value on the chart. Days from older app versions have no kcal.
+interface ChartPoint {
+  x: string
+  y: number | undefined
+}
 
 const store = useStore()
 const { accentColor, accentPalette } = useAccentColor()
 const { t, locale: i18nLocale } = useI18n()
-const dialog = ref(null)
-const dialog2 = ref(null)
+const dialog = ref<InstanceType<typeof ModalDialog> | null>(null)
+const dialog2 = ref<InstanceType<typeof ModalDialog> | null>(null)
 const notifications = useNotifications()
 const confirm = useConfirm()
 const { isPremium, isPremiumAI } = useLicense()
@@ -35,29 +77,29 @@ const { ensureEmojiForLogEntry, fetchEmojiForFood } = useFoodEmoji()
 
 // Reactive state
 const editedIndex = ref(-1)
-const editedKey = ref(null)
+const editedKey = ref<string | null>(null)
 
-const defaultItem = {
+const defaultItem: EditedDay = {
   date: format(new Date(), 'yyyy-MM-dd'),
   phe: null,
   kcal: null,
   incomplete: false
 }
 
-const editedItem = ref({ ...defaultItem })
+const editedItem = ref<EditedDay>({ ...defaultItem })
 
 const selection = ref('all')
 // Toggle between the raw daily line and a smoothed trend line (controls both charts).
 const showTrend = ref(false)
-const chartRef = ref(null)
-const chartRefKcal = ref(null)
+const chartRef = ref<InstanceType<typeof VueApexCharts> | null>(null)
+const chartRefKcal = ref<InstanceType<typeof VueApexCharts> | null>(null)
 
 // Reactive dark-mode flag so the charts (incl. the toolbar menu) re-theme when
 // the theme is toggled, instead of only after a page refresh.
 const isDark = ref(
   typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
 )
-let themeObserver = null
+let themeObserver: MutationObserver | null = null
 onMounted(() => {
   const root = document.documentElement
   themeObserver = new MutationObserver(() => {
@@ -83,9 +125,9 @@ const settings = computed(() => store.settings)
 
 const license = computed(() => isPremium.value)
 
-const getlocalDate = (date) => {
+const getlocalDate = (date: string) => {
   if (date) {
-    const locales = { enUS, de, fr, es }
+    const locales: Record<string, Locale> = { enUS, de, fr, es }
     return format(parseISO(date), 'eee P', { locale: locales[i18nLocale.value] })
   } else {
     return ''
@@ -93,22 +135,26 @@ const getlocalDate = (date) => {
 }
 
 // Table state — newest days first by default
-const sorting = ref([{ id: 'date', desc: true }])
-const columnFilters = ref([])
-const columnVisibility = ref({})
+const sorting = ref<SortingState>([{ id: 'date', desc: true }])
+const columnFilters = ref<ColumnFiltersState>([])
+const columnVisibility = ref<ColumnVisibilityState>({})
+
+// The header component is generic over the row type, which h() can't work out
+// on its own, so the type is named here.
+const ColumnHeader = DataTableColumnHeader<ListedDay, CellData>
 
 // Column definitions
-const columns = [
+const columns: ColumnDef<typeof dataTableFeatures, ListedDay>[] = [
   {
     accessorKey: 'date',
     header: ({ column }) => {
-      return h(DataTableColumnHeader, {
+      return h(ColumnHeader, {
         column: column,
         title: t('diet-report.date')
       })
     },
     cell: ({ row }) => {
-      const children = [getlocalDate(row.original.date)]
+      const children: (string | VNode)[] = [getlocalDate(row.original.date)]
       if (row.original.incomplete) {
         children.push(
           h(LucideEyeOff, {
@@ -128,7 +174,7 @@ const columns = [
   {
     accessorKey: 'phe',
     header: ({ column }) => {
-      return h(DataTableColumnHeader, {
+      return h(ColumnHeader, {
         column: column,
         title: t('common.phe')
       })
@@ -145,7 +191,7 @@ const columns = [
   {
     accessorKey: 'kcal',
     header: ({ column }) => {
-      return h(DataTableColumnHeader, {
+      return h(ColumnHeader, {
         column: column,
         title: t('common.kcal')
       })
@@ -168,6 +214,7 @@ const table = useTable({
   columns,
   initialState: {
     pagination: {
+      pageIndex: 0,
       pageSize: 20
     }
   },
@@ -211,8 +258,8 @@ const completeDiary = computed(() => {
 // trend curve. Averages by date (not entry position) so gaps in logging don't
 // distort it. Returns [] for <2 points so the chart falls back to nothing.
 const TREND_HALF_WINDOW = 3 // ±3 days → 7-day window
-const rollingAverage = (points) => {
-  const pts = points.filter((p) => p.y != null)
+const rollingAverage = (points: ChartPoint[]) => {
+  const pts = points.filter((p): p is { x: string; y: number } => p.y != null)
   if (pts.length < 2) return []
   return pts.map((p) => {
     const center = parseISO(p.x)
@@ -226,11 +273,11 @@ const rollingAverage = (points) => {
 
 const graph = computed(() => {
   const chartPheDiary = completeDiary.value
-    .map((obj) => {
+    .map((obj): ChartPoint => {
       return { x: obj.date, y: obj.phe }
     })
     .sort((a, b) => {
-      return parseISO(a.x) - parseISO(b.x)
+      return parseISO(a.x).getTime() - parseISO(b.x).getTime()
     })
   if (!showTrend.value) {
     return [{ name: 'Phe', data: chartPheDiary }]
@@ -245,11 +292,11 @@ const graph = computed(() => {
 
 const graphKcal = computed(() => {
   const chartKcalDiary = completeDiary.value
-    .map((obj) => {
+    .map((obj): ChartPoint => {
       return { x: obj.date, y: obj.kcal }
     })
     .sort((a, b) => {
-      return parseISO(a.x) - parseISO(b.x)
+      return parseISO(a.x).getTime() - parseISO(b.x).getTime()
     })
   if (!showTrend.value) {
     return [{ name: t('common.kcal'), data: chartKcalDiary }]
@@ -269,7 +316,7 @@ const pheYAxisMax = computed(() => {
   return top > 0 ? Math.ceil(top * 1.1) : undefined
 })
 
-const chartOptions = computed(() => {
+const chartOptions = computed((): ApexOptions => {
   const en = enChart
   const de = deChart
   const fr = frChart
@@ -290,10 +337,7 @@ const chartOptions = computed(() => {
           csv: {
             filename: 'PKU Tools - Chart Data',
             headerCategory: 'Date',
-            headerValue: 'Total Phe',
-            dateFormatter(timestamp) {
-              return timestamp
-            }
+            headerValue: 'Total Phe'
           },
           svg: {
             filename: 'PKU Tools - Chart'
@@ -387,7 +431,7 @@ const kcalYAxisMax = computed(() => {
   return top > 0 ? Math.ceil(top * 1.1) : undefined
 })
 
-const chartOptionsKcal = computed(() => {
+const chartOptionsKcal = computed((): ApexOptions => {
   const en = enChart
   const de = deChart
   const fr = frChart
@@ -408,10 +452,7 @@ const chartOptionsKcal = computed(() => {
           csv: {
             filename: 'PKU Tools - Chart Data (kcal)',
             headerCategory: 'Date',
-            headerValue: t('common.kcal'),
-            dateFormatter(timestamp) {
-              return timestamp
-            }
+            headerValue: t('common.kcal')
           },
           svg: {
             filename: 'PKU Tools - Chart (kcal)'
@@ -501,7 +542,7 @@ const newestDate = computed(() => {
   return completeDiary.value.reduce((newest, entry) => {
     const entryDate = parseISO(entry.date)
     return entryDate > newest ? entryDate : newest
-  }, parseISO(completeDiary.value[0].date))
+  }, parseISO(completeDiary.value[0]!.date))
 })
 
 const oldestDate = computed(() => {
@@ -509,7 +550,7 @@ const oldestDate = computed(() => {
   return completeDiary.value.reduce((oldest, entry) => {
     const entryDate = parseISO(entry.date)
     return entryDate < oldest ? entryDate : oldest
-  }, parseISO(completeDiary.value[0].date))
+  }, parseISO(completeDiary.value[0]!.date))
 })
 
 // Span of the data in days (so we use date range, not entry count, when someone doesn't log every day)
@@ -536,7 +577,7 @@ watch(
 )
 
 // X-axis range from current selection (so chart renders with correct range from the start)
-const chartXAxisRange = computed(() => {
+const chartXAxisRange = computed((): { min?: number; max?: number } => {
   const newest = newestDate.value
   const sel = selection.value
   if (sel === 'all') return {}
@@ -558,7 +599,7 @@ const chartXAxisRange = computed(() => {
 // Methods
 
 // Store original state for restoring on cancel
-const originalEditedItem = ref(null)
+const originalEditedItem = ref<EditedDay | null>(null)
 
 // Day totals are derived from the log items, so days with a log show them
 // read-only; manual days and new days keep live inputs. Computed so the state
@@ -567,23 +608,24 @@ const showDayTotalInputs = computed(
   () => !editedItem.value.log || editedItem.value.log.length === 0
 )
 
-const editItem = (item) => {
+const editItem = (item: ListedDay) => {
   editedIndex.value = pheDiary.value.indexOf(item)
   editedKey.value = item['.key']
   // Ensure log array exists (even if empty) for entries created via createDiaryDay
-  const itemCopy = JSON.parse(JSON.stringify(item))
+  const itemCopy: EditedDay = JSON.parse(JSON.stringify(item))
   if (!itemCopy.log) {
     itemCopy.log = []
   }
   editedItem.value = itemCopy
   originalEditedItem.value = JSON.parse(JSON.stringify(itemCopy)) // Store original state
-  dialog.value.openDialog()
+  dialog.value?.openDialog()
 }
 
 const deleteItem = async () => {
-  // Capture values before closing (needed for API call and undo)
-  const entryKey = editedKey.value
-  const deletedItem = JSON.parse(
+  // Capture values before closing (needed for API call and undo). Delete is
+  // only offered for a stored day, so there is a key.
+  const entryKey = editedKey.value!
+  const deletedItem: ListedDay = JSON.parse(
     JSON.stringify(pheDiary.value.find((item) => item['.key'] === entryKey))
   )
 
@@ -600,7 +642,7 @@ const deleteItem = async () => {
           // If it has log items, restore them one by one
           if (deletedItem.log && deletedItem.log.length > 0) {
             for (const logItem of deletedItem.log) {
-              const itemWithEmoji = await ensureEmojiForLogEntry(logItem)
+              const itemWithEmoji = await ensureEmojiForLogEntry(diaryEntryForServer(logItem))
               await addFoodItemToDiary({
                 date: deletedItem.date,
                 ...itemWithEmoji
@@ -636,7 +678,7 @@ const close = () => {
     editedItem.value = JSON.parse(JSON.stringify(originalEditedItem.value))
     originalEditedItem.value = null
   }
-  dialog.value.closeDialog()
+  dialog.value?.closeDialog()
   // Reset state after closing
   editedItem.value = { ...defaultItem }
   editedIndex.value = -1
@@ -678,7 +720,7 @@ const save = async () => {
         date: entryDate,
         phe: pheValue,
         kcal: kcalValue,
-        log: entryLog,
+        log: entryLog.map(diaryEntryForServer),
         incomplete: entryIncomplete
       })
     } else {
@@ -716,7 +758,7 @@ const isRefreshingLogEmoji = ref(false)
 // without having to change the food name
 const hasRerolledLogEmoji = ref(false)
 
-const defaultLogItem = {
+const defaultLogItem: EditedDiaryEntry = {
   name: '',
   emoji: null,
   icon: null,
@@ -733,7 +775,7 @@ const defaultLogItem = {
   addedFrom: null
 }
 
-const editedLogItem = ref({ ...defaultLogItem })
+const editedLogItem = ref<EditedDiaryEntry>({ ...defaultLogItem })
 
 const logFormTitle = computed(() => {
   return editedLogIndex.value === -1 ? t('common.add') : t('common.edit')
@@ -810,29 +852,29 @@ const editedLogItemTime = computed(() => {
 const calculatePhe = () => {
   const reference = parseReference(editedLogItem.value.pheReference)
   if (reference === null) return Math.round(Number(editedLogItem.value.phe)) || 0
-  return scaleToWeight(reference, editedLogItem.value.weight)
+  return scaleToWeight(reference, Number(editedLogItem.value.weight))
 }
 
 const calculateKcal = () => {
   const reference = parseReference(editedLogItem.value.kcalReference)
   if (reference === null) return Math.round(Number(editedLogItem.value.kcal)) || 0
-  return scaleToWeight(reference, editedLogItem.value.weight)
+  return scaleToWeight(reference, Number(editedLogItem.value.weight))
 }
 
 const logNutrientRows = computed(() =>
-  nutrientRows(editedLogItem.value.nutrients, editedLogItem.value.weight, t)
+  nutrientRows(editedLogItem.value.nutrients, Number(editedLogItem.value.weight), t)
 )
 
-const logMaterialValues = (item) => ({
+const logMaterialValues = (item: EditedDiaryEntry): MaterialFoodValues => ({
   name: item.name,
   phe: parseReference(item.pheReference),
   kcal: parseReference(item.kcalReference),
   nutrients: item.nutrients,
   factor: item.factor
 })
-const openedLogMaterialValues = ref(null)
+const openedLogMaterialValues = ref<MaterialFoodValues | null>(null)
 
-const editLogItem = (item, index) => {
+const editLogItem = (item: DiaryEntry, index: number) => {
   editedLogIndex.value = index
   editedLogItem.value = { ...item }
   openedLogMaterialValues.value = logMaterialValues(editedLogItem.value)
@@ -844,7 +886,7 @@ const editLogItem = (item, index) => {
   )
   logEmojiBasisName.value = editedLogItem.value.name || ''
   hasRerolledLogEmoji.value = false
-  dialog2.value.openDialog()
+  dialog2.value?.openDialog()
 }
 
 const deleteLogItem = () => {
@@ -867,7 +909,7 @@ const deleteLogItem = () => {
 }
 
 const closeLogEdit = () => {
-  dialog2.value.closeDialog()
+  dialog2.value?.closeDialog()
   editedLogItem.value = { ...defaultLogItem }
   openedLogMaterialValues.value = null
   editedLogIndex.value = -1
@@ -888,7 +930,7 @@ const openAddLogItem = () => {
   showLogReferenceInputs.value = true
   logEmojiBasisName.value = ''
   hasRerolledLogEmoji.value = false
-  dialog2.value.openDialog()
+  dialog2.value?.openDialog()
 }
 
 const saveLogEdit = async () => {
@@ -909,7 +951,7 @@ const saveLogEdit = async () => {
       factor: editedLogItem.value.factor
     })
 
-  let updatedItem = {
+  let updatedItem: DiaryEntry = {
     name: editedLogItem.value.name,
     emoji: editedLogItem.value.emoji || null,
     icon: editedLogItem.value.icon || null,
@@ -922,7 +964,8 @@ const saveLogEdit = async () => {
       editedLogItem.value.note && editedLogItem.value.note.trim() !== ''
         ? editedLogItem.value.note.trim()
         : null,
-    nutrients: editedLogItem.value.nutrients || null,
+    // A cleared protein field is still '' here; the server refuses it with a message.
+    nutrients: (editedLogItem.value.nutrients as FoodNutrients | null | undefined) || null,
     ...diaryProvenanceAfterEdit(editedLogItem.value, materialChange)
   }
 
@@ -931,10 +974,10 @@ const saveLogEdit = async () => {
     if (editedLogIndex.value > -1) {
       // Update existing log item - only update local state
       // Changes will be saved when the main dialog is saved
-      if (editedItem.value.log && editedItem.value.log[editedLogIndex.value]) {
+      const original = editedItem.value.log?.[editedLogIndex.value]
+      if (editedItem.value.log && original) {
         // Keep the original createdAt: the day save sends the whole log array,
         // so a rebuilt item would otherwise lose its timestamps
-        const original = editedItem.value.log[editedLogIndex.value]
         editedItem.value.log[editedLogIndex.value] = {
           ...updatedItem,
           ...(original.itemId && { itemId: original.itemId }),
@@ -970,14 +1013,12 @@ const saveLogEdit = async () => {
       // stable item id when it processes the log.
       const now = Date.now()
       const currentLog = editedItem.value.log || []
-      editedItem.value.log = [...currentLog, { ...updatedItem, createdAt: now, updatedAt: now }]
+      const log = [...currentLog, { ...updatedItem, createdAt: now, updatedAt: now }]
+      editedItem.value.log = log
 
       // Recalculate totals
-      const totalPhe = editedItem.value.log.reduce((sum, item) => sum + numericOrZero(item.phe), 0)
-      const totalKcal = editedItem.value.log.reduce(
-        (sum, item) => sum + numericOrZero(item.kcal),
-        0
-      )
+      const totalPhe = log.reduce((sum, item) => sum + numericOrZero(item.phe), 0)
+      const totalKcal = log.reduce((sum, item) => sum + numericOrZero(item.kcal), 0)
       editedItem.value.phe = totalPhe
       editedItem.value.kcal = totalKcal
 
@@ -993,7 +1034,7 @@ const saveLogEdit = async () => {
 
 // End add/edit log
 
-const escapeCSV = (value) => {
+const escapeCSV = (value: string | number | null | undefined) => {
   if (value === null || value === undefined) return ''
   return `"${value.toString().replace(/"/g, '""')}"`
 }
@@ -1061,7 +1102,7 @@ const exportDailyPheTotals = async () => {
   }
 }
 
-const triggerDownload = (csvContent) => {
+const triggerDownload = (csvContent: string) => {
   const encodedUri = encodeURI(csvContent)
   const link = document.createElement('a')
   link.setAttribute('href', encodedUri)
@@ -1071,7 +1112,7 @@ const triggerDownload = (csvContent) => {
   document.body.removeChild(link)
 }
 
-const getZoomRange = (timeline) => {
+const getZoomRange = (timeline: string) => {
   const newest = newestDate.value
   const oldest = oldestDate.value
   switch (timeline) {
@@ -1090,7 +1131,7 @@ const getZoomRange = (timeline) => {
   }
 }
 
-const updateData = (timeline) => {
+const updateData = (timeline: string) => {
   selection.value = timeline
   const { min, max } = getZoomRange(timeline)
   chartRef.value?.chart?.zoomX(min, max)
@@ -1299,7 +1340,7 @@ defineOgImage('Default', {
         <DataTablePagination :table="table" />
       </div>
 
-      <PrimaryButton :text="$t('common.add')" @click="$refs.dialog.openDialog()" />
+      <PrimaryButton :text="$t('common.add')" @click="dialog?.openDialog()" />
 
       <ModalDialog
         ref="dialog"

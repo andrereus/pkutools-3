@@ -18,9 +18,7 @@ import {
 } from '../utils/nutrition'
 import { parseModelJson } from '../utils/model-json'
 import { resolveSaveNotes, type OwnFoodSaveOutcome } from '../composables/useSaveToOwnFood'
-
-// A number field holds a number, or '' once cleared.
-type FieldValue = number | string | null
+import type { FieldValue } from '../types/form'
 
 // One food read from the model's answer. Every number has passed
 // parseNutrientNumber.

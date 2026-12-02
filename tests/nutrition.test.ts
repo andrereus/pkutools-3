@@ -131,7 +131,7 @@ describe('diaryProvenanceAfterEdit', () => {
     sourceId: '4009233001234',
     factor: '50',
     addedFrom: 'own-food'
-  }
+  } as const
 
   it('preserves both value origin and collection on an ordinary edit', () => {
     expect(diaryProvenanceAfterEdit(provenance, false)).toEqual({

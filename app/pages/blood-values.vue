@@ -1,21 +1,48 @@
-<script setup>
-import { useStore } from '../stores/index'
-import { format, parseISO, formatISO, subMonths } from 'date-fns'
+<script setup lang="ts">
+import { useStore, type LabValue, type Listed } from '../stores/index'
+import { format, parseISO, formatISO, subMonths, type Locale } from 'date-fns'
 import { enUS, de, fr, es } from 'date-fns/locale'
 import enChart from 'apexcharts/dist/locales/en.json'
 import deChart from 'apexcharts/dist/locales/de.json'
 import frChart from 'apexcharts/dist/locales/fr.json'
 import esChart from 'apexcharts/dist/locales/es.json'
-import { FlexRender, useTable } from '@tanstack/vue-table'
+import type { ApexOptions } from 'apexcharts'
+import type VueApexCharts from 'vue3-apexcharts'
+import {
+  FlexRender,
+  useTable,
+  type CellData,
+  type ColumnDef,
+  type ColumnFiltersState,
+  type ColumnVisibilityState,
+  type SortingState
+} from '@tanstack/vue-table'
 import { h, ref, computed } from 'vue'
 import { dataTableFeatures, valueUpdater } from '@/lib/table-utils'
 import DataTableColumnHeader from '@/components/DataTableColumnHeader.vue'
 import DataTablePagination from '@/components/DataTablePagination.vue'
+import type ModalDialog from '../components/ModalDialog.vue'
+import type { FieldValue } from '../types/form'
+
+type ListedLabValue = Listed<LabValue>
+type Analyte = 'phe' | 'tyrosine'
+type YAxisAnnotation = NonNullable<NonNullable<ApexOptions['annotations']>['yaxis']>[number]
+
+// The reading in the dialog. Its number fields hold what the inputs send.
+interface EditedLabValue {
+  date: string
+  phe?: FieldValue
+  tyrosine?: FieldValue
+}
+
+// The periods offered for the summary and the charts. 'all' has no cutoff.
+type Period = '1m' | '3m' | '6m' | 'all'
+const PERIOD_MONTHS: Partial<Record<Period, number>> = { '1m': 1, '3m': 3, '6m': 6 }
 
 const store = useStore()
 const { accentColor, accentPalette } = useAccentColor()
 const { t, locale: i18nLocale } = useI18n()
-const dialog = ref(null)
+const dialog = ref<InstanceType<typeof ModalDialog> | null>(null)
 const notifications = useNotifications()
 const confirm = useConfirm()
 const { isPremium, isPremiumAI } = useLicense()
@@ -26,7 +53,7 @@ const { saveLabValue, updateLabValue, deleteLabValue } = useApi()
 const isDark = ref(
   typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
 )
-let themeObserver = null
+let themeObserver: MutationObserver | null = null
 onMounted(() => {
   const root = document.documentElement
   themeObserver = new MutationObserver(() => {
@@ -40,15 +67,15 @@ onUnmounted(() => {
 
 // Reactive state
 const editedIndex = ref(-1)
-const editedKey = ref(null)
+const editedKey = ref<string | null>(null)
 
-const defaultItem = {
+const defaultItem: EditedLabValue = {
   date: format(new Date(), 'yyyy-MM-dd'),
   phe: null,
   tyrosine: null
 }
 
-const editedItem = ref({ ...defaultItem })
+const editedItem = ref<EditedLabValue>({ ...defaultItem })
 
 // Computed properties
 const userIsAuthenticated = computed(() => store.user !== null)
@@ -57,10 +84,10 @@ const labValues = computed(() => store.labValues)
 const settings = computed(() => store.settings)
 
 // Period picker for the summary card.
-const summaryPeriod = ref('all')
-const SUMMARY_PERIODS = ['1m', '3m', '6m', 'all']
+const summaryPeriod = ref<Period>('all')
+const SUMMARY_PERIODS = ['1m', '3m', '6m', 'all'] as const
 const summaryLabValues = computed(() => {
-  const months = { '1m': 1, '3m': 3, '6m': 6 }[summaryPeriod.value]
+  const months = PERIOD_MONTHS[summaryPeriod.value]
   if (!months) return labValues.value
   const cutoff = subMonths(new Date(), months)
   return labValues.value.filter((o) => parseISO(o.date) >= cutoff)
@@ -69,25 +96,27 @@ const summaryLabValues = computed(() => {
 // Time-in-range stats for one analyte over the given readings. Returns null when
 // there are no readings (e.g. none fall in the selected period).
 // Partial ranges are supported (e.g. only a minimum, as is common for tyrosine).
-const rangeStats = (list, key, min, max) => {
+const rangeStats = (list: LabValue[], key: Analyte, min: number | null, max: number | null) => {
   const withVal = list.filter((o) => o[key] != null)
   const total = withVal.length
   if (total === 0) return null
   let inRange = 0
   let above = 0
   let below = 0
-  let last = null
+  let last: LabValue | null = null
   let sum = 0
   for (const o of withVal) {
-    const v = o[key]
+    // Filtered above, so the value is there.
+    const v = o[key]!
     sum += v
     if (max != null && v > max) above++
     else if (min != null && v < min) below++
     else inRange++
     if (!last || parseISO(o.date) > parseISO(last.date)) last = o
   }
-  const pct = (n) => Math.round((n / total) * 100)
-  const lastVal = last[key]
+  const pct = (n: number) => Math.round((n / total) * 100)
+  // The loop ran at least once and set `last`, which has the value.
+  const lastVal = last![key]!
   const lastStatus =
     max != null && lastVal > max ? 'above' : min != null && lastVal < min ? 'below' : 'in'
   return {
@@ -106,7 +135,7 @@ const rangeStats = (list, key, min, max) => {
 // no readings. `stats` is then null and the block shows a "no readings" note.
 const summaryBlocks = computed(() => {
   const unit = settings.value.labUnit === 'mgdl' ? 'mg/dL' : 'µmol/L'
-  const make = (key, label, min, max) => {
+  const make = (key: Analyte, label: string, min: number | null, max: number | null) => {
     if (min == null && max == null) return null
     if (!labValues.value.some((o) => o[key] != null)) return null
     return { key, label, unit, stats: rangeStats(summaryLabValues.value, key, min, max) }
@@ -124,11 +153,11 @@ const summaryBlocks = computed(() => {
       settings.value.bloodTyrMin,
       settings.value.bloodTyrMax
     )
-  ].filter(Boolean)
+  ].filter((block) => block !== null)
 })
 
-const statusArrow = (s) => (s === 'above' ? '▲' : s === 'below' ? '▼' : '✓')
-const statusClass = (s) =>
+const statusArrow = (s: string) => (s === 'above' ? '▲' : s === 'below' ? '▼' : '✓')
+const statusClass = (s: string) =>
   s === 'above'
     ? 'text-red-600 dark:text-red-400'
     : s === 'below'
@@ -141,9 +170,9 @@ const formTitle = computed(() => {
   return editedIndex.value === -1 ? t('common.add') : t('common.edit')
 })
 
-const getlocalDate = (date) => {
+const getlocalDate = (date: string) => {
   if (date) {
-    const locales = { enUS, de, fr, es }
+    const locales: Record<string, Locale> = { enUS, de, fr, es }
     return format(parseISO(date), 'eee P', { locale: locales[i18nLocale.value] })
   } else {
     return ''
@@ -151,16 +180,20 @@ const getlocalDate = (date) => {
 }
 
 // Table state — newest readings first by default
-const sorting = ref([{ id: 'date', desc: true }])
-const columnFilters = ref([])
-const columnVisibility = ref({})
+const sorting = ref<SortingState>([{ id: 'date', desc: true }])
+const columnFilters = ref<ColumnFiltersState>([])
+const columnVisibility = ref<ColumnVisibilityState>({})
+
+// The header component is generic over the row type, which h() can't work out
+// on its own, so the type is named here.
+const ColumnHeader = DataTableColumnHeader<ListedLabValue, CellData>
 
 // Column definitions
-const columns = [
+const columns: ColumnDef<typeof dataTableFeatures, ListedLabValue>[] = [
   {
     accessorKey: 'date',
     header: ({ column }) => {
-      return h(DataTableColumnHeader, {
+      return h(ColumnHeader, {
         column: column,
         title: t('blood-values.date')
       })
@@ -177,7 +210,7 @@ const columns = [
   {
     accessorKey: 'phe',
     header: ({ column }) => {
-      return h(DataTableColumnHeader, {
+      return h(ColumnHeader, {
         column: column,
         title: t('blood-values.phe-header')
       })
@@ -194,7 +227,7 @@ const columns = [
   {
     accessorKey: 'tyrosine',
     header: ({ column }) => {
-      return h(DataTableColumnHeader, {
+      return h(ColumnHeader, {
         column: column,
         title: t('blood-values.tyrosine-header')
       })
@@ -217,6 +250,7 @@ const table = useTable({
   columns,
   initialState: {
     pagination: {
+      pageIndex: 0,
       pageSize: 20
     }
   },
@@ -243,7 +277,7 @@ const graph = computed(() => {
       return { x: obj.date, y: obj.phe }
     })
     .sort((a, b) => {
-      return parseISO(a.x) - parseISO(b.x)
+      return parseISO(a.x).getTime() - parseISO(b.x).getTime()
     })
   return [
     {
@@ -260,7 +294,7 @@ const graphTyrosine = computed(() => {
       return { x: obj.date, y: obj.tyrosine }
     })
     .sort((a, b) => {
-      return parseISO(a.x) - parseISO(b.x)
+      return parseISO(a.x).getTime() - parseISO(b.x).getTime()
     })
   return [
     {
@@ -277,8 +311,8 @@ const pheRangeAnnotations = computed(() => {
   const min = settings.value.bloodPheMin
   const max = settings.value.bloodPheMax
   const color = accentPalette.value.primary
-  const dottedLine = (y) => ({ y, borderWidth: 2, borderColor: color, strokeDashArray: 6 })
-  const annotations = []
+  const dottedLine = (y: number) => ({ y, borderWidth: 2, borderColor: color, strokeDashArray: 6 })
+  const annotations: YAxisAnnotation[] = []
   if (min != null && max != null) {
     annotations.push({ y: min, y2: max, fillColor: color, opacity: 0.1, borderWidth: 0 })
   }
@@ -303,8 +337,8 @@ const tyrosineRangeAnnotations = computed(() => {
   const min = settings.value.bloodTyrMin
   const max = settings.value.bloodTyrMax
   const color = accentPalette.value.secondary
-  const dottedLine = (y) => ({ y, borderWidth: 2, borderColor: color, strokeDashArray: 6 })
-  const annotations = []
+  const dottedLine = (y: number) => ({ y, borderWidth: 2, borderColor: color, strokeDashArray: 6 })
+  const annotations: YAxisAnnotation[] = []
   if (min != null && max != null) {
     annotations.push({ y: min, y2: max, fillColor: color, opacity: 0.1, borderWidth: 0 })
   }
@@ -324,13 +358,13 @@ const tyrosineYAxisMax = computed(() => {
 // Period selector for both charts: narrows the visible x-axis window to the last
 // N months (or all data), mirroring the diet report's range buttons. Blood tests
 // are infrequent, so the steps are 1M/3M/6M/ALL (no weekly options).
-const chartPeriod = ref('all')
-const CHART_PERIODS = ['1m', '3m', '6m', 'all']
-const pheChart = ref(null)
-const tyrosineChart = ref(null)
+const chartPeriod = ref<Period>('all')
+const CHART_PERIODS = ['1m', '3m', '6m', 'all'] as const
+const pheChart = ref<InstanceType<typeof VueApexCharts> | null>(null)
+const tyrosineChart = ref<InstanceType<typeof VueApexCharts> | null>(null)
 
 const sortedLabDates = computed(() =>
-  labValues.value.map((o) => parseISO(o.date)).sort((a, b) => a - b)
+  labValues.value.map((o) => parseISO(o.date)).sort((a, b) => a.getTime() - b.getTime())
 )
 const oldestLabDate = computed(() => sortedLabDates.value[0] ?? new Date())
 const newestLabDate = computed(
@@ -340,8 +374,8 @@ const newestLabDate = computed(
 // X-axis window for the current period, applied in the chart options so a fresh
 // render (mount, new reading, theme toggle) already starts at the right zoom.
 // 'all' returns {} to keep ApexCharts' default padding.
-const chartXAxisRange = computed(() => {
-  const months = { '1m': 1, '3m': 3, '6m': 6 }[chartPeriod.value]
+const chartXAxisRange = computed((): { min?: number; max?: number } => {
+  const months = PERIOD_MONTHS[chartPeriod.value]
   if (!months) return {}
   return {
     min: subMonths(newestLabDate.value, months).getTime(),
@@ -353,9 +387,9 @@ const chartXAxisRange = computed(() => {
 // does), so they aren't torn down and re-rendered. 'all' zooms to the full data
 // extent so the reset actually applies — updateOptions merges, so an omitted
 // min/max would leave the previous window stuck.
-const setChartPeriod = (period) => {
+const setChartPeriod = (period: Period) => {
   chartPeriod.value = period
-  const months = { '1m': 1, '3m': 3, '6m': 6 }[period]
+  const months = PERIOD_MONTHS[period]
   const min = months
     ? subMonths(newestLabDate.value, months).getTime()
     : oldestLabDate.value.getTime()
@@ -380,7 +414,7 @@ const tyrosineChartKey = computed(
     labValues.value.map((o) => `${o.date}:${o.tyrosine}`).join(',')
 )
 
-const chartOptions = computed(() => {
+const chartOptions = computed((): ApexOptions => {
   const en = enChart
   const de = deChart
   const fr = frChart
@@ -397,10 +431,7 @@ const chartOptions = computed(() => {
           csv: {
             filename: 'PKU Tools - Chart Data',
             headerCategory: 'Date',
-            headerValue: 'Phe',
-            dateFormatter(timestamp) {
-              return timestamp
-            }
+            headerValue: 'Phe'
           },
           svg: {
             filename: 'PKU Tools - Chart'
@@ -447,7 +478,7 @@ const chartOptions = computed(() => {
   }
 })
 
-const chartOptionsTyrosine = computed(() => {
+const chartOptionsTyrosine = computed((): ApexOptions => {
   const en = enChart
   const de = deChart
   const fr = frChart
@@ -464,10 +495,7 @@ const chartOptionsTyrosine = computed(() => {
           csv: {
             filename: 'PKU Tools - Chart Data (Tyrosine)',
             headerCategory: 'Date',
-            headerValue: t('blood-values.tyrosine-header'),
-            dateFormatter(timestamp) {
-              return timestamp
-            }
+            headerValue: t('blood-values.tyrosine-header')
           },
           svg: {
             filename: 'PKU Tools - Chart (Tyrosine)'
@@ -516,17 +544,18 @@ const chartOptionsTyrosine = computed(() => {
 
 // Methods
 
-const editItem = (item) => {
+const editItem = (item: ListedLabValue) => {
   editedIndex.value = labValues.value.indexOf(item)
   editedKey.value = item['.key']
   editedItem.value = JSON.parse(JSON.stringify(item))
-  dialog.value.openDialog()
+  dialog.value?.openDialog()
 }
 
 const deleteItem = async () => {
-  // Capture values before closing (needed for API call and undo)
-  const entryKey = editedKey.value
-  const deletedItem = JSON.parse(
+  // Capture values before closing (needed for API call and undo). Delete is
+  // only offered for a stored reading, so there is a key.
+  const entryKey = editedKey.value!
+  const deletedItem: ListedLabValue = JSON.parse(
     JSON.stringify(labValues.value.find((item) => item['.key'] === entryKey))
   )
 
@@ -562,7 +591,7 @@ const deleteItem = async () => {
 }
 
 const close = () => {
-  dialog.value.closeDialog()
+  dialog.value?.closeDialog()
   editedItem.value = { ...defaultItem }
   editedIndex.value = -1
   editedKey.value = null
@@ -618,7 +647,7 @@ const save = async () => {
   }
 }
 
-const escapeCSV = (value) => {
+const escapeCSV = (value: string | number | null | undefined) => {
   if (value === null || value === undefined) return ''
   return `"${value.toString().replace(/"/g, '""')}"`
 }
@@ -645,7 +674,7 @@ const exportLabValues = async () => {
   }
 }
 
-const triggerDownload = (csvContent) => {
+const triggerDownload = (csvContent: string) => {
   const encodedUri = encodeURI(csvContent)
   const link = document.createElement('a')
   link.setAttribute('href', encodedUri)
@@ -888,7 +917,7 @@ defineOgImage('Default', {
         <DataTablePagination :table="table" />
       </div>
 
-      <PrimaryButton :text="$t('common.add')" @click="$refs.dialog.openDialog()" />
+      <PrimaryButton :text="$t('common.add')" @click="dialog?.openDialog()" />
 
       <ModalDialog
         ref="dialog"

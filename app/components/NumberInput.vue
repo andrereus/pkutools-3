@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import type { FieldValue } from '../types/form'
+
 defineProps({
   idName: { type: String, required: true },
   label: { type: String, required: true },
   placeholder: { type: String, default: undefined }
 })
-// A cleared field emits '', and a stored reference may be text (see StoredReference in the store).
-const model = defineModel<number | string | null>()
+const model = defineModel<FieldValue>()
 </script>
 
 <template>

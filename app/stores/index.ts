@@ -25,7 +25,7 @@ import type { AddedFrom, FoodNutrients, FoodSource } from '../composables/useApi
 type StoredReference = number | string
 
 // Every list item carries its database key, added when the list is loaded.
-type Listed<T> = T & { '.key': string }
+export type Listed<T> = T & { '.key': string }
 
 export interface User {
   id: string
