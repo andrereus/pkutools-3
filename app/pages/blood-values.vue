@@ -790,9 +790,9 @@ defineOgImage('Default', {
                 </span>
               </div>
               <div class="flex h-1 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700 my-2">
-                <div class="bg-amber-400" :style="{ width: block.stats.belowPct + '%' }"></div>
-                <div class="bg-green-500" :style="{ width: block.stats.inRangePct + '%' }"></div>
-                <div class="bg-red-500" :style="{ width: block.stats.abovePct + '%' }"></div>
+                <div class="bg-amber-400" :style="{ width: block.stats.belowPct + '%' }" />
+                <div class="bg-green-500" :style="{ width: block.stats.inRangePct + '%' }" />
+                <div class="bg-red-500" :style="{ width: block.stats.abovePct + '%' }" />
               </div>
               <div class="flex flex-wrap gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
                 <span>∅ {{ block.stats.avg }} {{ block.unit }}</span>
