@@ -5,7 +5,7 @@ import { nutrientRows, PHE_FACTORS, type NutrientRow } from './nutrition'
 // shows them: the nutrients it has, where its values came from, and the Phe
 // factor they were calculated with.
 
-interface DetailFood {
+export interface DetailFood {
   nutrients?: Record<string, number | null | undefined> | null
   source?: string | null
   sourceId?: string | null

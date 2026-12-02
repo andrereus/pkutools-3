@@ -1,7 +1,15 @@
-<script setup>
+<script setup lang="ts">
+import type { PropType } from 'vue'
+
+interface ChoiceOption {
+  value: string
+  title: string
+  shortTitle?: string
+}
+
 defineProps({
   label: { type: String, required: true },
-  options: { type: Array, required: true }
+  options: { type: Array as PropType<ChoiceOption[]>, required: true }
 })
 const model = defineModel({ type: String, required: true })
 const name = useId()

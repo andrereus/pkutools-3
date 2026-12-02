@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import {
   LucideSparkles,
   LucideSearch,
@@ -26,9 +26,9 @@ const { t } = useI18n()
 const scene = ref(0)
 const sceneCount = 3
 const durations = [5400, 4000, 4000]
-let sceneTimer = null
-let typeTimer = null
-let typeStartTimer = null
+let sceneTimer: ReturnType<typeof setTimeout> | undefined
+let typeTimer: ReturnType<typeof setInterval> | undefined
+let typeStartTimer: ReturnType<typeof setTimeout> | undefined
 let reduced = false
 
 // What the user types into the AI calculator (plain-language food description);

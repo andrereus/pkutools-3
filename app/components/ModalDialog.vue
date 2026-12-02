@@ -1,4 +1,14 @@
-<script setup>
+<script setup lang="ts">
+import type { PropType } from 'vue'
+
+// A disabled button stays visible but can't be pressed.
+interface DialogButton {
+  label: string
+  type: 'close' | 'simpleClose' | 'delete' | 'edit' | 'submit'
+  visible?: boolean
+  disabled?: boolean
+}
+
 const props = defineProps({
   title: {
     type: String,
@@ -27,10 +37,8 @@ const props = defineProps({
     type: Boolean,
     default: false
   },
-  // { label, type, visible, disabled } — a disabled button stays visible but
-  // can't be pressed
   buttons: {
-    type: Array,
+    type: Array as PropType<DialogButton[]>,
     required: true
   },
   loading: {
@@ -38,7 +46,13 @@ const props = defineProps({
     default: false
   }
 })
-const emit = defineEmits(['close', 'edit', 'submit', 'delete', 'refresh-emoji'])
+const emit = defineEmits<{
+  close: []
+  edit: []
+  submit: []
+  delete: []
+  'refresh-emoji': []
+}>()
 
 // Imperative API preserved for callers (dialog.value.openDialog()), backed by a
 // reactive flag so nuxt-headlessui can drive the open/close transitions.
@@ -48,7 +62,7 @@ const errorMessage = ref('')
 // (often a date picker, which pops the keyboard/picker on mobile).
 const initialFocusRef = ref(null)
 const notifications = useNotifications()
-let unregisterSink = null
+let unregisterSink: (() => void) | null = null
 
 function openDialog() {
   show.value = true
@@ -99,11 +113,11 @@ const filteredButtons = computed(() => {
 
 // Submit and delete are blocked while loading; any button can also be
 // disabled on its own
-const isButtonDisabled = (button) =>
+const isButtonDisabled = (button: DialogButton) =>
   button.disabled === true ||
   (props.loading && (button.type === 'submit' || button.type === 'delete'))
 
-function handleButtonClick(button) {
+function handleButtonClick(button: DialogButton) {
   // Don't allow clicks on disabled buttons
   if (isButtonDisabled(button)) {
     return

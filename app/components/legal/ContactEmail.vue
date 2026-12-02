@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 // Split so that scrapers reading the raw HTML pick up the "not_" filler, while
 // display:none keeps it out of the rendered text, selections and screen readers.
 // The underscore makes the scraped domain invalid, so nobody can register it.

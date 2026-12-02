@@ -1,9 +1,11 @@
-<script setup>
-import { computed } from 'vue'
+<script setup lang="ts" generic="TData extends RowData">
+import { computed, type PropType } from 'vue'
+import type { RowData, VueTable } from '@tanstack/vue-table'
+import type { dataTableFeatures } from '../lib/table-utils'
 
 const props = defineProps({
   table: {
-    type: Object,
+    type: Object as PropType<VueTable<typeof dataTableFeatures, TData>>,
     required: true
   }
 })

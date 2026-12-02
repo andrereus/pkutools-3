@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 // A small link as a borderless pill with a light fill.
 defineProps({
   to: { type: String, required: true }

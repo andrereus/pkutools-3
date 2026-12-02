@@ -1,6 +1,10 @@
-<script setup>
-defineProps(['idName', 'label', 'placeholder'])
-const model = defineModel()
+<script setup lang="ts">
+defineProps({
+  idName: { type: String, required: true },
+  label: { type: String, required: true },
+  placeholder: { type: String, default: undefined }
+})
+const model = defineModel<string | null>()
 </script>
 
 <template>

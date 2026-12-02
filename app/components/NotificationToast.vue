@@ -1,5 +1,7 @@
-<script setup>
+<script setup lang="ts">
+import type { PropType } from 'vue'
 import { LucideX } from '@lucide/vue'
+import type { NotificationOptions } from '../composables/useNotifications'
 
 const props = defineProps({
   show: {
@@ -11,12 +13,12 @@ const props = defineProps({
     required: true
   },
   type: {
-    type: String,
-    default: 'info', // 'info', 'success', 'error', 'warning'
-    validator: (value) => ['info', 'success', 'error', 'warning'].includes(value)
+    type: String as PropType<NonNullable<NotificationOptions['type']>>,
+    default: 'info',
+    validator: (value: string) => ['info', 'success', 'error', 'warning'].includes(value)
   },
   undoAction: {
-    type: Function,
+    type: Function as PropType<(() => void) | null>,
     default: null
   },
   undoLabel: {
@@ -25,9 +27,9 @@ const props = defineProps({
   }
 })
 
-const emit = defineEmits(['close', 'undo'])
+const emit = defineEmits<{ close: []; undo: [] }>()
 
-let dismissTimeout = null
+let dismissTimeout: ReturnType<typeof setTimeout> | null = null
 
 const handleClose = () => {
   // Clear any pending timeout

@@ -1,4 +1,5 @@
-<script setup>
+<script setup lang="ts">
+import type { PropType } from 'vue'
 import { LucideAlertTriangle, LucideInfo } from '@lucide/vue'
 
 const props = defineProps({
@@ -23,13 +24,13 @@ const props = defineProps({
     default: 'Cancel'
   },
   variant: {
-    type: String,
-    default: 'destructive', // 'destructive' or 'default'
-    validator: (value) => ['destructive', 'default'].includes(value)
+    type: String as PropType<'destructive' | 'default'>,
+    default: 'destructive',
+    validator: (value: string) => ['destructive', 'default'].includes(value)
   }
 })
 
-const emit = defineEmits(['confirm', 'cancel', 'dismiss'])
+const emit = defineEmits<{ confirm: []; cancel: []; dismiss: [] }>()
 
 const cancelButtonRef = ref(null)
 

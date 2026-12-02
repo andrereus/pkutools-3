@@ -1,4 +1,5 @@
-<script setup>
+<script setup lang="ts">
+import type { FoodNutrients } from '../composables/useApi'
 import {
   foodTypeForFactor,
   pheContradictsConversion,
@@ -12,10 +13,15 @@ defineProps({
   idPrefix: { type: String, default: '' }
 })
 
-const phe = defineModel('phe')
-const kcal = defineModel('kcal')
-const nutrients = defineModel('nutrients')
-const factor = defineModel('factor')
+// What a number field holds: a number, '' once cleared, or a stored value as
+// text (see StoredNumber in the store).
+type FieldValue = number | string | null
+type EditedNutrients = Omit<FoodNutrients, 'protein'> & { protein?: FieldValue }
+
+const phe = defineModel<FieldValue>('phe')
+const kcal = defineModel<FieldValue>('kcal')
+const nutrients = defineModel<EditedNutrients | null>('nutrients')
+const factor = defineModel<FieldValue>('factor')
 
 const { t } = useI18n()
 
@@ -34,7 +40,7 @@ const protein = computed(() => nutrients.value?.protein)
 const isDerived = computed(() => foodType.value !== null && protein.value != null)
 
 // Keep the stored conversion fields synchronized.
-const applyConversion = (proteinValue, type) => {
+const applyConversion = (proteinValue: FieldValue | undefined, type: string | null | undefined) => {
   nutrients.value = { ...(nutrients.value || {}), protein: proteinValue }
   factor.value = pheFactor(type)
   phe.value = proteinPheReference(proteinValue, type)

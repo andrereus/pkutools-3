@@ -1,4 +1,6 @@
-<script setup>
+<script setup lang="ts">
+import type { PropType } from 'vue'
+
 defineProps({
   text: {
     type: String,
@@ -17,7 +19,7 @@ defineProps({
     default: false
   },
   type: {
-    type: String,
+    type: String as PropType<'button' | 'submit' | 'reset'>,
     default: 'button'
   }
 })

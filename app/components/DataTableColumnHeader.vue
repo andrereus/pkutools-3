@@ -1,7 +1,11 @@
-<script setup>
+<script setup lang="ts" generic="TData extends RowData, TValue extends CellData">
+import type { PropType } from 'vue'
+import type { CellData, Column, RowData } from '@tanstack/vue-table'
+import type { dataTableFeatures } from '../lib/table-utils'
+
 defineProps({
   column: {
-    type: Object,
+    type: Object as PropType<Column<typeof dataTableFeatures, TData, TValue>>,
     required: true
   },
   title: {
@@ -15,7 +19,7 @@ defineProps({
 })
 </script>
 
-<script>
+<script lang="ts">
 export default {
   inheritAttrs: false
 }

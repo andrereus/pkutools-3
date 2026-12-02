@@ -1,11 +1,13 @@
-<script setup>
+<script setup lang="ts">
+import type { PropType } from 'vue'
+
 const { t } = useI18n()
 
 const props = defineProps({
   align: {
-    type: String,
+    type: String as PropType<'center' | 'left'>,
     default: 'center',
-    validator: (v) => ['center', 'left'].includes(v)
+    validator: (v: string) => ['center', 'left'].includes(v)
   }
 })
 

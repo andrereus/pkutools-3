@@ -1,6 +1,9 @@
-<script setup>
-defineProps(['idName', 'label'])
-const model = defineModel()
+<script setup lang="ts">
+defineProps({
+  idName: { type: String, required: true },
+  label: { type: String, required: true }
+})
+const model = defineModel<string | null>({ required: true })
 const showPassword = ref(false)
 const errorMessage = ref('')
 const { t } = useI18n()

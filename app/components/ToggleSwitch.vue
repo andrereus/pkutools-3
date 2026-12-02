@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 defineProps({
   label: {
     type: String,
@@ -13,7 +13,7 @@ defineProps({
     default: false
   }
 })
-const model = defineModel()
+const model = defineModel<boolean>()
 </script>
 
 <template>

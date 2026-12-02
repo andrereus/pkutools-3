@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 const model = defineModel({ type: String, required: true })
 const { t } = useI18n()
 const options = computed(() => [

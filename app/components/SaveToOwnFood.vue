@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 // The "also save to Own Food" option, shared by the Phe calculator, the barcode
 // scanner and both AI modes. The note belongs to the own food, not to the diary
 // entry the tool writes anyway.
@@ -9,8 +9,8 @@ defineProps({
   showNote: { type: Boolean, default: true }
 })
 
-const model = defineModel()
-const note = defineModel('note')
+const model = defineModel<boolean>()
+const note = defineModel<string | null>('note')
 </script>
 
 <template>

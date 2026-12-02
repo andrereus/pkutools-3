@@ -1,6 +1,7 @@
-<script setup>
-import { useStore } from '../stores/index'
+<script setup lang="ts">
+import { useStore, type Settings } from '../stores/index'
 import { subDays, subMonths, parseISO, format, differenceInDays } from 'date-fns'
+import { isReported } from '../utils/nutrition'
 
 const store = useStore()
 const { t } = useI18n()
@@ -30,11 +31,11 @@ const newestDate = computed(() => {
   return completeDays.value.reduce((newest, entry) => {
     const entryDate = parseISO(entry.date)
     return entryDate > newest ? entryDate : newest
-  }, parseISO(completeDays.value[0].date))
+  }, parseISO(completeDays.value[0]!.date))
 })
 
 // Start date for the selected range ('all' → no cutoff).
-const periodCutoff = (p) => {
+const periodCutoff = (p: string) => {
   const anchor = newestDate.value
   if (p === '1w') return subDays(anchor, 7)
   if (p === '2w') return subDays(anchor, 14)
@@ -63,7 +64,7 @@ const dateRangeSpanInDays = computed(() => {
   const oldest = completeDays.value.reduce((oldest, entry) => {
     const entryDate = parseISO(entry.date)
     return entryDate < oldest ? entryDate : oldest
-  }, parseISO(completeDays.value[0].date))
+  }, parseISO(completeDays.value[0]!.date))
   return differenceInDays(newestDate.value, oldest)
 })
 
@@ -80,23 +81,31 @@ watch(
   { immediate: true }
 )
 
-const dayValues = (key) => periodDays.value.filter((e) => e[key] != null).map((e) => e[key])
-const average = (vals) => Math.round(vals.reduce((s, v) => s + v, 0) / vals.length)
+// Only days with a usable total count. A total stored as text, like "400", counts as 400.
+const dayValues = (key: 'phe' | 'kcal') =>
+  periodDays.value.filter((e) => isReported(e[key])).map((e) => Number(e[key]))
+const average = (vals: number[]) => Math.round(vals.reduce((s, v) => s + v, 0) / vals.length)
 
 // Both nutrients use the same metric: the average over the selected range as a
 // share of the daily target (maxPhe / maxKcal). The bar scales to the larger of
 // avg/target so any overflow stays visible — `fillPct` is the part up to the
 // target, `overPct` the part beyond it (0 when not over). Without a target we
 // just show the average.
-const buildBlock = (key, label, unit, target) => {
+const buildBlock = (
+  key: 'phe' | 'kcal',
+  label: string,
+  unit: string,
+  target: Settings['maxPhe'] | undefined
+) => {
   const vals = dayValues(key)
   if (!vals.length) return null
   const avg = average(vals)
   if (!target) return { key, label, unit, total: vals.length, avg, pct: null }
-  const pct = Math.round((avg / target) * 100)
-  const scale = Math.max(avg, target)
-  const fillPct = Math.round((Math.min(avg, target) / scale) * 100)
-  const overPct = Math.round((Math.max(avg - target, 0) / scale) * 100)
+  const goal = Number(target)
+  const pct = Math.round((avg / goal) * 100)
+  const scale = Math.max(avg, goal)
+  const fillPct = Math.round((Math.min(avg, goal) / scale) * 100)
+  const overPct = Math.round((Math.max(avg - goal, 0) / scale) * 100)
   return { key, label, unit, total: vals.length, avg, target, pct, fillPct, overPct }
 }
 
@@ -104,7 +113,7 @@ const blocks = computed(() =>
   [
     buildBlock('phe', t('common.phe'), 'mg', settings.value?.maxPhe),
     buildBlock('kcal', t('common.kcal'), t('common.kcal'), settings.value?.maxKcal)
-  ].filter(Boolean)
+  ].filter((block) => block !== null)
 )
 
 // Card (with its picker) stays visible whenever there is any logged day, even if

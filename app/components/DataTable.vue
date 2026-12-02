@@ -1,5 +1,9 @@
-<script setup>
-defineProps(['headers'])
+<script setup lang="ts">
+import type { PropType } from 'vue'
+
+defineProps({
+  headers: { type: Array as PropType<{ key: string; title: string }[]>, required: true }
+})
 </script>
 
 <template>

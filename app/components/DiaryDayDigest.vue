@@ -1,5 +1,8 @@
-<script setup>
+<script setup lang="ts">
+import type { PropType } from 'vue'
 import { format } from 'date-fns'
+import type { ChangelogEntry } from '../composables/useChangelogNotes'
+import type { NewsEntry } from '../composables/useNewsContext'
 import { entriesOfDay, entriesOfToday } from '../utils/day-digest'
 import { isUnread } from '../utils/news-grouping'
 
@@ -11,11 +14,11 @@ const props = defineProps({
   date: { type: String, required: true },
   isToday: { type: Boolean, default: false },
   /** The release notes, loaded by the diary. */
-  notes: { type: Array, default: () => [] }
+  notes: { type: Array as PropType<ChangelogEntry[]>, default: () => [] }
 })
 
 const ENTRY_LIMIT = 3
-const NOTE_EMOJI = { new: '✨', improved: '🔧', tip: '💡' }
+const NOTE_EMOJI: Record<string, string> = { new: '✨', improved: '🔧', tip: '💡' }
 const LATE_NOTE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
 
 const { t, locale } = useI18n()
@@ -34,14 +37,14 @@ const seen = computed(() =>
 
 // Unread as in News and the bell: newer than the reader's last News visit.
 // Viewing the diary marks nothing as read.
-const isEntryUnread = (entry) => !!seen.value && isUnread(entry, seen.value)
+const isEntryUnread = (entry: NewsEntry) => !!seen.value && isUnread(entry, seen.value)
 
 // An update published behind its date arrives after the reader's last News
 // visit but is dated before it, so its own day would hide it. It shows on
 // today until News has been visited, then returns to the day it is dated.
 // Only an update from the last week does: for a reader who hasn't opened News
 // in months, an older one is no news of today.
-const arrivedLate = (note) => {
+const arrivedLate = (note: { revision: number; createdAt: number }) => {
   const state = seen.value
   return (
     state !== null &&
@@ -53,16 +56,16 @@ const arrivedLate = (note) => {
   )
 }
 
-const noteEntries = computed(() => {
+const noteEntries = computed<NewsEntry[]>(() => {
   const today = format(new Date(), 'yyyy-MM-dd')
   return changelog.value.map((note) => {
     const entry = {
       key: `note-${note.revision}`,
-      kind: 'note',
+      kind: 'note' as const,
       createdAt: new Date(note.publishedAt).getTime(),
       revision: note.revision,
       category: note.category,
-      title: (note[locale.value] ?? note.en).title
+      title: (note[locale.value as 'de' | 'es' | 'fr'] ?? note.en).title
     }
     return arrivedLate(entry) ? { ...entry, date: today } : entry
   })
@@ -70,7 +73,7 @@ const noteEntries = computed(() => {
 
 // Keeps today's 24-hour window moving while the diary stays open.
 const now = ref(Date.now())
-let clock = null
+let clock: ReturnType<typeof setInterval> | undefined
 onMounted(() => {
   clock = setInterval(() => {
     now.value = Date.now()
@@ -89,13 +92,14 @@ const hiddenCount = computed(() => entries.value.length - visibleEntries.value.l
 // Opens News where the first item left out here is.
 const moreLink = computed(() =>
   entries.value.length > ENTRY_LIMIT
-    ? localePath({ name: 'news', hash: `#${entries.value[ENTRY_LIMIT].key}` })
+    ? localePath({ name: 'news', hash: `#${entries.value[ENTRY_LIMIT]!.key}` })
     : localePath('news')
 )
 
-const emojiFor = (entry) => (entry.kind === 'streak' ? '🔥' : (NOTE_EMOJI[entry.category] ?? '✨'))
+const emojiFor = (entry: NewsEntry) =>
+  entry.kind === 'streak' ? '🔥' : (NOTE_EMOJI[entry.category ?? ''] ?? '✨')
 
-const textFor = (entry) =>
+const textFor = (entry: NewsEntry) =>
   entry.kind === 'streak' ? t('news.streak-title', { days: entry.count }) : entry.title
 
 const pillClass =

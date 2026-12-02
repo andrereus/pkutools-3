@@ -1,12 +1,21 @@
-<script setup>
+<script setup lang="ts">
+import type { PropType } from 'vue'
+
 // Renders a list of collapsible questions. `items` is an array of
 // { q, a } i18n keys, e.g. [{ q: 'help.faq.q1', a: 'help.faq.a1' }].
 // Answers may contain line breaks (rendered via whitespace-pre-line).
 // An item with an `id` is briefly highlighted when the page is opened with
 // ?faq=<id>.
+interface FaqItem {
+  q: string
+  a?: string
+  id?: string
+  slot?: string
+}
+
 defineProps({
   items: {
-    type: Array,
+    type: Array as PropType<FaqItem[]>,
     required: true
   }
 })
@@ -39,7 +48,10 @@ const highlightId = computed(() => route.query.faq)
         <!-- Items with a `slot` render custom content (e.g. images, links);
              the rest render their translated answer text. -->
         <slot v-if="item.slot" :name="item.slot" />
-        <p v-else class="text-base leading-7 text-gray-600 dark:text-gray-400 whitespace-pre-line">
+        <p
+          v-else-if="item.a"
+          class="text-base leading-7 text-gray-600 dark:text-gray-400 whitespace-pre-line"
+        >
           {{ $t(item.a) }}
         </p>
       </HeadlessDisclosurePanel>

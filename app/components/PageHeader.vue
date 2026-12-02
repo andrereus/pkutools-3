@@ -1,5 +1,7 @@
-<script setup>
-defineProps(['title'])
+<script setup lang="ts">
+defineProps({
+  title: { type: String, required: true }
+})
 </script>
 
 <template>

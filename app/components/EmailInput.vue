@@ -1,12 +1,15 @@
-<script setup>
-defineProps(['idName', 'label'])
-const model = defineModel()
+<script setup lang="ts">
+defineProps({
+  idName: { type: String, required: true },
+  label: { type: String, required: true }
+})
+const model = defineModel<string | null>({ required: true })
 const errorMessage = ref('')
 const { t } = useI18n()
 
 const validateEmail = () => {
   const pattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-  errorMessage.value = pattern.test(model.value) ? '' : t('sign-in.invalid-email')
+  errorMessage.value = pattern.test(model.value ?? '') ? '' : t('sign-in.invalid-email')
 }
 
 watch(model, () => {

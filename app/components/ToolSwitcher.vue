@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { LucideSearch, LucideScanBarcode, LucideSparkles, LucideCalculator } from '@lucide/vue'
 
 const route = useRoute()
