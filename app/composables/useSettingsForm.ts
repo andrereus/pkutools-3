@@ -12,7 +12,7 @@ type AppSettings = {
 }
 
 export type Customization = {
-  progressStyle: 'bars' | 'circles'
+  progressStyle: 'bars' | 'circles' | 'totals'
   preferredTool: 'food-search' | 'barcode-scanner' | 'ai-calculator' | 'phe-calculator'
 }
 

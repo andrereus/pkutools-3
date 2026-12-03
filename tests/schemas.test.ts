@@ -508,7 +508,9 @@ describe('SettingsUpdateSchema', () => {
   it('restricts enum settings to known values', () => {
     expect(SettingsUpdateSchema.safeParse({ labUnit: 'mgdl' }).success).toBe(true)
     expect(SettingsUpdateSchema.safeParse({ labUnit: 'mg/dl' }).success).toBe(false)
-    expect(SettingsUpdateSchema.safeParse({ progressStyle: 'circles' }).success).toBe(true)
+    for (const style of ['circles', 'bars', 'totals']) {
+      expect(SettingsUpdateSchema.safeParse({ progressStyle: style }).success).toBe(true)
+    }
     expect(SettingsUpdateSchema.safeParse({ progressStyle: 'rings' }).success).toBe(false)
     for (const tool of ['food-search', 'barcode-scanner', 'ai-calculator', 'phe-calculator']) {
       expect(SettingsUpdateSchema.safeParse({ preferredTool: tool }).success).toBe(true)

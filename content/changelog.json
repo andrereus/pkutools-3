@@ -1,5 +1,26 @@
 [
   {
+    "revision": 138,
+    "publishedAt": "2026-12-03T11:01:04.745Z",
+    "category": "new",
+    "en": {
+      "title": "Diary",
+      "body": "The totals of all nutrients are now visible in the diary. The view can also be set as the default in the settings."
+    },
+    "de": {
+      "title": "Tagebuch",
+      "body": "Im Tagebuch sind jetzt die Summen aller Nährwerte sichtbar. Die Ansicht kann in den Einstellungen auch als Standard festgelegt werden."
+    },
+    "es": {
+      "title": "Diario",
+      "body": "Los totales de todos los nutrientes ahora son visibles en el diario. La vista también se puede establecer como predeterminada en la configuración."
+    },
+    "fr": {
+      "title": "Journal",
+      "body": "Les totaux de tous les nutriments sont maintenant visibles dans le journal. La vue peut aussi être définie par défaut dans les paramètres."
+    }
+  },
+  {
     "revision": 137,
     "publishedAt": "2026-12-03T08:28:26.261Z",
     "category": "new",

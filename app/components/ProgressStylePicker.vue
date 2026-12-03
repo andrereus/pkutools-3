@@ -5,7 +5,8 @@ const model = defineModel<Settings['progressStyle']>({ required: true })
 const { t } = useI18n()
 const options = computed(() => [
   { title: t('settings.progress-style-circles'), value: 'circles' },
-  { title: t('settings.progress-style-bars'), value: 'bars' }
+  { title: t('settings.progress-style-bars'), value: 'bars' },
+  { title: t('settings.progress-style-totals'), value: 'totals' }
 ])
 </script>
 
@@ -33,9 +34,13 @@ const options = computed(() => [
           transform="rotate(-90 12 12)"
         />
       </svg>
-      <span v-else class="h-1.5 w-8 overflow-hidden rounded-full bg-gray-300 dark:bg-gray-600">
+      <span
+        v-else-if="option.value === 'bars'"
+        class="h-1.5 w-8 overflow-hidden rounded-full bg-gray-300 dark:bg-gray-600"
+      >
         <span class="block h-full w-2/3 rounded-full bg-current" />
       </span>
+      <LucideSigma v-else class="h-5 w-5" />
     </template>
   </VisualChoicePicker>
 </template>

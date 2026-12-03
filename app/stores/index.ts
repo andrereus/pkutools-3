@@ -106,7 +106,7 @@ export interface Settings {
   bloodTyrMin: number | null
   bloodTyrMax: number | null
   labUnit: 'mgdl' | 'umoll'
-  progressStyle: 'bars' | 'circles'
+  progressStyle: 'bars' | 'circles' | 'totals'
   preferredTool: 'food-search' | 'barcode-scanner' | 'ai-calculator' | 'phe-calculator'
   license: string | null
   healthDataConsent: boolean

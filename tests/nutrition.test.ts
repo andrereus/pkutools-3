@@ -6,6 +6,7 @@ import {
   scaleToWeight,
   formatNutrient,
   nutrientRows,
+  dayNutrientRows,
   isReported,
   numericOrZero,
   parseReference,
@@ -353,6 +354,44 @@ describe('nutrientRows', () => {
   it('keeps an explicit zero, which is a real declared value', () => {
     const rows = nutrientRows({ sugar: 0 }, 100, t)
     expect(rows).toEqual([{ key: 'sugar', label: 'common.sugar', value: 0 }])
+  })
+})
+
+describe('dayNutrientRows', () => {
+  const totals = (log: Parameters<typeof dayNutrientRows>[0]) =>
+    Object.fromEntries(dayNutrientRows(log, (key) => key).map((row) => [row.key, row.value]))
+
+  it('adds up the consumed amounts, unrounded until the end', () => {
+    const day = totals([
+      { weight: 200, nutrients: { protein: 11.2, salt: 0.004 } },
+      { weight: 50, nutrients: { protein: 2.1, salt: 0.004 } }
+    ])
+    expect(day).toMatchObject({ protein: '23 g', salt: '0.01 g' })
+  })
+
+  it('marks a total as a minimum when a food has no value', () => {
+    const day = totals([
+      { weight: 100, nutrients: { protein: 8, fiber: 0.02 } },
+      { weight: 100, nutrients: null }
+    ])
+    expect(day).toMatchObject({ protein: '≥ 8 g', fiber: '≥ 0 g' })
+  })
+
+  it('counts an explicit zero as known', () => {
+    expect(totals([{ weight: 100, nutrients: { sugar: 0 } }])).toMatchObject({ sugar: '0 g' })
+  })
+
+  it('lists every nutrient without a total when nothing is known', () => {
+    const unknown = {
+      protein: '–',
+      fat: '–',
+      carbs: '–',
+      sugar: '–',
+      fiber: '–',
+      salt: '–'
+    }
+    expect(totals([{ weight: 100 }])).toEqual(unknown)
+    expect(totals([])).toEqual(unknown)
   })
 })
 

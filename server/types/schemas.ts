@@ -258,7 +258,7 @@ export const SettingsUpdateSchema = z.object({
     z.number().nonnegative('Max tyrosine must be non-negative').nullable().optional()
   ),
   labUnit: z.enum(['mgdl', 'umoll']).optional(),
-  progressStyle: z.enum(['bars', 'circles']).optional(),
+  progressStyle: z.enum(['bars', 'circles', 'totals']).optional(),
   preferredTool: z
     .enum(['food-search', 'barcode-scanner', 'ai-calculator', 'phe-calculator'])
     .optional(),

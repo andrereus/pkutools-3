@@ -4,6 +4,7 @@
 import type { AddedFrom, FoodSource, NewDiaryFoodItem } from '../composables/useApi'
 import type { DiaryEntry } from '../stores/index'
 import type { EditedNutrients, FieldValue } from '../types/form'
+import { sumOfKnown } from '#shared/utils/day-total'
 
 // Phe conversion factors in mg Phe per gram of protein, by food type. The FAQ
 // documents these same numbers.
@@ -220,3 +221,34 @@ export const nutrientRows = (
       value: formatNutrient((Number(nutrients[key]) * weight) / 100, key)
     }))
 }
+
+// A day's total of a nutrient from the grams in each food, null where the food
+// has no value. With some values missing the total is only a minimum, so it gets
+// a "≥", and with none known there is no total.
+const dayNutrientText = (grams: (number | null)[], nutrient: string): string => {
+  const total = sumOfKnown(grams)
+  if (total === null) return '–'
+  const value = formatNutrient(total, nutrient)
+  if (!grams.includes(null)) return `${value} g`
+  // A total too small to print is a text like "< 0.1", which can't follow a "≥"
+  return `≥ ${typeof value === 'string' ? 0 : value} g`
+}
+
+// Rows for a day's nutrient totals: every common nutrient, known or not, so the
+// list has the same rows on every day. Consumed amounts aren't stored and follow
+// from the weight.
+export const dayNutrientRows = (
+  log: readonly Pick<DiaryEntry, 'nutrients' | 'weight'>[],
+  t: (key: string) => string
+): NutrientRow[] =>
+  (Object.keys(NUTRIENT_LABEL_KEYS) as (keyof typeof NUTRIENT_LABEL_KEYS)[]).map((key) => ({
+    key,
+    label: t(NUTRIENT_LABEL_KEYS[key]),
+    value: dayNutrientText(
+      log.map((item) => {
+        const reference = parseReference(item.nutrients?.[key])
+        return reference === null ? null : (reference * Number(item.weight)) / 100
+      }),
+      key
+    )
+  }))

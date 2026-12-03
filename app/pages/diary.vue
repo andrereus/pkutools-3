@@ -23,6 +23,8 @@ import {
 import {
   scaleToWeight,
   nutrientRows,
+  dayNutrientRows,
+  isReported,
   parseReference,
   pheContradictsConversion,
   diaryProvenanceAfterEdit,
@@ -295,6 +297,21 @@ const kcalBar = computed(() => progressBar(kcalResult.value, settings.value?.max
 // Settings. Re-entering the diary remounts this page, so the default shows first.
 const viewStyle = ref<Settings['progressStyle'] | null>(null)
 const progressStyle = computed(() => viewStyle.value ?? settings.value?.progressStyle ?? 'circles')
+
+// The totals view. Phe and kcal are the same totals as in the other views, kcal
+// marked as a minimum when a food has none.
+const totalRows = computed(() => {
+  const kcalKnown = selectedDayLog.value.every((item) => isReported(item.kcal))
+  return [
+    { key: 'phe', label: t('common.phe'), value: `${pheResult.value} mg` },
+    {
+      key: 'kcal',
+      label: t('common.calories'),
+      value: `${kcalKnown ? '' : '≥ '}${kcalResult.value} kcal`
+    },
+    ...dayNutrientRows(selectedDayLog.value, t)
+  ]
+})
 
 const phePercent = computed(() =>
   settings.value?.maxPhe ? Math.round((pheResult.value * 100) / settings.value.maxPhe) : 0
@@ -894,7 +911,7 @@ defineOgImage('Default', {
             <div
               class="relative mb-6 py-3 px-3 rounded-xl bg-white dark:bg-gray-900 shadow-sm ring-1 ring-gray-200 dark:ring-gray-700"
             >
-              <!-- Header: label + view toggle (progress bars vs. circles) -->
+              <!-- Header: label + view toggle (circles, bars or totals) -->
               <div class="flex items-center justify-between mb-2">
                 <h2
                   class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400"
@@ -932,6 +949,21 @@ defineOgImage('Default', {
                       @click="setProgressStyle('bars')"
                     >
                       <LucideAlignJustify class="h-4 w-4" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      :aria-label="$t('diary.progress-totals')"
+                      :title="$t('diary.progress-totals')"
+                      :aria-pressed="progressStyle === 'totals'"
+                      class="rounded-md p-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500"
+                      :class="
+                        progressStyle === 'totals'
+                          ? 'bg-white dark:bg-gray-700 text-sky-600 dark:text-sky-400 shadow-sm'
+                          : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
+                      "
+                      @click="setProgressStyle('totals')"
+                    >
+                      <LucideSigma class="h-4 w-4" aria-hidden="true" />
                     </button>
                   </div>
                   <NuxtLink
@@ -1018,7 +1050,7 @@ defineOgImage('Default', {
               </div>
 
               <!-- Bars view -->
-              <div v-else class="py-2">
+              <div v-else-if="progressStyle === 'bars'" class="py-2">
                 <div class="text-sm flex justify-between">
                   <span>{{ pheResult }} Phe {{ $t('app.total') }}</span>
                   <span v-if="settings?.maxPhe"
@@ -1060,6 +1092,23 @@ defineOgImage('Default', {
                     :class="kcalBar.over ? 'ml-auto bg-sky-700' : 'bg-sky-500'"
                     :style="{ width: `${kcalBar.width}%` }"
                   />
+                </div>
+              </div>
+
+              <!-- Totals view: Phe and kcal in the first row, then the other nutrients -->
+              <div v-else class="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:gap-x-6">
+                <div
+                  v-for="row in totalRows"
+                  :key="row.key"
+                  class="flex flex-wrap gap-x-2"
+                  :class="
+                    row.key === 'phe' || row.key === 'kcal'
+                      ? 'font-medium text-gray-900 dark:text-gray-300'
+                      : 'text-gray-600 dark:text-gray-400'
+                  "
+                >
+                  <span>{{ row.label }}</span>
+                  <span class="ml-auto whitespace-nowrap">{{ row.value }}</span>
                 </div>
               </div>
             </div>
