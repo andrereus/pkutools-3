@@ -7,7 +7,8 @@ import deChart from 'apexcharts/dist/locales/de.json'
 import frChart from 'apexcharts/dist/locales/fr.json'
 import esChart from 'apexcharts/dist/locales/es.json'
 import type { ApexOptions } from 'apexcharts'
-import type VueApexCharts from 'vue3-apexcharts'
+// Only inside <ClientOnly>, which keeps the library out of the server build
+import VueApexCharts from 'vue3-apexcharts'
 import {
   FlexRender,
   useTable,
@@ -838,7 +839,7 @@ defineOgImage('Default', {
           <p class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
             {{ $t('blood-values.phe-header') }}
           </p>
-          <apexchart
+          <VueApexCharts
             ref="pheChart"
             :key="pheChartKey"
             type="line"
@@ -850,7 +851,7 @@ defineOgImage('Default', {
           <p class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
             {{ $t('blood-values.tyrosine-header') }}
           </p>
-          <apexchart
+          <VueApexCharts
             ref="tyrosineChart"
             :key="tyrosineChartKey"
             type="line"

@@ -8,6 +8,8 @@ import {
 } from '../stores/index'
 import { format, parseISO, subDays, addDays } from 'date-fns'
 import type { ApexOptions } from 'apexcharts'
+// Only inside <ClientOnly>, which keeps the library out of the server build
+import VueApexCharts from 'vue3-apexcharts'
 import type ModalDialog from '../components/ModalDialog.vue'
 import type { NewDiaryFoodItem } from '../composables/useApi'
 import type { EditedDiaryEntry } from '../types/form'
@@ -983,7 +985,7 @@ defineOgImage('Default', {
                     <!-- Sized like the fallback before ApexCharts has drawn, so a new
                          day doesn't start with a lower row -->
                     <ClientOnly>
-                      <apexchart
+                      <VueApexCharts
                         :key="`phe-${phePercent}-${pheResult}-${circleSize}-${isDark}-${accentColor}`"
                         type="radialBar"
                         :width="circleSize"
@@ -1015,7 +1017,7 @@ defineOgImage('Default', {
                 <div class="flex items-center gap-2 max-[400px]:gap-0 sm:justify-center sm:gap-6">
                   <!-- Without a calorie requirement there is no ring, only the total -->
                   <ClientOnly v-if="settings?.maxKcal">
-                    <apexchart
+                    <VueApexCharts
                       :key="`kcal-${kcalPercent}-${kcalResult}-${circleSize}-${isDark}-${accentColor}`"
                       type="radialBar"
                       :width="circleSize"

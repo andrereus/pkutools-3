@@ -15,7 +15,8 @@ import deChart from 'apexcharts/dist/locales/de.json'
 import frChart from 'apexcharts/dist/locales/fr.json'
 import esChart from 'apexcharts/dist/locales/es.json'
 import type { ApexOptions } from 'apexcharts'
-import type VueApexCharts from 'vue3-apexcharts'
+// Only inside <ClientOnly>, which keeps the library out of the server build
+import VueApexCharts from 'vue3-apexcharts'
 import {
   FlexRender,
   useTable,
@@ -1267,7 +1268,7 @@ defineOgImage('Default', {
           <p class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
             {{ $t('common.phe') }}
           </p>
-          <apexchart
+          <VueApexCharts
             ref="chartRef"
             :key="`phe-${isDark}-${accentColor}`"
             type="area"
@@ -1279,7 +1280,7 @@ defineOgImage('Default', {
           <p class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
             {{ $t('common.kcal') }}
           </p>
-          <apexchart
+          <VueApexCharts
             ref="chartRefKcal"
             :key="`kcal-${isDark}-${accentColor}`"
             type="area"
