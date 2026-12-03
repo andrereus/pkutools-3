@@ -16,7 +16,7 @@ import { dataTableFeatures, valueUpdater } from '@/lib/table-utils'
 import DataTableColumnHeader from '@/components/DataTableColumnHeader.vue'
 import DataTablePagination from '@/components/DataTablePagination.vue'
 import type ModalDialog from '../components/ModalDialog.vue'
-import type { FoodNutrients, FoodSource, NewDiaryFoodItem } from '../composables/useApi'
+import type { FoodSource, NewDiaryFoodItem } from '../composables/useApi'
 import type { EditedNutrients, FieldValue } from '../types/form'
 import { LucideStickyNote } from '@lucide/vue'
 import {
@@ -25,6 +25,7 @@ import {
   isReported,
   parseReference,
   emptyPheField,
+  enteredNutrients,
   pheContradictsConversion,
   foodTypeForFactor,
   pheFactor,
@@ -362,7 +363,7 @@ const save = async () => {
   let entryPhe = Number(editedItem.value.phe)
   const entryKcal = parseReference(editedItem.value.kcal)
   // Conversion metadata travels with derived Phe.
-  const entryNutrients = editedItem.value.nutrients ?? null
+  const entryNutrients = enteredNutrients(editedItem.value.nutrients)
   let entryFactor = editedItem.value.factor ?? null
   const entryNote =
     editedItem.value.note && editedItem.value.note.trim() !== ''
@@ -409,8 +410,7 @@ const save = async () => {
         phe: entryPhe,
         kcal: entryKcal,
         note: entryNote,
-        // The protein field is checked above, so it holds a number here.
-        nutrients: entryNutrients as FoodNutrients | null,
+        nutrients: entryNutrients,
         factor: entryFactor
       })
     } else {
@@ -431,6 +431,7 @@ const save = async () => {
         phe: entryPhe,
         kcal: entryKcal,
         note: entryNote,
+        nutrients: entryNutrients,
         source: 'manual'
       })
     }
@@ -500,7 +501,7 @@ const add = async () => {
     // a claim.
     source: editedItem.value.source || null,
     addedFrom: 'own-food',
-    nutrients: (editedItem.value.nutrients as FoodNutrients | null | undefined) || null,
+    nutrients: enteredNutrients(editedItem.value.nutrients),
     factor: editedItem.value.factor ?? null,
     sourceId: editedItem.value.sourceId || null,
     ...(editedItem.value.materiallyEdited === true && { materiallyEdited: true })
@@ -750,24 +751,7 @@ defineOgImage('Default', {
       >
         <fieldset :disabled="isSaving" class="m-0 min-w-0 border-0 p-0">
           <TextInput v-model="editedItem.name" id-name="food" :label="$t('common.food-name')" />
-          <div>
-            <label
-              for="note"
-              class="block text-sm font-medium leading-6 text-gray-900 dark:text-gray-300"
-              >{{ $t('diary.note') }}</label
-            >
-            <div class="mt-1 mb-3">
-              <textarea
-                id="note"
-                v-model="editedItem.note"
-                v-auto-grow
-                name="note"
-                rows="1"
-                :placeholder="$t('diary.note-placeholder')"
-                class="block w-full rounded-lg border-0 bg-white py-1.5 text-gray-900 shadow-xs ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-sky-500 sm:text-sm sm:leading-6 dark:bg-gray-800 dark:text-gray-300 dark:ring-gray-600 dark:focus:ring-sky-500"
-              />
-            </div>
-          </div>
+          <NoteInput v-model="editedItem.note" />
           <FoodReferenceInputs
             v-model:phe="editedItem.phe"
             v-model:kcal="editedItem.kcal"

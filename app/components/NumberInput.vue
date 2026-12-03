@@ -3,8 +3,7 @@ import type { FieldValue } from '../types/form'
 
 defineProps({
   idName: { type: String, required: true },
-  label: { type: String, required: true },
-  placeholder: { type: String, default: undefined }
+  label: { type: String, required: true }
 })
 const model = defineModel<FieldValue>()
 </script>
@@ -27,7 +26,6 @@ const model = defineModel<FieldValue>()
         step="any"
         :name="idName"
         class="block w-full rounded-lg border-0 bg-white py-1.5 text-gray-900 shadow-xs ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-sky-500 sm:text-sm sm:leading-6 dark:bg-gray-800 dark:text-gray-300 dark:ring-gray-600 dark:focus:ring-sky-500"
-        :placeholder="placeholder"
       />
     </div>
   </div>

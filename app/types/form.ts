@@ -4,8 +4,8 @@ import type { AddedFrom, FoodNutrients, FoodSource } from '../composables/useApi
 // as text (see StoredReference in the store).
 export type FieldValue = number | string | null
 
-// Nutrients while they are edited: protein is a number field.
-export type EditedNutrients = Omit<FoodNutrients, 'protein'> & { protein?: FieldValue }
+// Nutrients while they are edited: each is a number field.
+export type EditedNutrients = { [Key in keyof FoodNutrients]: FieldValue }
 
 // A diary entry in its edit dialog. Phe and kcal are results the dialog
 // calculates; the number fields hold what their inputs send.

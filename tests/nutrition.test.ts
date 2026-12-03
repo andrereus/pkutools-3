@@ -13,7 +13,8 @@ import {
   foodTypeForFactor,
   proteinPheReference,
   pheContradictsConversion,
-  emptyPheField
+  emptyPheField,
+  enteredNutrients
 } from '../app/utils/nutrition'
 
 // Shared calculation and formatting contract for every food workflow.
@@ -137,6 +138,21 @@ describe('emptyPheField', () => {
   it('asks for protein when the Phe is calculated from it', () => {
     expect(emptyPheField(0, '', PHE_FACTORS.fruit)).toBe('protein')
     expect(emptyPheField(27, 1, PHE_FACTORS.fruit)).toBeNull()
+  })
+})
+
+describe('enteredNutrients', () => {
+  it('leaves out empty fields, but keeps a typed 0', () => {
+    expect(enteredNutrients({ protein: '', fat: 3, carbs: null, salt: 0 })).toEqual({
+      fat: 3,
+      salt: 0
+    })
+  })
+
+  it('has none when every field is empty', () => {
+    expect(enteredNutrients({ fat: '', salt: null })).toBeNull()
+    expect(enteredNutrients(null)).toBeNull()
+    expect(enteredNutrients(undefined)).toBeNull()
   })
 })
 
@@ -328,7 +344,8 @@ describe('nutrientRows', () => {
   // A scanned product often carries protein alone; the grid lists what exists
   // rather than rendering five empty rows.
   it('omits nutrients the food has no value for', () => {
-    expect(nutrientRows({ protein: 8, fat: null, fiber: undefined }, 100, t)).toHaveLength(1)
+    const rows = nutrientRows({ protein: 8, fat: null, fiber: undefined, salt: '' }, 100, t)
+    expect(rows).toHaveLength(1)
     expect(nutrientRows(null, 100, t)).toEqual([])
     expect(nutrientRows(undefined, 100, t)).toEqual([])
   })

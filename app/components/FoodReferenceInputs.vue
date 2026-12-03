@@ -10,7 +10,10 @@ import {
 // Edit converted foods as protein plus type, and all other foods as Phe.
 defineProps({
   // Distinguishes the field ids where two dialogs are in the DOM at once.
-  idPrefix: { type: String, default: '' }
+  idPrefix: { type: String, default: '' },
+  // True where a disclosure already reveals these inputs, so that the nutrients
+  // don't get a second one.
+  expandNutrients: { type: Boolean, default: false }
 })
 
 const phe = defineModel<FieldValue>('phe')
@@ -111,4 +114,13 @@ const storedPheDiffers = computed(() =>
       class="flex-1"
     />
   </div>
+
+  <!-- With a food type, protein is what Phe is calculated from. It has its field
+       above, or none: entered here, it would switch the form while typing. -->
+  <NutrientInputs
+    v-model="nutrients"
+    :id-prefix="idPrefix"
+    :show-protein="foodType === null"
+    :expanded="expandNutrients"
+  />
 </template>

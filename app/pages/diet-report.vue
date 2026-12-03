@@ -30,7 +30,6 @@ import { dataTableFeatures, valueUpdater } from '@/lib/table-utils'
 import DataTableColumnHeader from '@/components/DataTableColumnHeader.vue'
 import DataTablePagination from '@/components/DataTablePagination.vue'
 import type ModalDialog from '../components/ModalDialog.vue'
-import type { FoodNutrients } from '../composables/useApi'
 import type { EditedDiaryEntry, FieldValue } from '../types/form'
 import { LucideStickyNote, LucideEyeOff } from '@lucide/vue'
 import {
@@ -42,6 +41,7 @@ import {
   diaryProvenanceAfterEdit,
   diaryEntryForServer,
   emptyPheField,
+  enteredNutrients,
   isReported
 } from '../utils/nutrition'
 import { sumOfKnown } from '#shared/utils/day-total'
@@ -984,8 +984,7 @@ const saveLogEdit = async () => {
       editedLogItem.value.note && editedLogItem.value.note.trim() !== ''
         ? editedLogItem.value.note.trim()
         : null,
-    // The protein field is checked above, so it holds a number here.
-    nutrients: (editedLogItem.value.nutrients as FoodNutrients | null | undefined) || null,
+    nutrients: enteredNutrients(editedLogItem.value.nutrients),
     ...diaryProvenanceAfterEdit(editedLogItem.value, materialChange)
   }
 
@@ -1508,24 +1507,7 @@ defineOgImage('Default', {
           @close="closeLogEdit"
         >
           <TextInput v-model="editedLogItem.name" id-name="food" :label="$t('common.food-name')" />
-          <div>
-            <label
-              for="note"
-              class="block text-sm font-medium leading-6 text-gray-900 dark:text-gray-300"
-              >{{ $t('diary.note') }}</label
-            >
-            <div class="mt-1 mb-3">
-              <textarea
-                id="note"
-                v-model="editedLogItem.note"
-                v-auto-grow
-                name="note"
-                rows="1"
-                :placeholder="$t('diary.note-placeholder')"
-                class="block w-full rounded-lg border-0 bg-white py-1.5 text-gray-900 shadow-xs ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-sky-500 sm:text-sm sm:leading-6 dark:bg-gray-800 dark:text-gray-300 dark:ring-gray-600 dark:focus:ring-sky-500"
-              />
-            </div>
-          </div>
+          <NoteInput v-model="editedLogItem.note" />
           <!-- Disclosure (edit mode only): reveals the per-100g reference inputs.
                On a blank add the inputs are the entry form, so they show directly. -->
           <button
@@ -1548,6 +1530,7 @@ defineOgImage('Default', {
             v-model:nutrients="editedLogItem.nutrients"
             v-model:factor="editedLogItem.factor"
             id-prefix="log-"
+            :expand-nutrients="editedLogIndex !== -1"
           />
           <NumberInput
             v-model.number="editedLogItem.weight"

@@ -244,8 +244,8 @@ const onDetect = async (detectedCodes: DetectedBarcode[]) => {
     // template (and calc helpers) never deref result.product.
     if (response?.status?.startsWith('success') && response.product) {
       result.value = { ...response, product: response.product }
-      // A new product is a new decision — the own-food option starts unchecked
-      // rather than carrying over from the product scanned before it.
+      // A new product is a new decision — the own-food option and the note start
+      // over rather than carrying over from the product scanned before it.
       saveToOwnFood.value = false
       note.value = null
       nameOverride.value = ''
@@ -474,7 +474,7 @@ const save = async () => {
     weight: Number(weight.value),
     phe: calculatePhe(),
     kcal: calculateKcal(),
-    note: null,
+    note: note.value?.trim() || null,
     source: 'barcode',
     // The barcode is a real product identifier, so it can match this entry
     // against the same product scanned elsewhere later
@@ -490,10 +490,6 @@ const save = async () => {
   // The date picker stays editable too, and the entry belongs to the day that
   // was selected when the button was pressed
   const entryDate = selectedDate.value
-  // The note is whatever the field shows, so it can only ever describe the
-  // product in front of the user
-  const entryNote = shouldSaveToOwnFood && note.value?.trim() ? note.value.trim() : null
-  if (shouldSaveToOwnFood) logEntry.note = entryNote
 
   // Reported together with the diary entry below, rather than as a failure of
   // the whole save
@@ -514,7 +510,7 @@ const save = async () => {
         emoji: logEntry.emoji || null,
         phe: logEntry.pheReference,
         kcal: logEntry.kcalReference,
-        note: entryNote,
+        note: logEntry.note,
         source: 'barcode',
         sourceId: logEntry.sourceId,
         factor: logEntry.factor,
@@ -532,8 +528,8 @@ const save = async () => {
   } catch (error) {
     // The food is already in Own Food, so a retry must not save it a second
     // time. Unticking happens here rather than the moment it was written: on the
-    // way to a successful save the option would collapse under the user while
-    // the diary write is still running.
+    // way to a successful save the tick would vanish under the user while the
+    // diary write is still running.
     if (ownFoodOutcome && !ownFoodOutcome.failure) {
       saveToOwnFood.value = false
     }
@@ -684,6 +680,8 @@ defineOgImage('Default', {
       </p>
 
       <div v-if="isReported(nutriments.proteins_100g)">
+        <NoteInput v-if="userIsAuthenticated" v-model="note" />
+
         <div class="flex gap-4 text-gray-600 dark:text-gray-400 mb-4">
           <span class="flex-1">
             {{ nutriments.proteins_100g }}
@@ -754,7 +752,7 @@ defineOgImage('Default', {
           </div>
         </div>
 
-        <SaveToOwnFood v-if="userIsAuthenticated" v-model="saveToOwnFood" v-model:note="note" />
+        <SaveToOwnFood v-if="userIsAuthenticated" v-model="saveToOwnFood" />
 
         <PrimaryButton
           v-if="userIsAuthenticated"

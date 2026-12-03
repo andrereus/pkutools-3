@@ -9,7 +9,7 @@ import {
 import { format, parseISO, subDays, addDays } from 'date-fns'
 import type { ApexOptions } from 'apexcharts'
 import type ModalDialog from '../components/ModalDialog.vue'
-import type { FoodNutrients, NewDiaryFoodItem } from '../composables/useApi'
+import type { NewDiaryFoodItem } from '../composables/useApi'
 import type { EditedDiaryEntry } from '../types/form'
 import {
   LucideCalendar,
@@ -27,7 +27,8 @@ import {
   pheContradictsConversion,
   diaryProvenanceAfterEdit,
   diaryEntryForServer,
-  emptyPheField
+  emptyPheField,
+  enteredNutrients
 } from '../utils/nutrition'
 import { hasMaterialFoodChange, type MaterialFoodValues } from '#shared/utils/material-food'
 
@@ -617,8 +618,7 @@ const save = async () => {
       editedItem.value.note && editedItem.value.note.trim() !== ''
         ? editedItem.value.note.trim()
         : null,
-    // The protein field is checked above, so it holds a number here.
-    nutrients: (editedItem.value.nutrients as FoodNutrients | null | undefined) || null,
+    nutrients: enteredNutrients(editedItem.value.nutrients),
     // Original provenance and collection history survive; only the monotonic
     // edit flag changes.
     ...diaryProvenanceAfterEdit(editedItem.value, materialChange)
@@ -1234,24 +1234,7 @@ defineOgImage('Default', {
         @close="close"
       >
         <TextInput v-model="editedItem.name" id-name="food" :label="$t('common.food-name')" />
-        <div>
-          <label
-            for="note"
-            class="block text-sm font-medium leading-6 text-gray-900 dark:text-gray-300"
-            >{{ $t('diary.note') }}</label
-          >
-          <div class="mt-1 mb-3">
-            <textarea
-              id="note"
-              v-model="editedItem.note"
-              v-auto-grow
-              name="note"
-              rows="1"
-              :placeholder="$t('diary.note-placeholder')"
-              class="block w-full rounded-lg border-0 bg-white py-1.5 text-gray-900 shadow-xs ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-sky-500 sm:text-sm sm:leading-6 dark:bg-gray-800 dark:text-gray-300 dark:ring-gray-600 dark:focus:ring-sky-500"
-            />
-          </div>
-        </div>
+        <NoteInput v-model="editedItem.note" />
         <!-- Disclosure: reveals the per-100g reference inputs -->
         <button
           type="button"
@@ -1271,6 +1254,7 @@ defineOgImage('Default', {
           v-model:kcal="editedItem.kcalReference"
           v-model:nutrients="editedItem.nutrients"
           v-model:factor="editedItem.factor"
+          expand-nutrients
         />
         <NumberInput
           v-model.number="editedItem.weight"

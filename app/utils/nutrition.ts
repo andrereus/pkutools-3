@@ -3,7 +3,7 @@
 
 import type { AddedFrom, FoodSource, NewDiaryFoodItem } from '../composables/useApi'
 import type { DiaryEntry } from '../stores/index'
-import type { FieldValue } from '../types/form'
+import type { EditedNutrients, FieldValue } from '../types/form'
 
 // Phe conversion factors in mg Phe per gram of protein, by food type. The FAQ
 // documents these same numbers.
@@ -63,6 +63,14 @@ export const numericOrZero = (value: unknown): number => (isReported(value) ? Nu
 // rewrite the entry's provenance.
 export const parseReference = (value: unknown): number | null =>
   isReported(value) ? Number(value) : null
+
+// The nutrients of a form as they are saved. An empty field is left out, never
+// saved as 0, and a food without any nutrient has none at all.
+export const enteredNutrients = (nutrients: EditedNutrients | null | undefined) => {
+  const entered = Object.entries(nutrients ?? {}).filter(([, value]) => isReported(value))
+  if (entered.length === 0) return null
+  return Object.fromEntries(entered.map(([key, value]) => [key, Number(value)]))
+}
 
 // Phe is the one value a food can't be saved without. It is typed in, or
 // calculated from protein, which is then the field to fill. Returns the empty
@@ -196,7 +204,8 @@ export interface NutrientRow {
 // Rows for the nutrient grid: every nutrient the food actually carries, scaled
 // from per 100 g to the consumed weight. What the food has no value for is left
 // out, so a scanned product with protein alone doesn't render five empty rows.
-// Nutrients from an edit form can hold a number field's text; Number() reads it.
+// Nutrients from an edit form can hold a number field's text: Number() reads it,
+// and a cleared field counts as no value.
 export const nutrientRows = (
   nutrients: Record<string, FieldValue | undefined> | null | undefined,
   weight: number,
@@ -204,7 +213,7 @@ export const nutrientRows = (
 ): NutrientRow[] => {
   if (!nutrients) return []
   return Object.entries(NUTRIENT_LABEL_KEYS)
-    .filter(([key]) => nutrients[key] != null)
+    .filter(([key]) => isReported(nutrients[key]))
     .map(([key, labelKey]) => ({
       key,
       label: t(labelKey),

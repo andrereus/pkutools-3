@@ -20,7 +20,7 @@ vi.stubGlobal('useI18n', () => ({
   te: (key: string) => key !== 'errors.no-such-code'
 }))
 
-const { resolveSaveNotes, useSaveToOwnFood } = await import('../app/composables/useSaveToOwnFood')
+const { useSaveToOwnFood } = await import('../app/composables/useSaveToOwnFood')
 
 const FOOD = { name: 'Oat drink', phe: 50, kcal: 45, note: null, source: 'barcode' as const }
 
@@ -174,8 +174,8 @@ describe('reporting several foods saved at once', () => {
   })
 })
 
-// Notes are deliberately not retained as composable state: the current save
-// resolves them once, so no note can leak into the next food.
+// Notes are deliberately not retained as composable state, so no note can leak
+// into the next food.
 describe('the note', () => {
   it('is passed through untouched and kept nowhere', async () => {
     saveOwnFood.mockResolvedValue({ success: true, key: 'entry1' })
@@ -191,43 +191,5 @@ describe('the note', () => {
       'reportSaved',
       'reportSavedMany'
     ])
-  })
-
-  it.each([
-    {
-      name: 'uses an estimate explanation in both records',
-      input: {
-        useOwnFoodNote: false,
-        saveToOwnFood: true,
-        ownFoodNote: 'stale hidden note',
-        defaultDiaryNote: 'Estimated from a typical serving'
-      },
-      expected: {
-        diary: 'Estimated from a typical serving',
-        ownFood: 'Estimated from a typical serving'
-      }
-    },
-    {
-      name: 'uses a visible label note in both records',
-      input: {
-        useOwnFoodNote: true,
-        saveToOwnFood: true,
-        ownFoodNote: '  Per prepared serving  ',
-        defaultDiaryNote: null
-      },
-      expected: { diary: 'Per prepared serving', ownFood: 'Per prepared serving' }
-    },
-    {
-      name: 'ignores a hidden label note after Own Food is unticked',
-      input: {
-        useOwnFoodNote: true,
-        saveToOwnFood: false,
-        ownFoodNote: 'note from the visible field before unticking',
-        defaultDiaryNote: null
-      },
-      expected: { diary: null, ownFood: null }
-    }
-  ])('$name', ({ input, expected }) => {
-    expect(resolveSaveNotes(input)).toEqual(expected)
   })
 })

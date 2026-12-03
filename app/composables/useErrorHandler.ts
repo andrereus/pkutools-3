@@ -24,8 +24,9 @@ export const useErrorHandler = () => {
     // (skip numeric array indices like in `log[0].name`).
     const key = [...(path || [])].reverse().find((p) => typeof p === 'string') as string | undefined
     if (!key) return null
-    const i18nKey = `errors.fields.${key}`
-    return te(i18nKey) ? t(i18nKey) : key
+    // Nutrients are named by their shared label
+    const i18nKey = [`errors.fields.${key}`, `common.${key}`].find((candidate) => te(candidate))
+    return i18nKey ? t(i18nKey) : key
   }
 
   const translateZodIssue = (issue: ZodIssue): string => {

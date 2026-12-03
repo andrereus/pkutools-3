@@ -1,5 +1,26 @@
 [
   {
+    "revision": 137,
+    "publishedAt": "2026-12-03T08:28:26.261Z",
+    "category": "new",
+    "en": {
+      "title": "Nutrients",
+      "body": "More nutrients can now be entered and edited manually. There were also some technical improvements."
+    },
+    "de": {
+      "title": "Nährwerte",
+      "body": "Weitere Nährwerte können jetzt manuell eingetragen und bearbeitet werden. Außerdem gab es einige technische Verbesserungen."
+    },
+    "es": {
+      "title": "Nutrientes",
+      "body": "Ahora se pueden introducir y editar más nutrientes manualmente. Además, hubo algunas mejoras técnicas."
+    },
+    "fr": {
+      "title": "Nutriments",
+      "body": "D'autres nutriments peuvent maintenant être saisis et modifiés manuellement. Il y a aussi eu quelques améliorations techniques."
+    }
+  },
+  {
     "revision": 136,
     "publishedAt": "2026-11-30T13:45:27.843Z",
     "category": "improved",

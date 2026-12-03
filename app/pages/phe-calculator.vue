@@ -4,6 +4,8 @@ import { format } from 'date-fns'
 import type { NewDiaryFoodItem } from '../composables/useApi'
 import type { OwnFoodSaveOutcome } from '../composables/useSaveToOwnFood'
 import {
+  enteredNutrients,
+  nutrientRows,
   parseReference,
   pheFactor,
   proteinPheReference,
@@ -11,7 +13,7 @@ import {
   scaleToWeight,
   type FoodType
 } from '../utils/nutrition'
-import type { FieldValue } from '../types/form'
+import type { EditedNutrients, FieldValue } from '../types/form'
 
 // The calculator always computes the Phe reference; kcal per 100 g is optional.
 type CalculatorEntry = NewDiaryFoodItem & { pheReference: number; kcalReference: number | null }
@@ -32,6 +34,9 @@ const weight = ref<FieldValue>(null)
 const name = ref('')
 const emoji = ref<string | null>(null)
 const kcalReference = ref<FieldValue>(null)
+// Its protein is separate from the protein Phe is converted from: a value typed
+// in one input mode must not be saved unseen in the other.
+const optionalNutrients = ref<EditedNutrients | null>(null)
 // 'phe' enters Phe directly, a food type converts from protein.
 const select = ref<'phe' | FoodType>('phe')
 const selectedDate = ref(format(new Date(), 'yyyy-MM-dd'))
@@ -59,6 +64,16 @@ const factor = computed(() => (select.value === 'phe' ? null : pheFactor(select.
 const pheReference = computed(() =>
   select.value === 'phe' ? Number(phe.value) || 0 : proteinPheReference(protein.value, select.value)
 )
+
+// The nutrients entered, per 100 g
+const nutrients = computed(() =>
+  enteredNutrients({
+    ...optionalNutrients.value,
+    ...(select.value !== 'phe' && { protein: protein.value })
+  })
+)
+
+const enteredNutrientRows = computed(() => nutrientRows(nutrients.value, Number(weight.value), t))
 
 // Methods
 const calculatePhe = () => scaleToWeight(pheReference.value, Number(weight.value))
@@ -107,21 +122,17 @@ const save = async () => {
     weight: Number(weight.value),
     phe: calculatePhe(),
     kcal: calculateKcal(),
-    note: null,
+    note: note.value?.trim() || null,
     source: 'manual',
-    // Protein mode: keep what the Phe was derived from, so the entry stays
-    // self-explaining (and the factor is available for a later feature)
-    ...(select.value !== 'phe' && {
-      nutrients: { protein: Number(protein.value) },
-      factor: factor.value
-    })
+    // Protein mode: the nutrients hold the protein the Phe was derived from, and
+    // the factor completes the conversion, so the entry stays self-explaining
+    ...(nutrients.value && { nutrients: nutrients.value }),
+    ...(select.value !== 'phe' && { factor: factor.value })
   }
 
   // Keep one snapshot for both records while the asynchronous save runs.
   const shouldSaveToOwnFood = saveToOwnFood.value
   const entryDate = selectedDate.value
-  const entryNote = shouldSaveToOwnFood && note.value?.trim() ? note.value.trim() : null
-  if (shouldSaveToOwnFood) logEntry.note = entryNote
 
   isSaving.value = true
 
@@ -168,7 +179,7 @@ const save = async () => {
         emoji: logEntry.emoji || null,
         phe: logEntry.pheReference,
         kcal: logEntry.kcalReference,
-        note: entryNote,
+        note: logEntry.note,
         source: 'manual',
         ...(logEntry.nutrients && { nutrients: logEntry.nutrients }),
         ...(logEntry.factor && { factor: logEntry.factor })
@@ -185,8 +196,8 @@ const save = async () => {
   } catch (error) {
     // The food is already in Own Food, so a retry must not save it a second
     // time. Unticking happens here rather than the moment it was written: on the
-    // way to a successful save the option would collapse under the user while
-    // the diary write is still running.
+    // way to a successful save the tick would vanish under the user while the
+    // diary write is still running.
     if (ownFoodOutcome && !ownFoodOutcome.failure) {
       saveToOwnFood.value = false
     }
@@ -225,35 +236,26 @@ defineOgImage('Default', {
     </header>
 
     <fieldset :disabled="isSaving" class="m-0 min-w-0 border-0 p-0">
-      <TextInput
-        v-if="userIsAuthenticated"
-        v-model="name"
-        id-name="food"
-        :label="$t('common.food-name')"
-      />
-
-      <div v-if="userIsAuthenticated" class="flex gap-4">
-        <div class="flex-1">
-          <SelectMenu v-model="select" id-name="factor" :label="$t('phe-calculator.mode')">
-            <option v-for="option in type" :key="option.value" :value="option.value">
-              {{ option.title }}
-            </option>
-          </SelectMenu>
+      <template v-if="userIsAuthenticated">
+        <!-- mb-3 puts the button level with the input, which has the same margin -->
+        <div class="flex items-end gap-3">
+          <TextInput
+            v-model="name"
+            id-name="food"
+            :label="$t('common.food-name')"
+            class="min-w-0 flex-1"
+          />
+          <DateButton
+            v-model="selectedDate"
+            id-name="date"
+            :label="$t('common.date')"
+            class="mb-3"
+          />
         </div>
-        <DateInput
-          v-model="selectedDate"
-          id-name="date"
-          :label="$t('common.date')"
-          class="flex-1"
-        />
-      </div>
+        <NoteInput v-model="note" />
+      </template>
 
-      <SelectMenu
-        v-if="!userIsAuthenticated"
-        v-model="select"
-        id-name="factor"
-        :label="$t('phe-calculator.mode')"
-      >
+      <SelectMenu v-model="select" id-name="factor" :label="$t('phe-calculator.mode')">
         <option v-for="option in type" :key="option.value" :value="option.value">
           {{ option.title }}
         </option>
@@ -279,9 +281,9 @@ defineOgImage('Default', {
           id-name="kcalRef"
           :label="$t('common.kcal-per-100g')"
           class="flex-1"
-          :placeholder="$t('common.optional')"
         />
       </div>
+      <NutrientInputs v-model="optionalNutrients" :show-protein="select === 'phe'" />
       <NumberInput v-model.number="weight" id-name="weight" :label="$t('common.consumed-weight')" />
 
       <div class="flex gap-4 my-6">
@@ -296,7 +298,18 @@ defineOgImage('Default', {
         </span>
       </div>
 
-      <SaveToOwnFood v-if="userIsAuthenticated" v-model="saveToOwnFood" v-model:note="note" />
+      <!-- Nutrient breakdown for the entered weight, as in the diary dialog -->
+      <div
+        v-if="enteredNutrientRows.length > 0"
+        class="-mt-2 mb-6 grid grid-cols-2 gap-x-6 gap-y-1 text-sm text-gray-600 dark:text-gray-400"
+      >
+        <div v-for="row in enteredNutrientRows" :key="row.key" class="flex justify-between">
+          <span>{{ row.label }}</span>
+          <span>{{ row.value }} g</span>
+        </div>
+      </div>
+
+      <SaveToOwnFood v-if="userIsAuthenticated" v-model="saveToOwnFood" />
     </fieldset>
 
     <PrimaryButton

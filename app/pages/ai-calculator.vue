@@ -19,7 +19,7 @@ import {
 } from '../utils/nutrition'
 import { sumOfKnown } from '#shared/utils/day-total'
 import { parseModelJson } from '../utils/model-json'
-import { resolveSaveNotes, type OwnFoodSaveOutcome } from '../composables/useSaveToOwnFood'
+import type { OwnFoodSaveOutcome } from '../composables/useSaveToOwnFood'
 import type { FieldValue } from '../types/form'
 
 // One food read from the model's answer. Every number has passed
@@ -93,12 +93,13 @@ const splitResult = ref<SplitResult | null>(null)
 const consumedWeightDraft = ref<FieldValue>(null)
 const weight = ref<FieldValue>(null)
 const saveToOwnFood = ref(false)
-const ownFoodNote = ref<string | null>(null)
+const labelNote = ref<string | null>(null)
 
-// A new estimate or label is a new food, so the own-food option starts over
-const resetOwnFoodOption = () => {
+// A new estimate or label is a new food, so the own-food option and the note
+// start over
+const resetSaveOptions = () => {
   saveToOwnFood.value = false
-  ownFoodNote.value = null
+  labelNote.value = null
 }
 
 // Constants
@@ -440,7 +441,7 @@ const estimateFoodValues = async () => {
   const previousSplitResult = splitResult.value
   result.value = null
   splitResult.value = null
-  resetOwnFoodOption()
+  resetSaveOptions()
 
   try {
     const hasText = description.value && description.value.trim() !== ''
@@ -582,7 +583,7 @@ const readLabel = async () => {
   isReadingLabel.value = true
   result.value = null
   splitResult.value = null
-  resetOwnFoodOption()
+  resetSaveOptions()
 
   try {
     const model = await requestAiModel()
@@ -830,12 +831,8 @@ const save = async () => {
   // Capture the options once for both records.
   const shouldSaveToOwnFood = saveToOwnFood.value
   const entryDate = selectedDate.value
-  const saveNotes = resolveSaveNotes({
-    useOwnFoodNote: isLabelResult.value,
-    saveToOwnFood: shouldSaveToOwnFood,
-    ownFoodNote: ownFoodNote.value,
-    defaultDiaryNote: result.value.explanation
-  })
+  // A read label has a note field, an estimate brings the model's explanation
+  const entryNote = isLabelResult.value ? labelNote.value : result.value.explanation
 
   let logEntry: AiEntry = {
     name: result.value.name || t('ai-calculator.title'),
@@ -846,7 +843,7 @@ const save = async () => {
     weight: Number(weight.value),
     phe: totalPhe.value,
     kcal: totalKcal.value,
-    note: saveNotes.diary,
+    note: entryNote?.trim() || null,
     // A read label is a calculation from printed values; an estimate is a guess
     source: isLabelResult.value ? 'ai-label' : 'ai-estimate',
     ...(result.value.nutrients && { nutrients: result.value.nutrients }),
@@ -890,20 +887,15 @@ const save = async () => {
     logEntry = await ensureEmojiForLogEntry(logEntry)
 
     // The own food stores the same reference the diary entry is calculated
-    // from, with the same provenance.
+    // from, with the same note and provenance.
     if (shouldSaveToOwnFood) {
-      // An estimate always carries the model's explanation of how it arrived at
-      // these values — the same account the diary entry gets, and the thing a
-      // saved food needs most, since it outlives the meal it was logged for.
-      // Only a read label offers a note field, and there is no explanation to
-      // keep there. Either way the note stays editable in Own Food.
       ownFoodOutcome = await saveAlongsideDiary({
         name: logEntry.name,
         icon: null,
         emoji: logEntry.emoji || null,
         phe: logEntry.pheReference,
         kcal: logEntry.kcalReference,
-        note: saveNotes.ownFood,
+        note: logEntry.note,
         source: logEntry.source,
         ...(logEntry.nutrients && { nutrients: logEntry.nutrients }),
         ...(logEntry.factor && { factor: logEntry.factor })
@@ -919,8 +911,8 @@ const save = async () => {
   } catch (error) {
     // The food is already in Own Food, so a retry must not save it a second
     // time. Unticking happens here rather than the moment it was written: on the
-    // way to a successful save the option would collapse under the user while
-    // the diary write is still running.
+    // way to a successful save the tick would vanish under the user while the
+    // diary write is still running.
     if (ownFoodOutcome && !ownFoodOutcome.failure) {
       saveToOwnFood.value = false
     }
@@ -1133,6 +1125,7 @@ defineOgImage('Default', {
         </h2>
         <div v-else class="flex-1">
           <TextInput v-model="result.name" id-name="food-name" :label="$t('common.food-name')" />
+          <NoteInput v-model="labelNote" />
         </div>
         <button
           v-if="!isLabelResult"
@@ -1223,11 +1216,7 @@ defineOgImage('Default', {
         </div>
       </div>
 
-      <SaveToOwnFood
-        v-model="saveToOwnFood"
-        v-model:note="ownFoodNote"
-        :show-note="isLabelResult"
-      />
+      <SaveToOwnFood v-model="saveToOwnFood" />
 
       <PrimaryButton
         :text="$t('common.add')"
@@ -1367,9 +1356,8 @@ defineOgImage('Default', {
         </li>
       </ul>
 
-      <!-- One option for every food in the list. An estimate's note is the
-           model's explanation. -->
-      <SaveToOwnFood v-model="saveToOwnFood" class="mt-4" :show-note="false" />
+      <!-- One option for every food in the list -->
+      <SaveToOwnFood v-model="saveToOwnFood" class="mt-4" />
 
       <PrimaryButton
         :text="$t('common.add')"

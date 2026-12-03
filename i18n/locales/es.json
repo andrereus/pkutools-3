@@ -48,6 +48,7 @@
     "kcal": "Kcal",
     "kcal-per-100g": "Kcal por 100g",
     "edit-per-100g": "Editar valores por 100 g",
+    "more-nutrients": "Más nutrientes por 100 g (opcional)",
     "update-emoji": "Actualizar emoji",
     "protein": "Proteínas",
     "fat": "Grasas",
@@ -279,7 +280,6 @@
     "progress-circles": "Mostrar el progreso en círculos",
     "item-deleted": "Entrada eliminada",
     "note": "Nota/Descripción",
-    "note-placeholder": "Opcional",
     "entry-deleted": "Entrada eliminada",
     "empty-state": {
       "friend": "amigo",
