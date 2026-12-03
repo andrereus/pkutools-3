@@ -1506,14 +1506,19 @@ defineOgImage('Default', {
           @delete="deleteLogItem"
           @close="closeLogEdit"
         >
-          <TextInput v-model="editedLogItem.name" id-name="food" :label="$t('common.food-name')" />
-          <NoteInput v-model="editedLogItem.note" />
+          <NoteInput v-model="editedLogItem.note">
+            <TextInput
+              v-model="editedLogItem.name"
+              id-name="food"
+              :label="$t('common.food-name')"
+            />
+          </NoteInput>
           <!-- Disclosure (edit mode only): reveals the per-100g reference inputs.
                On a blank add the inputs are the entry form, so they show directly. -->
           <button
             v-if="editedLogIndex !== -1"
             type="button"
-            class="mt-4 mb-3 flex w-full cursor-pointer items-center justify-between text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+            class="mt-1 mb-3 flex w-full cursor-pointer items-center justify-between text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
             :aria-expanded="showLogReferenceInputs"
             @click="showLogReferenceInputs = !showLogReferenceInputs"
           >

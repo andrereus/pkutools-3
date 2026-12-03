@@ -1123,10 +1123,9 @@ defineOgImage('Default', {
         <h2 v-if="!isLabelResult" class="text-xl font-semibold text-gray-900 dark:text-white">
           <span v-if="result.emoji">{{ result.emoji }}&nbsp;</span>{{ result.name }}
         </h2>
-        <div v-else class="flex-1">
+        <NoteInput v-else v-model="labelNote" class="min-w-0 flex-1">
           <TextInput v-model="result.name" id-name="food-name" :label="$t('common.food-name')" />
-          <NoteInput v-model="labelNote" />
-        </div>
+        </NoteInput>
         <button
           v-if="!isLabelResult"
           type="button"

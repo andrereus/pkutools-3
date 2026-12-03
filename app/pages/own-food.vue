@@ -750,8 +750,9 @@ defineOgImage('Default', {
         @close="dismissModal"
       >
         <fieldset :disabled="isSaving" class="m-0 min-w-0 border-0 p-0">
-          <TextInput v-model="editedItem.name" id-name="food" :label="$t('common.food-name')" />
-          <NoteInput v-model="editedItem.note" />
+          <NoteInput v-model="editedItem.note">
+            <TextInput v-model="editedItem.name" id-name="food" :label="$t('common.food-name')" />
+          </NoteInput>
           <FoodReferenceInputs
             v-model:phe="editedItem.phe"
             v-model:kcal="editedItem.kcal"

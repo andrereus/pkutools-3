@@ -236,10 +236,9 @@ defineOgImage('Default', {
     </header>
 
     <fieldset :disabled="isSaving" class="m-0 min-w-0 border-0 p-0">
-      <template v-if="userIsAuthenticated">
+      <NoteInput v-if="userIsAuthenticated" v-model="note">
         <TextInput v-model="name" id-name="food" :label="$t('common.food-name')" />
-        <NoteInput v-model="note" />
-      </template>
+      </NoteInput>
 
       <SelectMenu v-model="select" id-name="factor" :label="$t('phe-calculator.mode')">
         <option v-for="option in type" :key="option.value" :value="option.value">

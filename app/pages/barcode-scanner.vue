@@ -57,8 +57,9 @@ const error = ref('')
 const lastFailedCode = ref('')
 // True while a product lookup is in flight (drives the in-dialog spinner).
 const looking = ref(false)
-// A found product. Lookups without one are never kept.
-const result = ref<{ status?: string; product: OffProduct } | null>(null)
+// A found product with the code it was found by. Lookups without one are never
+// kept.
+const result = ref<{ status?: string; code: string; product: OffProduct } | null>(null)
 const weight = ref<FieldValue>(100)
 const select = ref<FoodType>('other')
 const selectedDate = ref(format(new Date(), 'yyyy-MM-dd'))
@@ -243,7 +244,7 @@ const onDetect = async (detectedCodes: DetectedBarcode[]) => {
     // don't match on "success" alone. Keep result null on failure so the
     // template (and calc helpers) never deref result.product.
     if (response?.status?.startsWith('success') && response.product) {
-      result.value = { ...response, product: response.product }
+      result.value = { ...response, code: scannedCode, product: response.product }
       // A new product is a new decision — the own-food option and the note start
       // over rather than carrying over from the product scanned before it.
       saveToOwnFood.value = false
@@ -657,22 +658,30 @@ defineOgImage('Default', {
         class="mb-4"
       />
 
-      <h2
-        v-if="result.product.product_name"
-        class="text-xl font-semibold text-gray-900 dark:text-white mb-1"
+      <!-- Keyed by the product, so each one starts with the note field closed -->
+      <NoteInput
+        :key="result.code"
+        v-model="note"
+        :show-note="userIsAuthenticated && isReported(nutriments.proteins_100g)"
       >
-        {{ result.product.product_name }}
-      </h2>
+        <!-- py-1 makes a line of the name as high as the note button -->
+        <h2
+          v-if="result.product.product_name"
+          class="mb-3 py-1 text-xl font-semibold wrap-break-word text-gray-900 dark:text-white"
+        >
+          {{ result.product.product_name }}
+        </h2>
 
-      <!-- Open Food Facts knows the product but not its name: without one there
-           is nothing to log, so it is asked for instead of failing on save. -->
-      <TextInput
-        v-else
-        v-model="nameOverride"
-        id-name="product-name"
-        :label="$t('common.food-name')"
-        :placeholder="$t('barcode-scanner.no-name')"
-      />
+        <!-- Open Food Facts knows the product but not its name: without one there
+             is nothing to log, so it is asked for instead of failing on save. -->
+        <TextInput
+          v-else
+          v-model="nameOverride"
+          id-name="product-name"
+          :label="$t('common.food-name')"
+          :placeholder="$t('barcode-scanner.no-name')"
+        />
+      </NoteInput>
 
       <!-- Do not remove -->
       <p v-if="code !== ''" class="text-sm text-gray-600 dark:text-gray-400 mb-4">
@@ -680,8 +689,6 @@ defineOgImage('Default', {
       </p>
 
       <div v-if="isReported(nutriments.proteins_100g)">
-        <NoteInput v-if="userIsAuthenticated" v-model="note" />
-
         <div class="flex gap-4 text-gray-600 dark:text-gray-400 mb-4">
           <span class="flex-1">
             {{ nutriments.proteins_100g }}
