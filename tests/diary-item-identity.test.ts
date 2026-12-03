@@ -70,6 +70,17 @@ describe('stable diary item identity', () => {
     expect(storedDay()).toMatchObject({ phe: 100, kcal: 250 })
   })
 
+  it('removes the day together with its last food', async () => {
+    seed([FIRST])
+
+    const result = await deleteFoodItem(requestEvent({ itemId: '-Nfirst' }, {}, { key: 'day1' }))
+
+    expect(result.deletedLogIndex).toBe(0)
+    expect(
+      (fake.data['user-1'] as { pheDiary?: Record<string, unknown> } | undefined)?.pheDiary?.day1
+    ).toBeUndefined()
+  })
+
   it('normalizes legacy numeric strings after editing an item', async () => {
     seed([{ ...FIRST, phe: '100', kcal: '250' }, SECOND])
 

@@ -907,10 +907,18 @@ const deleteLogItem = () => {
   // The deletion will be saved when the main dialog is saved
   editedItem.value.log.splice(editedLogIndex.value, 1)
 
-  // Recalculate totals
-  const totalPhe = editedItem.value.log.reduce((sum, item) => sum + numericOrZero(item.phe), 0)
-  editedItem.value.phe = totalPhe
-  editedItem.value.kcal = sumOfKnown(editedItem.value.log.map((item) => item.kcal))
+  // Recalculate totals. Without foods the total fields start empty, as for a
+  // day added by hand: save then needs a Phe total, or the day is deleted.
+  if (editedItem.value.log.length === 0) {
+    editedItem.value.phe = null
+    editedItem.value.kcal = null
+  } else {
+    editedItem.value.phe = editedItem.value.log.reduce(
+      (sum, item) => sum + numericOrZero(item.phe),
+      0
+    )
+    editedItem.value.kcal = sumOfKnown(editedItem.value.log.map((item) => item.kcal))
+  }
 
   // Close the log edit dialog
   closeLogEdit()

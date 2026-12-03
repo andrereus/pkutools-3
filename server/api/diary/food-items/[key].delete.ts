@@ -38,6 +38,13 @@ export default defineAuthedHandler(async ({ event, userId }) => {
   // Remove the log item
   currentLog.splice(resolvedLogIndex, 1)
 
+  // A day comes into existence with its first food, so it goes with its last
+  // one. Kept, it would be a day of 0 mg Phe that nobody logged.
+  if (currentLog.length === 0) {
+    await diaryEntryRef.remove()
+    return { success: true, key: key, deletedLogIndex: resolvedLogIndex }
+  }
+
   // Recalculate totals
   const totalPhe = currentLog.reduce((sum: number, item) => sum + storedNumberOrZero(item.phe), 0)
   // null removes the field: a day without kcal has no kcal total
