@@ -229,34 +229,32 @@ defineOgImage('Default', {
       </div>
       <div class="mx-auto max-w-7xl px-6 lg:px-8">
         <div class="mx-auto mt-14 max-w-2xl sm:mt-16 lg:max-w-4xl">
-          <dl
+          <ul
+            role="list"
             class="grid max-w-xl grid-cols-1 gap-x-8 gap-y-10 lg:max-w-none lg:grid-cols-2 lg:gap-y-16"
           >
-            <NuxtLink
-              v-for="feature in features"
-              :key="feature.name"
-              :to="$localePath(feature.route)"
-              class="relative pl-16"
-            >
-              <dt class="text-base font-semibold leading-7 text-gray-900 dark:text-white">
-                <div
-                  class="absolute left-0 top-0 flex h-10 w-10 items-center justify-center rounded-lg"
-                  :class="feature.iconBg"
-                >
-                  <component
-                    :is="feature.icon"
-                    class="h-6 w-6"
-                    :class="feature.iconColor"
-                    aria-hidden="true"
-                  />
+            <li v-for="feature in features" :key="feature.name">
+              <NuxtLink :to="$localePath(feature.route)" class="relative block h-full pl-16">
+                <div class="text-base font-semibold leading-7 text-gray-900 dark:text-white">
+                  <div
+                    class="absolute left-0 top-0 flex h-10 w-10 items-center justify-center rounded-lg"
+                    :class="feature.iconBg"
+                  >
+                    <component
+                      :is="feature.icon"
+                      class="h-6 w-6"
+                      :class="feature.iconColor"
+                      aria-hidden="true"
+                    />
+                  </div>
+                  {{ $t(feature.name) }}
                 </div>
-                {{ $t(feature.name) }}
-              </dt>
-              <dd class="mt-2 text-base leading-7 text-gray-600 dark:text-gray-400">
-                {{ $t(feature.description) }}
-              </dd>
-            </NuxtLink>
-          </dl>
+                <div class="mt-2 text-base leading-7 text-gray-600 dark:text-gray-400">
+                  {{ $t(feature.description) }}
+                </div>
+              </NuxtLink>
+            </li>
+          </ul>
         </div>
       </div>
     </div>
