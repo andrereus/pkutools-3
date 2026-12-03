@@ -165,7 +165,7 @@ const columns: ColumnDef<typeof dataTableFeatures, ListedOwnFood>[] = [
       const iconOrEmoji = hasEmoji
         ? h(
             'span',
-            { class: 'text-xl flex-shrink-0 inline-block align-middle leading-none' },
+            { class: 'text-xl shrink-0 inline-block align-middle leading-none' },
             // Checked by hasEmoji above.
             item.emoji!
           )
@@ -173,7 +173,7 @@ const columns: ColumnDef<typeof dataTableFeatures, ListedOwnFood>[] = [
           ? h('img', {
               src: `/images/food-icons/${item.icon}.svg`,
               width: 25,
-              class: 'food-icon flex-shrink-0',
+              class: 'food-icon shrink-0',
               alt: 'Food Icon',
               onError: (e: Event) => {
                 ;(e.target as HTMLImageElement).src = '/images/food-icons/organic-food.svg'
@@ -181,7 +181,7 @@ const columns: ColumnDef<typeof dataTableFeatures, ListedOwnFood>[] = [
             })
           : h(
               'span',
-              { class: 'text-xl flex-shrink-0 opacity-50 inline-block align-middle leading-none' },
+              { class: 'text-xl shrink-0 opacity-50 inline-block align-middle leading-none' },
               '🍽'
             )
       // Name and badges share one inline block, so badges wrap with the text

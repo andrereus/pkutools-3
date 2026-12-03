@@ -12,6 +12,6 @@ defineProps({ note: { type: String, required: true } })
       class="mt-0.5 h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400"
       aria-hidden="true"
     />
-    <span class="min-w-0 break-words whitespace-pre-wrap">{{ note }}</span>
+    <span class="min-w-0 wrap-break-word whitespace-pre-wrap">{{ note }}</span>
   </p>
 </template>

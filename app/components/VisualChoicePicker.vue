@@ -38,7 +38,7 @@ const name = useId()
           >
             <slot name="visual" :option="option" />
           </span>
-          <span class="min-w-0 break-words">
+          <span class="min-w-0 wrap-break-word">
             {{ option.shortTitle || option.title }}
           </span>
         </span>

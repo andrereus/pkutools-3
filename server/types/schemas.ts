@@ -195,21 +195,23 @@ const diaryItemLocatorFields = {
 }
 const hasDiaryItemLocator = (data: { itemId?: string; logIndex?: number }) =>
   data.itemId !== undefined || data.logIndex !== undefined
+// Kept out of the exports below: Nitro's auto-import scan reads an inline `path`
+// in DeleteFoodItemSchema as an export of its own.
+const missingDiaryItemLocator = {
+  message: 'Diary item id or legacy log index is required',
+  path: ['itemId']
+}
 
 export const UpdateFoodItemSchema = z
   .object({
     ...diaryItemLocatorFields,
     entry: DiaryEntrySchema
   })
-  .refine(hasDiaryItemLocator, {
-    message: 'Diary item id or legacy log index is required',
-    path: ['itemId']
-  })
+  .refine(hasDiaryItemLocator, missingDiaryItemLocator)
 
-export const DeleteFoodItemSchema = z.object(diaryItemLocatorFields).refine(hasDiaryItemLocator, {
-  message: 'Diary item id or legacy log index is required',
-  path: ['itemId']
-})
+export const DeleteFoodItemSchema = z
+  .object(diaryItemLocatorFields)
+  .refine(hasDiaryItemLocator, missingDiaryItemLocator)
 
 // ============================================================================
 // Lab Values Request Schemas

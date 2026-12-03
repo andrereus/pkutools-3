@@ -1141,7 +1141,7 @@ defineOgImage('Default', {
 
       <div
         v-if="result.explanation"
-        class="text-sm text-gray-600 dark:text-gray-400 italic break-words mb-4"
+        class="text-sm text-gray-600 dark:text-gray-400 italic wrap-break-word mb-4"
       >
         {{ result.explanation }}
       </div>

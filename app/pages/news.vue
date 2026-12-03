@@ -313,7 +313,9 @@ await notesReady
 
           <div class="flex min-h-9 min-w-0 flex-1 items-center gap-2">
             <div class="min-w-0 flex-1">
-              <h3 class="text-sm leading-5 font-semibold break-words text-gray-900 dark:text-white">
+              <h3
+                class="text-sm leading-5 font-semibold wrap-break-word text-gray-900 dark:text-white"
+              >
                 {{ titleFor(item) }}
               </h3>
             </div>

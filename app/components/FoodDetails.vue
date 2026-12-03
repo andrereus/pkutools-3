@@ -34,7 +34,7 @@ const rows = computed(() => foodDetailRows(props.food, props.weight, t))
     >
       <template v-for="row in rows.details" :key="row.key">
         <dt>{{ row.label }}</dt>
-        <dd class="break-words text-gray-900 dark:text-gray-200">
+        <dd class="wrap-break-word text-gray-900 dark:text-gray-200">
           {{ row.value }}
           <span
             v-if="row.note"
