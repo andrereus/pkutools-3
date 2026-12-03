@@ -694,6 +694,21 @@ const goToday = () => {
   date.value = format(new Date(), 'yyyy-MM-dd')
 }
 
+// The date field is empty when it is cleared, and while a typed date isn't valid
+// yet. The day shown stays until there is a new one.
+const pickedDate = computed({
+  get: () => date.value,
+  set: (value: string) => {
+    if (value) date.value = value
+  }
+})
+
+// Leaving the field empty brings back the day shown
+const restorePickedDate = (event: FocusEvent) => {
+  const input = event.target as HTMLInputElement
+  if (!input.value) input.value = date.value
+}
+
 // Swiping the day's content: left for the next day, right for the previous one.
 // A swipe is quick, mostly sideways and long enough to not be a tap or a scroll.
 const SWIPE_MIN_DISTANCE = 60
@@ -842,10 +857,11 @@ defineOgImage('Default', {
         </button>
         <input
           id="date"
-          v-model="date"
+          v-model="pickedDate"
           type="date"
           name="date"
           class="flex-1 block w-full rounded-lg border-0 bg-white py-1.5 text-gray-900 shadow-xs ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-sky-500 sm:text-sm sm:leading-6 dark:bg-gray-800 dark:text-gray-300 dark:ring-gray-600 dark:focus:ring-sky-500"
+          @blur="restorePickedDate"
         />
         <button
           :disabled="isToday"

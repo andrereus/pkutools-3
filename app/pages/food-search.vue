@@ -589,13 +589,20 @@ defineOgImage('Default', {
         ]"
         @submit="save"
       >
-        <DateInput
-          v-if="userIsAuthenticated"
-          v-model="selectedDate"
-          id-name="date"
-          :label="$t('common.date')"
-        />
-        <NumberInput v-model.number="weight" id-name="weight" :label="$t('common.weight-in-g')" />
+        <div class="-mb-3 flex items-end gap-3">
+          <NumberInput
+            v-model.number="weight"
+            id-name="weight"
+            :label="$t('common.weight-in-g')"
+            class="min-w-0 flex-1"
+          />
+          <DateButton
+            v-if="userIsAuthenticated"
+            v-model="selectedDate"
+            id-name="date"
+            :label="$t('common.date')"
+          />
+        </div>
         <!-- The blocks below follow one order and spacing on every card and
              dialog: values, details, note. -->
         <div class="mt-4 flex gap-4 font-semibold text-gray-900 dark:text-white">

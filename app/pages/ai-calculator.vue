@@ -1175,8 +1175,6 @@ defineOgImage('Default', {
         {{ $t('ai-calculator.protein-fallback-note') }}
       </div>
 
-      <DateInput v-model="selectedDate" id-name="date" :label="$t('common.date')" />
-
       <SelectMenu
         v-if="isLabelResult && result.phePer100g === null"
         v-model="labelFoodType"
@@ -1188,11 +1186,15 @@ defineOgImage('Default', {
         </option>
       </SelectMenu>
 
-      <NumberInput
-        v-model.number="weight"
-        id-name="weight"
-        :label="$t('ai-calculator.serving-size')"
-      />
+      <div class="-mb-3 flex items-end gap-3">
+        <NumberInput
+          v-model.number="weight"
+          id-name="weight"
+          :label="$t('ai-calculator.serving-size')"
+          class="min-w-0 flex-1"
+        />
+        <DateButton v-model="selectedDate" id-name="date" :label="$t('common.date')" />
+      </div>
 
       <div class="flex gap-4 my-4">
         <span class="flex-1 text-lg">
@@ -1248,16 +1250,18 @@ defineOgImage('Default', {
         </button>
       </div>
 
-      <DateInput v-model="selectedDate" id-name="date" :label="$t('common.date')" />
-
-      <NumberInput
-        :model-value="consumedWeightDraft ?? ingredientsTotalWeight"
-        id-name="total-weight"
-        :label="$t('ai-calculator.total-weight')"
-        @update:model-value="updateConsumedWeight"
-        @focusin="startConsumedWeight"
-        @focusout="endConsumedWeight"
-      />
+      <div class="-mb-3 flex items-end gap-3">
+        <NumberInput
+          :model-value="consumedWeightDraft ?? ingredientsTotalWeight"
+          id-name="total-weight"
+          :label="$t('ai-calculator.total-weight')"
+          class="min-w-0 flex-1"
+          @update:model-value="updateConsumedWeight"
+          @focusin="startConsumedWeight"
+          @focusout="endConsumedWeight"
+        />
+        <DateButton v-model="selectedDate" id-name="date" :label="$t('common.date')" />
+      </div>
 
       <div class="flex gap-4 my-4">
         <span class="flex-1">

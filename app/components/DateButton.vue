@@ -3,6 +3,10 @@ import { isThisYear, parseISO } from 'date-fns'
 
 // A compact date field: a calendar icon with the short date. The native date
 // input lies invisibly on top, so a tap opens the device's own picker.
+//
+// It shares a row with the weight field and has the same bottom margin, which
+// keeps the two level. The row takes that margin back with -mb-3: inside a flex
+// row it would add to the next block's margin instead of collapsing with it.
 const props = defineProps({
   idName: { type: String, required: true },
   label: { type: String, required: true }
@@ -25,7 +29,7 @@ const shortDate = computed(() => {
 </script>
 
 <template>
-  <div class="relative shrink-0">
+  <div class="relative mb-3 shrink-0">
     <!-- Chromium on the desktop only opens the picker from its own calendar
          indicator, so the indicator covers the whole input -->
     <input

@@ -237,21 +237,7 @@ defineOgImage('Default', {
 
     <fieldset :disabled="isSaving" class="m-0 min-w-0 border-0 p-0">
       <template v-if="userIsAuthenticated">
-        <!-- mb-3 puts the button level with the input, which has the same margin -->
-        <div class="flex items-end gap-3">
-          <TextInput
-            v-model="name"
-            id-name="food"
-            :label="$t('common.food-name')"
-            class="min-w-0 flex-1"
-          />
-          <DateButton
-            v-model="selectedDate"
-            id-name="date"
-            :label="$t('common.date')"
-            class="mb-3"
-          />
-        </div>
+        <TextInput v-model="name" id-name="food" :label="$t('common.food-name')" />
         <NoteInput v-model="note" />
       </template>
 
@@ -284,7 +270,20 @@ defineOgImage('Default', {
         />
       </div>
       <NutrientInputs v-model="optionalNutrients" :show-protein="select === 'phe'" />
-      <NumberInput v-model.number="weight" id-name="weight" :label="$t('common.consumed-weight')" />
+      <div class="-mb-3 flex items-end gap-3">
+        <NumberInput
+          v-model.number="weight"
+          id-name="weight"
+          :label="$t('common.consumed-weight')"
+          class="min-w-0 flex-1"
+        />
+        <DateButton
+          v-if="userIsAuthenticated"
+          v-model="selectedDate"
+          id-name="date"
+          :label="$t('common.date')"
+        />
+      </div>
 
       <div class="flex gap-4 my-6">
         <span class="flex-1 ml-1 text-lg">

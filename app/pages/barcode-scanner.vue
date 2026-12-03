@@ -694,13 +694,6 @@ defineOgImage('Default', {
           </span>
         </div>
 
-        <DateInput
-          v-if="userIsAuthenticated"
-          v-model="selectedDate"
-          id-name="date"
-          :label="$t('common.date')"
-        />
-
         <!-- The options are exactly the four food types -->
         <SelectMenu
           :model-value="select"
@@ -728,11 +721,20 @@ defineOgImage('Default', {
           />
         </div>
 
-        <NumberInput
-          v-model.number="weight"
-          id-name="weight"
-          :label="$t('common.consumed-weight')"
-        />
+        <div class="-mb-3 flex items-end gap-3">
+          <NumberInput
+            v-model.number="weight"
+            id-name="weight"
+            :label="$t('common.consumed-weight')"
+            class="min-w-0 flex-1"
+          />
+          <DateButton
+            v-if="userIsAuthenticated"
+            v-model="selectedDate"
+            id-name="date"
+            :label="$t('common.date')"
+          />
+        </div>
 
         <div class="flex gap-4 my-4">
           <span class="flex-1 text-lg">≈ {{ calculatePhe() }} mg Phe</span>
