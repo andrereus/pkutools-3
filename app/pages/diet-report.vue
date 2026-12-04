@@ -71,6 +71,7 @@ interface ChartPoint {
 const store = useStore()
 const { accentColor, accentPalette } = useAccentColor()
 const { t, locale: i18nLocale } = useI18n()
+const { formatNumber, formatChartNumber } = useNumberFormat()
 const dialog = ref<InstanceType<typeof ModalDialog> | null>(null)
 const dialog2 = ref<InstanceType<typeof ModalDialog> | null>(null)
 const notifications = useNotifications()
@@ -194,7 +195,7 @@ const columns: ColumnDef<typeof dataTableFeatures, ListedDay>[] = [
       })
     },
     cell: ({ row }) => {
-      return h('div', row.getValue('phe'))
+      return h('div', formatNumber(row.getValue('phe')))
     },
     sortFn: (rowA, rowB) => {
       const pheA = rowA.original.phe ?? 0
@@ -211,7 +212,7 @@ const columns: ColumnDef<typeof dataTableFeatures, ListedDay>[] = [
       })
     },
     cell: ({ row }) => {
-      return h('div', row.getValue('kcal'))
+      return h('div', formatNumber(row.getValue('kcal')))
     },
     sortFn: (rowA, rowB) => {
       const kcalA = rowA.original.kcal ?? 0
@@ -400,7 +401,8 @@ const chartOptions = computed((): ApexOptions => {
     // hit on the small dot — stops the popup flickering on touch.
     tooltip: {
       shared: true,
-      intersect: false
+      intersect: false,
+      y: { formatter: formatChartNumber }
     },
     dataLabels: {
       enabled: false
@@ -414,7 +416,8 @@ const chartOptions = computed((): ApexOptions => {
     },
     yaxis: {
       min: 0,
-      max: pheYAxisMax.value
+      max: pheYAxisMax.value,
+      labels: { formatter: formatChartNumber }
     },
     annotations: {
       yaxis: [
@@ -515,7 +518,8 @@ const chartOptionsKcal = computed((): ApexOptions => {
     // hit on the small dot — stops the popup flickering on touch.
     tooltip: {
       shared: true,
-      intersect: false
+      intersect: false,
+      y: { formatter: formatChartNumber }
     },
     dataLabels: {
       enabled: false
@@ -529,7 +533,8 @@ const chartOptionsKcal = computed((): ApexOptions => {
     },
     yaxis: {
       min: 0,
-      max: kcalYAxisMax.value
+      max: kcalYAxisMax.value,
+      labels: { formatter: formatChartNumber }
     },
     annotations: {
       yaxis: [
@@ -1443,10 +1448,12 @@ defineOgImage('Default', {
         <!-- Days with a log: totals are derived from the items, so they are
              read-only (the server recomputes them on every item operation) -->
         <div v-else class="flex gap-4 text-gray-600 dark:text-gray-400 mt-5 mb-4">
-          <span class="flex-1 ml-1">{{ editedItem.phe || 0 }} mg Phe {{ $t('app.total') }}</span>
+          <span class="flex-1 ml-1"
+            >{{ formatNumber(editedItem.phe || 0) }} mg Phe {{ $t('app.total') }}</span
+          >
           <span class="flex-1 ml-1">
             <template v-if="editedItem.kcal != null"
-              >{{ editedItem.kcal }} kcal {{ $t('app.total') }}</template
+              >{{ formatNumber(editedItem.kcal) }} kcal {{ $t('app.total') }}</template
             >
           </span>
         </div>
@@ -1517,10 +1524,10 @@ defineOgImage('Default', {
               </span>
             </td>
             <td class="whitespace-nowrap px-3 py-4 text-sm text-gray-500 dark:text-gray-400">
-              {{ item.phe }}
+              {{ formatNumber(item.phe) }}
             </td>
             <td class="whitespace-nowrap px-3 py-4 text-sm text-gray-500 dark:text-gray-400">
-              {{ item.kcal }}
+              {{ formatNumber(item.kcal) }}
             </td>
           </tr>
         </DataTable>
@@ -1612,7 +1619,7 @@ defineOgImage('Default', {
           >
             <div v-for="row in logNutrientRows" :key="row.key" class="flex justify-between">
               <span>{{ row.label }}</span>
-              <span>{{ row.value }} g</span>
+              <span>{{ formatNumber(row.value) }} g</span>
             </div>
           </div>
         </ModalDialog>

@@ -54,6 +54,7 @@ type AiEntry = NewDiaryFoodItem & { pheReference: number; kcalReference: number 
 
 const store = useStore()
 const { t, locale } = useI18n()
+const { formatNumber } = useNumberFormat()
 const localePath = useLocalePath()
 const notifications = useNotifications()
 const { isPremium, isPremiumAI } = useLicense()
@@ -1151,19 +1152,21 @@ defineOgImage('Default', {
            is in the nutrient grid below. -->
       <div v-if="isLabelResult" class="flex gap-4 text-gray-600 dark:text-gray-400 mb-4">
         <span v-if="result.phePer100g !== null" class="flex-1"
-          >{{ result.phePer100g }} {{ $t('common.mg-phe-per-100g') }}</span
+          >{{ formatNumber(result.phePer100g) }} {{ $t('common.mg-phe-per-100g') }}</span
         >
         <span v-else-if="result.proteinPer100g !== null" class="flex-1"
-          >{{ result.proteinPer100g }} {{ $t('common.g-protein-per-100g') }}</span
+          >{{ formatNumber(result.proteinPer100g) }} {{ $t('common.g-protein-per-100g') }}</span
         >
         <span v-if="kcalReference !== null" class="flex-1"
-          >{{ kcalReference }} {{ $t('common.kcal-per-100g') }}</span
+          >{{ formatNumber(kcalReference) }} {{ $t('common.kcal-per-100g') }}</span
         >
       </div>
       <div v-else class="flex gap-4 text-gray-600 dark:text-gray-400 mb-4">
-        <span class="flex-1">{{ pheReference }} {{ $t('common.mg-phe-per-100g') }}</span>
+        <span class="flex-1"
+          >{{ formatNumber(pheReference) }} {{ $t('common.mg-phe-per-100g') }}</span
+        >
         <span v-if="kcalReference !== null" class="flex-1"
-          >{{ kcalReference }} {{ $t('common.kcal-per-100g') }}</span
+          >{{ formatNumber(kcalReference) }} {{ $t('common.kcal-per-100g') }}</span
         >
       </div>
 
@@ -1211,7 +1214,7 @@ defineOgImage('Default', {
       >
         <div v-for="row in resultNutrientRows" :key="row.key" class="flex justify-between">
           <span>{{ row.label }}</span>
-          <span>{{ row.value }} g</span>
+          <span>{{ formatNumber(row.value) }} g</span>
         </div>
       </div>
 
@@ -1351,7 +1354,7 @@ defineOgImage('Default', {
               class="flex justify-between"
             >
               <span>{{ nutrient.label }}</span>
-              <span>{{ nutrient.value }} g</span>
+              <span>{{ formatNumber(nutrient.value) }} g</span>
             </div>
           </div>
         </li>

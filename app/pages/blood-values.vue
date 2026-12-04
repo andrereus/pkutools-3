@@ -45,6 +45,7 @@ const PERIOD_MONTHS: Partial<Record<Period, number>> = { '1m': 1, '3m': 3, '6m':
 const store = useStore()
 const { accentColor, accentPalette } = useAccentColor()
 const { t, locale: i18nLocale } = useI18n()
+const { formatNumber, formatChartNumber } = useNumberFormat()
 const dialog = ref<InstanceType<typeof ModalDialog> | null>(null)
 const notifications = useNotifications()
 const confirm = useConfirm()
@@ -267,7 +268,7 @@ const columns: ColumnDef<typeof dataTableFeatures, ListedLabValue>[] = [
       })
     },
     cell: ({ row }) => {
-      return h('div', row.getValue('phe'))
+      return h('div', formatNumber(row.getValue('phe')))
     },
     sortFn: (rowA, rowB) => {
       const pheA = rowA.original.phe ?? 0
@@ -284,7 +285,7 @@ const columns: ColumnDef<typeof dataTableFeatures, ListedLabValue>[] = [
       })
     },
     cell: ({ row }) => {
-      return h('div', row.getValue('tyrosine'))
+      return h('div', formatNumber(row.getValue('tyrosine')))
     },
     sortFn: (rowA, rowB) => {
       const tyrA = rowA.original.tyrosine ?? 0
@@ -510,7 +511,11 @@ const chartOptions = computed((): ApexOptions => {
     },
     yaxis: {
       min: 0,
-      max: pheYAxisMax.value
+      max: pheYAxisMax.value,
+      labels: { formatter: formatChartNumber }
+    },
+    tooltip: {
+      y: { formatter: formatChartNumber }
     },
     theme: {
       mode: isDark.value ? 'dark' : 'light'
@@ -574,7 +579,11 @@ const chartOptionsTyrosine = computed((): ApexOptions => {
     },
     yaxis: {
       min: 0,
-      max: tyrosineYAxisMax.value
+      max: tyrosineYAxisMax.value,
+      labels: { formatter: formatChartNumber }
+    },
+    tooltip: {
+      y: { formatter: formatChartNumber }
     },
     theme: {
       mode: isDark.value ? 'dark' : 'light'
@@ -834,13 +843,14 @@ defineOgImage('Default', {
             <template v-if="block.stats">
               <div class="flex flex-wrap justify-between gap-x-2">
                 <span class="text-gray-900 dark:text-gray-300">
-                  ∅ {{ block.stats.avg }} {{ block.unit }}
+                  ∅ {{ formatNumber(block.stats.avg) }} {{ block.unit }}
                   <span :class="statusClass(block.stats.avgStatus)">
                     {{ statusArrow(block.stats.avgStatus) }}
                   </span>
                 </span>
                 <span class="text-gray-500 dark:text-gray-400">
-                  {{ $t('blood-values.target-range') }} {{ block.target }} {{ block.unit }}
+                  {{ $t('blood-values.target-range') }} {{ formatNumber(block.target) }}
+                  {{ block.unit }}
                 </span>
               </div>
               <TargetBar :value="block.stats.avg" :min="block.min" :max="block.max" />
@@ -853,7 +863,8 @@ defineOgImage('Default', {
                   ▲ {{ block.stats.above }} {{ $t('blood-values.above-target') }}
                 </span>
                 <span :class="statusClass(block.stats.lastStatus)">
-                  {{ $t('blood-values.last-reading') }}: {{ block.stats.lastVal }} {{ block.unit }}
+                  {{ $t('blood-values.last-reading') }}: {{ formatNumber(block.stats.lastVal) }}
+                  {{ block.unit }}
                   {{ statusArrow(block.stats.lastStatus) }}
                 </span>
               </div>

@@ -8,6 +8,7 @@ const props = defineProps<{ days: DiaryDay[] }>()
 
 const store = useStore()
 const { t } = useI18n()
+const { formatNumber } = useNumberFormat()
 
 const settings = computed(() => store.settings)
 
@@ -60,7 +61,7 @@ const blocks = computed(() =>
         <div class="flex flex-wrap justify-between gap-x-2">
           <span class="text-gray-900 dark:text-gray-300">∅ {{ block.avg }} {{ block.unit }}</span>
           <span v-if="block.target !== null" class="text-gray-500 dark:text-gray-400">
-            {{ $t('diet-report.target') }} {{ block.target }} {{ block.unit }}
+            {{ $t('diet-report.target') }} {{ formatNumber(block.target) }} {{ block.unit }}
           </span>
         </div>
         <TargetBar v-if="block.target !== null" :value="block.avg" :max="block.target" />

@@ -23,6 +23,7 @@ const nutrients = defineModel<EditedNutrients | null>('nutrients')
 const factor = defineModel<number | null>('factor')
 
 const { t } = useI18n()
+const { formatNumber } = useNumberFormat()
 
 const foodTypes = computed(() => [
   { title: t('phe-calculator.other'), value: 'other' },
@@ -87,8 +88,8 @@ const storedPheDiffers = computed(() =>
       <p>
         {{
           $t('common.phe-mismatch', {
-            saved: phe,
-            calculated: proteinPheReference(protein, foodType)
+            saved: formatNumber(phe),
+            calculated: formatNumber(proteinPheReference(protein, foodType))
           })
         }}
       </p>

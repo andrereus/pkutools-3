@@ -39,6 +39,7 @@ type ScannerEntry = NewDiaryFoodItem & { pheReference: number }
 const store = useStore()
 const { accentPalette } = useAccentColor()
 const { t } = useI18n()
+const { formatNumber } = useNumberFormat()
 const dialog = ref<InstanceType<typeof ModalDialog> | null>(null)
 const localePath = useLocalePath()
 const notifications = useNotifications()
@@ -691,12 +692,12 @@ defineOgImage('Default', {
       <div v-if="isReported(nutriments.proteins_100g)">
         <div class="flex gap-4 text-gray-600 dark:text-gray-400 mb-4">
           <span class="flex-1">
-            {{ nutriments.proteins_100g }}
+            {{ formatNumber(String(nutriments.proteins_100g)) }}
             {{ nutriments.proteins_unit }}
             {{ $t('common.short-protein-per-100g') }}
           </span>
           <span v-if="kcalReference !== null" class="flex-1">
-            {{ kcalReference }}
+            {{ formatNumber(kcalReference) }}
             {{ $t('common.kcal-per-100g') }}
           </span>
         </div>
@@ -757,7 +758,7 @@ defineOgImage('Default', {
         >
           <div v-for="row in productNutrientRows" :key="row.key" class="flex justify-between">
             <span>{{ row.label }}</span>
-            <span>{{ row.value }} g</span>
+            <span>{{ formatNumber(row.value) }} g</span>
           </div>
         </div>
 

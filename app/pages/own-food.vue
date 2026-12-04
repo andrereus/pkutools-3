@@ -52,6 +52,7 @@ interface EditedFood {
 
 const store = useStore()
 const { t } = useI18n()
+const { formatNumber } = useNumberFormat()
 const dialog = ref<InstanceType<typeof ModalDialog> | null>(null)
 const dialog2 = ref<InstanceType<typeof ModalDialog> | null>(null)
 const localePath = useLocalePath()
@@ -213,7 +214,7 @@ const columns: ColumnDef<typeof dataTableFeatures, ListedOwnFood>[] = [
       })
     },
     cell: ({ row }) => {
-      return h('div', row.getValue('phe'))
+      return h('div', formatNumber(row.getValue('phe')))
     }
   },
   {
@@ -225,7 +226,7 @@ const columns: ColumnDef<typeof dataTableFeatures, ListedOwnFood>[] = [
       })
     },
     cell: ({ row }) => {
-      return h('div', row.getValue('kcal'))
+      return h('div', formatNumber(row.getValue('kcal')))
     }
   }
 ]

@@ -65,6 +65,7 @@ interface SearchFood {
 
 const store = useStore()
 const { t, locale } = useI18n()
+const { formatNumber } = useNumberFormat()
 const dialog = ref<InstanceType<typeof ModalDialog> | null>(null)
 const localePath = useLocalePath()
 const notifications = useNotifications()
@@ -528,7 +529,7 @@ defineOgImage('Default', {
             {{ Math.round(item.phe) }}
           </td>
           <td class="whitespace-nowrap px-3 py-4 text-sm text-gray-500 dark:text-gray-400">
-            {{ item.kcal }}
+            {{ formatNumber(item.kcal) }}
           </td>
         </tr>
       </DataTable>

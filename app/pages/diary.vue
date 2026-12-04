@@ -42,6 +42,7 @@ type RecentFood = DiaryEntry & { score: number }
 const store = useStore()
 const { accentColor, accentPalette } = useAccentColor()
 const { t, locale } = useI18n()
+const { formatNumber } = useNumberFormat()
 const dialog2 = ref<InstanceType<typeof ModalDialog> | null>(null)
 const localePath = useLocalePath()
 const notifications = useNotifications()
@@ -371,7 +372,7 @@ const buildCircleOptions = (
             fontSize: small ? '14px' : '17px',
             fontWeight: 600,
             color: dark ? '#f3f4f6' : '#111827',
-            formatter: () => `${total}`
+            formatter: () => formatNumber(total)
           }
         }
       }
@@ -1000,7 +1001,7 @@ defineOgImage('Default', {
                     </ClientOnly>
                     <div class="min-w-0 sm:w-24">
                       <p class="text-sm font-medium leading-tight text-gray-900 dark:text-gray-300">
-                        {{ Math.abs(pheRemaining) }} Phe
+                        {{ formatNumber(Math.abs(pheRemaining)) }} Phe
                       </p>
                       <p class="text-sm font-medium leading-tight text-gray-500 dark:text-gray-400">
                         {{ pheRemaining < 0 ? $t('app.over') : $t('app.left') }}
@@ -1033,7 +1034,7 @@ defineOgImage('Default', {
                   <div class="min-w-0 sm:w-24">
                     <template v-if="settings?.maxKcal">
                       <p class="text-sm font-medium leading-tight text-gray-900 dark:text-gray-300">
-                        {{ Math.abs(kcalRemaining) }} kcal
+                        {{ formatNumber(Math.abs(kcalRemaining)) }} kcal
                       </p>
                       <p class="text-sm font-medium leading-tight text-gray-500 dark:text-gray-400">
                         {{ kcalRemaining < 0 ? $t('app.over') : $t('app.left') }}
@@ -1041,7 +1042,7 @@ defineOgImage('Default', {
                     </template>
                     <template v-else>
                       <p class="text-sm font-medium leading-tight text-gray-900 dark:text-gray-300">
-                        {{ kcalResult }} kcal
+                        {{ formatNumber(kcalResult) }} kcal
                       </p>
                       <p class="text-sm font-medium leading-tight text-gray-500 dark:text-gray-400">
                         {{ $t('app.total') }}
@@ -1059,10 +1060,10 @@ defineOgImage('Default', {
                 <div>
                   <div class="text-sm font-medium flex justify-between">
                     <span class="text-gray-900 dark:text-gray-300"
-                      >{{ pheResult }} Phe {{ $t('app.total') }}</span
+                      >{{ formatNumber(pheResult) }} Phe {{ $t('app.total') }}</span
                     >
                     <span v-if="settings?.maxPhe" class="text-gray-500 dark:text-gray-400"
-                      >{{ Math.abs(pheRemaining) }} Phe
+                      >{{ formatNumber(Math.abs(pheRemaining)) }} Phe
                       {{ pheRemaining < 0 ? $t('app.over') : $t('app.left') }}</span
                     >
                     <NuxtLink
@@ -1086,10 +1087,10 @@ defineOgImage('Default', {
                 <div>
                   <div class="text-sm font-medium flex justify-between">
                     <span class="text-gray-900 dark:text-gray-300"
-                      >{{ kcalResult }} kcal {{ $t('app.total') }}</span
+                      >{{ formatNumber(kcalResult) }} kcal {{ $t('app.total') }}</span
                     >
                     <span v-if="settings?.maxKcal" class="text-gray-500 dark:text-gray-400"
-                      >{{ Math.abs(kcalRemaining) }} kcal
+                      >{{ formatNumber(Math.abs(kcalRemaining)) }} kcal
                       {{ kcalRemaining < 0 ? $t('app.over') : $t('app.left') }}</span
                     >
                   </div>
@@ -1121,7 +1122,7 @@ defineOgImage('Default', {
                   "
                 >
                   <span>{{ row.label }}</span>
-                  <span class="ml-auto whitespace-nowrap">{{ row.value }}</span>
+                  <span class="ml-auto whitespace-nowrap">{{ formatNumber(row.value) }}</span>
                 </div>
               </div>
             </div>
@@ -1240,12 +1241,12 @@ defineOgImage('Default', {
                     <td
                       class="whitespace-nowrap px-3 py-4 text-sm text-gray-500 dark:text-gray-400"
                     >
-                      {{ item.weight }}
+                      {{ formatNumber(item.weight) }}
                     </td>
                     <td
                       class="whitespace-nowrap px-3 py-4 text-sm text-gray-500 dark:text-gray-400"
                     >
-                      {{ item[shareMetric] }}
+                      {{ formatNumber(item[shareMetric]) }}
                     </td>
                   </tr>
                   <!-- Share of the day's Phe or Kcal across the full row: gray for the rows
@@ -1355,7 +1356,7 @@ defineOgImage('Default', {
         >
           <div v-for="row in entryNutrientRows" :key="row.key" class="flex justify-between">
             <span>{{ row.label }}</span>
-            <span>{{ row.value }} g</span>
+            <span>{{ formatNumber(row.value) }} g</span>
           </div>
         </div>
       </ModalDialog>

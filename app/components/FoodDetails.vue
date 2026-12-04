@@ -12,6 +12,7 @@ const props = defineProps({
 })
 
 const { t } = useI18n()
+const { formatNumber } = useNumberFormat()
 const rows = computed(() => foodDetailRows(props.food, props.weight, t))
 </script>
 
@@ -24,7 +25,7 @@ const rows = computed(() => foodDetailRows(props.food, props.weight, t))
       <div v-for="row in rows.nutrients" :key="row.key" class="flex justify-between gap-2">
         <dt class="min-w-0">{{ row.label }}</dt>
         <dd class="shrink-0 whitespace-nowrap text-gray-900 dark:text-gray-200">
-          {{ row.value }} g
+          {{ formatNumber(row.value) }} g
         </dd>
       </div>
     </dl>

@@ -20,6 +20,7 @@ type CalculatorEntry = NewDiaryFoodItem & { pheReference: number; kcalReference:
 
 const store = useStore()
 const { t } = useI18n()
+const { formatNumber } = useNumberFormat()
 const localePath = useLocalePath()
 const notifications = useNotifications()
 const { addFoodItemToDiary } = useApi()
@@ -301,7 +302,7 @@ defineOgImage('Default', {
       >
         <div v-for="row in enteredNutrientRows" :key="row.key" class="flex justify-between">
           <span>{{ row.label }}</span>
-          <span>{{ row.value }} g</span>
+          <span>{{ formatNumber(row.value) }} g</span>
         </div>
       </div>
 
