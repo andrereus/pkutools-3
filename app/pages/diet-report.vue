@@ -45,6 +45,7 @@ import {
   enteredNutrients,
   isReported
 } from '../utils/nutrition'
+import { csvChartDate, csvSeparator, toCsv, type CsvCell } from '../utils/csv'
 import { sumOfKnown } from '#shared/utils/day-total'
 import { hasMaterialFoodChange, type MaterialFoodValues } from '#shared/utils/material-food'
 
@@ -331,6 +332,20 @@ const pheYAxisMax = computed(() => {
   return top > 0 ? Math.ceil(top * 1.1) : undefined
 })
 
+// Files from the chart menu are in the app language, like the chart itself.
+// The CSV names its value columns after the series.
+const chartExport = (filename: string) => ({
+  csv: {
+    filename,
+    columnDelimiter: csvSeparator(i18nLocale.value),
+    headerCategory: t('common.date'),
+    categoryFormatter: csvChartDate,
+    valueFormatter: formatNumber
+  },
+  svg: { filename },
+  png: { filename }
+})
+
 const chartOptions = computed((): ApexOptions => {
   const en = enChart
   const de = deChart
@@ -348,19 +363,7 @@ const chartOptions = computed((): ApexOptions => {
           pan: false,
           reset: false
         },
-        export: {
-          csv: {
-            filename: 'PKU Tools - Chart Data',
-            headerCategory: 'Date',
-            headerValue: 'Total Phe'
-          },
-          svg: {
-            filename: 'PKU Tools - Chart'
-          },
-          png: {
-            filename: 'PKU Tools - Chart'
-          }
-        }
+        export: chartExport(`${t('diet-report.export-filename')} (Phe)`)
       },
       zoom: {
         enabled: false
@@ -465,19 +468,7 @@ const chartOptionsKcal = computed((): ApexOptions => {
           pan: false,
           reset: false
         },
-        export: {
-          csv: {
-            filename: 'PKU Tools - Chart Data (kcal)',
-            headerCategory: 'Date',
-            headerValue: t('common.kcal')
-          },
-          svg: {
-            filename: 'PKU Tools - Chart (kcal)'
-          },
-          png: {
-            filename: 'PKU Tools - Chart (kcal)'
-          }
-        }
+        export: chartExport(`${t('diet-report.export-filename')} (kcal)`)
       },
       zoom: {
         enabled: false
@@ -1086,78 +1077,80 @@ const saveLogEdit = async () => {
 
 // End add/edit log
 
-const escapeCSV = (value: string | number | null | undefined) => {
-  if (value === null || value === undefined) return ''
-  return `"${value.toString().replace(/"/g, '""')}"`
-}
-
 const exportAllFoodItems = async () => {
   const r = await confirm.confirm({
     title: t('diet-report.export-food'),
-    message: t('diet-report.export-food-description'),
+    message: `${t('diet-report.export-food-description')} ${t('common.export-language')}`,
     confirmLabel: t('common.export'),
     cancelLabel: t('common.cancel'),
     variant: 'default'
   })
   if (r === true) {
-    let csvContent = 'data:text/csv;charset=utf-8,'
-    csvContent += 'Date,Name,Weight,Phe,Kcal,Note,Incomplete\n'
+    const rows: CsvCell[][] = [
+      [
+        t('common.date'),
+        t('common.food'),
+        t('common.weight'),
+        t('common.phe'),
+        t('common.kcal'),
+        t('common.note'),
+        t('diet-report.incomplete-badge')
+      ]
+    ]
 
     pheDiary.value.forEach((diaryEntry) => {
       const date = formatISO(parseISO(diaryEntry.date), { representation: 'date' })
-      const incomplete = diaryEntry.incomplete ? 'Yes' : 'No'
+      const incomplete = diaryEntry.incomplete ? t('common.yes') : t('common.no')
       if (diaryEntry.log && diaryEntry.log.length > 0) {
         diaryEntry.log.forEach((logEntry) => {
-          const row =
-            [
-              escapeCSV(date),
-              escapeCSV(logEntry.name),
-              escapeCSV(logEntry.weight),
-              escapeCSV(logEntry.phe),
-              escapeCSV(logEntry.kcal),
-              escapeCSV(logEntry.note || ''),
-              escapeCSV(incomplete)
-            ].join(',') + '\n'
-          csvContent += row
+          rows.push([
+            date,
+            logEntry.name,
+            logEntry.weight,
+            logEntry.phe,
+            logEntry.kcal,
+            logEntry.note || '',
+            incomplete
+          ])
         })
       }
     })
-    triggerDownload(csvContent)
+    triggerDownload(toCsv(rows, i18nLocale.value))
   }
 }
 
 const exportDailyPheTotals = async () => {
   const r = await confirm.confirm({
     title: t('diet-report.export-days'),
-    message: t('diet-report.export-days-description'),
+    message: `${t('diet-report.export-days-description')} ${t('common.export-language')}`,
     confirmLabel: t('common.export'),
     cancelLabel: t('common.cancel'),
     variant: 'default'
   })
   if (r === true) {
-    let csvContent = 'data:text/csv;charset=utf-8,'
-    csvContent += 'Date,Total Phe,Total Kcal,Incomplete\n'
+    const rows: CsvCell[][] = [
+      [
+        t('common.date'),
+        t('diet-report.phe'),
+        t('common.total-kcal'),
+        t('diet-report.incomplete-badge')
+      ]
+    ]
 
     pheDiary.value.forEach((diaryEntry) => {
       const date = formatISO(parseISO(diaryEntry.date), { representation: 'date' })
-      const incomplete = diaryEntry.incomplete ? 'Yes' : 'No'
-      const row =
-        [
-          escapeCSV(date),
-          escapeCSV(diaryEntry.phe),
-          escapeCSV(diaryEntry.kcal),
-          escapeCSV(incomplete)
-        ].join(',') + '\n'
-      csvContent += row
+      const incomplete = diaryEntry.incomplete ? t('common.yes') : t('common.no')
+      rows.push([date, diaryEntry.phe, diaryEntry.kcal, incomplete])
     })
-    triggerDownload(csvContent)
+    triggerDownload(toCsv(rows, i18nLocale.value))
   }
 }
 
-const triggerDownload = (csvContent: string) => {
-  const encodedUri = encodeURI(csvContent)
+// encodeURIComponent also encodes "#", which would otherwise end the link early
+// and cut the file off there.
+const triggerDownload = (csv: string) => {
   const link = document.createElement('a')
-  link.setAttribute('href', encodedUri)
+  link.setAttribute('href', 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv))
   link.setAttribute('download', t('diet-report.export-filename') + '.csv')
   document.body.appendChild(link)
   link.click()

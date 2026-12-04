@@ -5,7 +5,7 @@
 // German, and Spanish leaves four-digit numbers ungrouped anyway.
 const decimalMarks = new Map<string, string>()
 
-const decimalMark = (locale: string): string => {
+export const decimalMark = (locale: string): string => {
   let mark = decimalMarks.get(locale)
   if (mark === undefined) {
     const parts = new Intl.NumberFormat(locale).formatToParts(1.5)

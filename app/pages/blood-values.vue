@@ -25,6 +25,7 @@ import DataTableColumnHeader from '@/components/DataTableColumnHeader.vue'
 import DataTablePagination from '@/components/DataTablePagination.vue'
 import type ModalDialog from '../components/ModalDialog.vue'
 import type { FieldValue } from '../types/form'
+import { csvChartDate, csvSeparator, toCsv, type CsvCell } from '../utils/csv'
 
 type ListedLabValue = Listed<LabValue>
 type Analyte = 'phe' | 'tyrosine'
@@ -457,6 +458,20 @@ const tyrosineChartKey = computed(
     labValues.value.map((o) => `${o.date}:${o.tyrosine}`).join(',')
 )
 
+// Files from the chart menu are in the app language, like the chart itself.
+// The CSV names its value column after the series.
+const chartExport = (filename: string) => ({
+  csv: {
+    filename,
+    columnDelimiter: csvSeparator(i18nLocale.value),
+    headerCategory: t('common.date'),
+    categoryFormatter: csvChartDate,
+    valueFormatter: formatNumber
+  },
+  svg: { filename },
+  png: { filename }
+})
+
 const chartOptions = computed((): ApexOptions => {
   const en = enChart
   const de = deChart
@@ -470,19 +485,7 @@ const chartOptions = computed((): ApexOptions => {
       locales: [en, de, fr, es],
       defaultLocale: i18nLocale.value,
       toolbar: {
-        export: {
-          csv: {
-            filename: 'PKU Tools - Chart Data',
-            headerCategory: 'Date',
-            headerValue: 'Phe'
-          },
-          svg: {
-            filename: 'PKU Tools - Chart'
-          },
-          png: {
-            filename: 'PKU Tools - Chart'
-          }
-        }
+        export: chartExport(`${t('blood-values.export-filename')} (Phe)`)
       },
       zoom: {
         enabled: false
@@ -538,19 +541,7 @@ const chartOptionsTyrosine = computed((): ApexOptions => {
       locales: [en, de, fr, es],
       defaultLocale: i18nLocale.value,
       toolbar: {
-        export: {
-          csv: {
-            filename: 'PKU Tools - Chart Data (Tyrosine)',
-            headerCategory: 'Date',
-            headerValue: t('blood-values.tyrosine-header')
-          },
-          svg: {
-            filename: 'PKU Tools - Chart (Tyrosine)'
-          },
-          png: {
-            filename: 'PKU Tools - Chart (Tyrosine)'
-          }
-        }
+        export: chartExport(`${t('blood-values.export-filename')} (${t('blood-values.tyrosine')})`)
       },
       zoom: {
         enabled: false
@@ -710,42 +701,37 @@ const save = async () => {
   }
 }
 
-const escapeCSV = (value: string | number | null | undefined) => {
-  if (value === null || value === undefined) return ''
-  return `"${value.toString().replace(/"/g, '""')}"`
-}
-
 const exportLabValues = async () => {
   const r = await confirm.confirm({
     title: t('blood-values.export'),
-    message: t('common.export-description'),
+    message: `${t('common.export-description')} ${t('common.export-language')}`,
     confirmLabel: t('common.export'),
     cancelLabel: t('common.cancel'),
     variant: 'default'
   })
   if (r === true) {
-    let csvContent = 'data:text/csv;charset=utf-8,'
-    csvContent += 'Date,Phe,Tyr,Note\n'
+    const rows: CsvCell[][] = [
+      [
+        t('common.date'),
+        t('blood-values.phe-header'),
+        t('blood-values.tyrosine-header'),
+        t('common.note')
+      ]
+    ]
 
     labValues.value.forEach((entry) => {
       const date = formatISO(parseISO(entry.date), { representation: 'date' })
-      const row =
-        [
-          escapeCSV(date),
-          escapeCSV(entry.phe),
-          escapeCSV(entry.tyrosine),
-          escapeCSV(entry.note || '')
-        ].join(',') + '\n'
-      csvContent += row
+      rows.push([date, entry.phe, entry.tyrosine, entry.note || ''])
     })
-    triggerDownload(csvContent)
+    triggerDownload(toCsv(rows, i18nLocale.value))
   }
 }
 
-const triggerDownload = (csvContent: string) => {
-  const encodedUri = encodeURI(csvContent)
+// encodeURIComponent also encodes "#", which would otherwise end the link early
+// and cut the file off there.
+const triggerDownload = (csv: string) => {
   const link = document.createElement('a')
-  link.setAttribute('href', encodedUri)
+  link.setAttribute('href', 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv))
   link.setAttribute('download', t('blood-values.export-filename') + '.csv')
   document.body.appendChild(link)
   link.click()

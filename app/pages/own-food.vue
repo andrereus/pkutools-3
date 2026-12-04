@@ -31,6 +31,7 @@ import {
   pheFactor,
   proteinPheReference
 } from '../utils/nutrition'
+import { toCsv, type CsvCell } from '../utils/csv'
 
 type ListedOwnFood = Listed<OwnFood>
 
@@ -51,7 +52,7 @@ interface EditedFood {
 }
 
 const store = useStore()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { formatNumber } = useNumberFormat()
 const dialog = ref<InstanceType<typeof ModalDialog> | null>(null)
 const dialog2 = ref<InstanceType<typeof ModalDialog> | null>(null)
@@ -528,41 +529,31 @@ const add = async () => {
   }
 }
 
-const escapeCSV = (value: string | number | null | undefined) => {
-  if (value === null || value === undefined) return ''
-  return `"${value.toString().replace(/"/g, '""')}"`
-}
-
 const exportOwnFood = async () => {
   const r = await confirm.confirm({
     title: t('common.export'),
-    message: t('common.export-description'),
+    message: `${t('common.export-description')} ${t('common.export-language')}`,
     confirmLabel: t('common.export'),
     cancelLabel: t('common.cancel'),
     variant: 'default'
   })
   if (r === true) {
-    let csvContent = 'data:text/csv;charset=utf-8,'
-    csvContent += 'Name,Phe per 100g,Kcal per 100g,Note\n'
+    const rows: CsvCell[][] = [
+      [t('common.food'), t('common.mg-phe-per-100g'), t('common.kcal-per-100g'), t('common.note')]
+    ]
 
     ownFood.value.forEach((entry) => {
-      const row =
-        [
-          escapeCSV(entry.name),
-          escapeCSV(entry.phe),
-          escapeCSV(entry.kcal),
-          escapeCSV(entry.note || '')
-        ].join(',') + '\n'
-      csvContent += row
+      rows.push([entry.name, entry.phe, entry.kcal, entry.note || ''])
     })
-    triggerDownload(csvContent)
+    triggerDownload(toCsv(rows, locale.value))
   }
 }
 
-const triggerDownload = (csvContent: string) => {
-  const encodedUri = encodeURI(csvContent)
+// encodeURIComponent also encodes "#", which would otherwise end the link early
+// and cut the file off there.
+const triggerDownload = (csv: string) => {
   const link = document.createElement('a')
-  link.setAttribute('href', encodedUri)
+  link.setAttribute('href', 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv))
   link.setAttribute('download', t('own-food.export-filename') + '.csv')
   document.body.appendChild(link)
   link.click()
