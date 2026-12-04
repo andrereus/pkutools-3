@@ -746,7 +746,7 @@ defineOgImage('Default', {
         <div class="flex gap-4 my-4">
           <span class="flex-1 text-lg">≈ {{ calculatePhe() }} mg Phe</span>
           <span v-if="kcalReference !== null" class="flex-1 text-lg">
-            = {{ calculateKcal() }} {{ $t('common.kcal') }}
+            = {{ calculateKcal() }} kcal
           </span>
         </div>
 

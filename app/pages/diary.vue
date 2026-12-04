@@ -1033,7 +1033,7 @@ defineOgImage('Default', {
                   <div class="min-w-0 sm:w-24">
                     <template v-if="settings?.maxKcal">
                       <p class="text-sm font-medium leading-tight text-gray-900 dark:text-gray-300">
-                        {{ Math.abs(kcalRemaining) }} {{ $t('common.kcal') }}
+                        {{ Math.abs(kcalRemaining) }} kcal
                       </p>
                       <p class="text-sm font-medium leading-tight text-gray-500 dark:text-gray-400">
                         {{ kcalRemaining < 0 ? $t('app.over') : $t('app.left') }}
@@ -1041,7 +1041,7 @@ defineOgImage('Default', {
                     </template>
                     <template v-else>
                       <p class="text-sm font-medium leading-tight text-gray-900 dark:text-gray-300">
-                        {{ kcalResult }} {{ $t('common.kcal') }}
+                        {{ kcalResult }} kcal
                       </p>
                       <p class="text-sm font-medium leading-tight text-gray-500 dark:text-gray-400">
                         {{ $t('app.total') }}
@@ -1057,9 +1057,11 @@ defineOgImage('Default', {
                 class="py-2 grid gap-2 sm:grid-cols-2 sm:gap-6"
               >
                 <div>
-                  <div class="text-sm flex justify-between">
-                    <span>{{ pheResult }} Phe {{ $t('app.total') }}</span>
-                    <span v-if="settings?.maxPhe"
+                  <div class="text-sm font-medium flex justify-between">
+                    <span class="text-gray-900 dark:text-gray-300"
+                      >{{ pheResult }} Phe {{ $t('app.total') }}</span
+                    >
+                    <span v-if="settings?.maxPhe" class="text-gray-500 dark:text-gray-400"
                       >{{ Math.abs(pheRemaining) }} Phe
                       {{ pheRemaining < 0 ? $t('app.over') : $t('app.left') }}</span
                     >
@@ -1082,10 +1084,12 @@ defineOgImage('Default', {
                   </div>
                 </div>
                 <div>
-                  <div class="text-sm flex justify-between">
-                    <span>{{ kcalResult }} {{ $t('common.kcal') }} {{ $t('app.total') }}</span>
-                    <span v-if="settings?.maxKcal"
-                      >{{ Math.abs(kcalRemaining) }} {{ $t('common.kcal') }}
+                  <div class="text-sm font-medium flex justify-between">
+                    <span class="text-gray-900 dark:text-gray-300"
+                      >{{ kcalResult }} kcal {{ $t('app.total') }}</span
+                    >
+                    <span v-if="settings?.maxKcal" class="text-gray-500 dark:text-gray-400"
+                      >{{ Math.abs(kcalRemaining) }} kcal
                       {{ kcalRemaining < 0 ? $t('app.over') : $t('app.left') }}</span
                     >
                   </div>
@@ -1339,9 +1343,7 @@ defineOgImage('Default', {
         <div class="flex gap-4 mt-4">
           <span class="flex-1 ml-1">= {{ calculatePhe() }} mg Phe</span>
           <span class="flex-1 ml-1">
-            <template v-if="calculateKcal() !== null"
-              >= {{ calculateKcal() }} {{ $t('common.kcal') }}</template
-            >
+            <template v-if="calculateKcal() !== null">= {{ calculateKcal() }} kcal</template>
           </span>
         </div>
 

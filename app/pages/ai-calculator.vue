@@ -1201,9 +1201,7 @@ defineOgImage('Default', {
           <template v-else>=</template>
           {{ totalPhe }} mg Phe
         </span>
-        <span v-if="kcalReference !== null" class="flex-1 text-lg"
-          >= {{ totalKcal }} {{ $t('common.kcal') }}</span
-        >
+        <span v-if="kcalReference !== null" class="flex-1 text-lg">= {{ totalKcal }} kcal</span>
       </div>
 
       <!-- Nutrient breakdown for the entered weight -->
@@ -1269,7 +1267,7 @@ defineOgImage('Default', {
           {{ ingredientsTotalPhe }} mg Phe {{ $t('app.total') }}
         </span>
         <span v-if="ingredientsTotalKcal !== null" class="flex-1"
-          >= {{ ingredientsTotalKcal }} {{ $t('common.kcal') }} {{ $t('app.total') }}</span
+          >= {{ ingredientsTotalKcal }} kcal {{ $t('app.total') }}</span
         >
       </div>
 
@@ -1321,7 +1319,7 @@ defineOgImage('Default', {
               {{ row.phe }} mg Phe
             </span>
             <span class="flex flex-1 min-w-0 items-center justify-between gap-1">
-              <span v-if="row.kcal !== null">= {{ row.kcal }} {{ $t('common.kcal') }}</span>
+              <span v-if="row.kcal !== null">= {{ row.kcal }} kcal</span>
               <button
                 v-if="row.nutrientRows.length > 0"
                 type="button"

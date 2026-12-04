@@ -1210,7 +1210,7 @@ defineOgImage('Default', {
     <div v-if="reportLoading" aria-hidden="true" class="animate-pulse">
       <div class="mb-4 h-7 w-64 rounded-lg bg-black/5 dark:bg-white/10" />
       <div
-        class="mb-6 h-36 rounded-xl bg-white dark:bg-gray-900 shadow-sm ring-1 ring-gray-200 dark:ring-gray-700"
+        class="mb-6 h-48 sm:h-34 rounded-xl bg-white dark:bg-gray-900 shadow-sm ring-1 ring-gray-200 dark:ring-gray-700"
       />
       <div class="mb-6 h-64 rounded-xl bg-black/5 dark:bg-white/10" />
       <div class="space-y-3">
@@ -1242,6 +1242,7 @@ defineOgImage('Default', {
               ? 'bg-black/5 dark:bg-white/15'
               : 'text-gray-700 dark:text-gray-300'
           ]"
+          :aria-pressed="selection === period"
           @click="updateData(period)"
         >
           {{
@@ -1275,6 +1276,7 @@ defineOgImage('Default', {
                   ? 'bg-black/5 dark:bg-white/15'
                   : 'text-gray-700 dark:text-gray-300'
               ]"
+              :aria-pressed="shownChart === 'phe'"
               @click="shownChart = 'phe'"
             >
               {{ $t('common.phe') }}
@@ -1287,6 +1289,7 @@ defineOgImage('Default', {
                   ? 'bg-black/5 dark:bg-white/15'
                   : 'text-gray-700 dark:text-gray-300'
               ]"
+              :aria-pressed="shownChart === 'kcal'"
               @click="shownChart = 'kcal'"
             >
               {{ $t('common.kcal') }}
@@ -1303,6 +1306,7 @@ defineOgImage('Default', {
                 'px-3 py-1 text-sm rounded-lg',
                 !showTrend ? 'bg-black/5 dark:bg-white/15' : 'text-gray-700 dark:text-gray-300'
               ]"
+              :aria-pressed="!showTrend"
               @click="showTrend = false"
             >
               {{ $t('diet-report.chart-daily') }}
@@ -1313,6 +1317,7 @@ defineOgImage('Default', {
                 'px-3 py-1 text-sm rounded-lg',
                 showTrend ? 'bg-black/5 dark:bg-white/15' : 'text-gray-700 dark:text-gray-300'
               ]"
+              :aria-pressed="showTrend"
               @click="showTrend = true"
             >
               {{ $t('diet-report.chart-trend') }}
@@ -1444,7 +1449,7 @@ defineOgImage('Default', {
           <span class="flex-1 ml-1">{{ editedItem.phe || 0 }} mg Phe {{ $t('app.total') }}</span>
           <span class="flex-1 ml-1">
             <template v-if="editedItem.kcal != null"
-              >{{ editedItem.kcal }} {{ $t('common.kcal') }} {{ $t('app.total') }}</template
+              >{{ editedItem.kcal }} kcal {{ $t('app.total') }}</template
             >
           </span>
         </div>
@@ -1598,9 +1603,7 @@ defineOgImage('Default', {
           <div class="flex gap-4 mt-4">
             <span class="flex-1 ml-1">= {{ calculatePhe() }} mg Phe</span>
             <span class="flex-1 ml-1">
-              <template v-if="calculateKcal() !== null"
-                >= {{ calculateKcal() }} {{ $t('common.kcal') }}</template
-              >
+              <template v-if="calculateKcal() !== null">= {{ calculateKcal() }} kcal</template>
             </span>
           </div>
 

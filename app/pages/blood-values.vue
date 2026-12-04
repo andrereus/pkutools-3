@@ -743,7 +743,7 @@ defineOgImage('Default', {
     <div v-if="labValuesLoading" aria-hidden="true" class="animate-pulse">
       <div class="mb-4 h-7 w-52 rounded-lg bg-black/5 dark:bg-white/10" />
       <div
-        class="mb-6 h-36 rounded-xl bg-white dark:bg-gray-900 shadow-sm ring-1 ring-gray-200 dark:ring-gray-700"
+        class="mb-6 h-40 sm:h-42 rounded-xl bg-white dark:bg-gray-900 shadow-sm ring-1 ring-gray-200 dark:ring-gray-700"
       />
       <div class="mb-6 h-64 rounded-xl bg-black/5 dark:bg-white/10" />
       <div class="space-y-3">
@@ -774,6 +774,7 @@ defineOgImage('Default', {
             'px-3 py-1 text-sm rounded-lg',
             period === p ? 'bg-black/5 dark:bg-white/15' : 'text-gray-700 dark:text-gray-300'
           ]"
+          :aria-pressed="period === p"
           @click="setPeriod(p)"
         >
           {{ p === 'all' ? 'ALL' : p.toUpperCase() }}
@@ -847,6 +848,7 @@ defineOgImage('Default', {
                   ? 'bg-black/5 dark:bg-white/15'
                   : 'text-gray-700 dark:text-gray-300'
               ]"
+              :aria-pressed="shownChart === a"
               @click="shownChart = a"
             >
               {{ $t(a === 'phe' ? 'blood-values.phe-header' : 'blood-values.tyrosine-header') }}

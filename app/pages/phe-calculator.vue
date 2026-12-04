@@ -290,9 +290,7 @@ defineOgImage('Default', {
           <template v-else>≈ {{ calculatePhe() }} mg Phe</template>
         </span>
         <span class="flex-1 ml-1 text-lg">
-          <template v-if="calculateKcal() !== null"
-            >= {{ calculateKcal() }} {{ $t('common.kcal') }}</template
-          >
+          <template v-if="calculateKcal() !== null">= {{ calculateKcal() }} kcal</template>
         </span>
       </div>
 

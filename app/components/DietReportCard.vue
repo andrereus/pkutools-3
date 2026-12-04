@@ -33,7 +33,7 @@ const buildBlock = (
 const blocks = computed(() =>
   [
     buildBlock('phe', t('common.phe'), 'mg', settings.value?.maxPhe),
-    buildBlock('kcal', t('common.kcal'), t('common.kcal'), settings.value?.maxKcal)
+    buildBlock('kcal', t('common.kcal'), 'kcal', settings.value?.maxKcal)
   ].filter((block) => block !== null)
 )
 </script>
