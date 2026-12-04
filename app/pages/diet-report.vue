@@ -94,6 +94,13 @@ const editedItem = ref<EditedDay>({ ...defaultItem })
 
 // Date range for the averages card and the charts.
 const selection = ref('all')
+const RANGES = computed(() => [
+  { value: 'one_week', label: t('common.period-1w') },
+  { value: 'two_weeks', label: t('common.period-2w') },
+  { value: 'one_month', label: t('common.period-1m') },
+  { value: 'three_months', label: t('common.period-3m') },
+  { value: 'all', label: t('common.period-all') }
+])
 // Toggle between the raw daily line and a smoothed trend line (controls both charts).
 const showTrend = ref(false)
 // Which chart is shown. Starts on Phe at every visit.
@@ -1234,28 +1241,18 @@ defineOgImage('Default', {
     <div v-else-if="!reportLoading">
       <div v-if="showAverages || pheDiary.length >= 2" class="flex gap-2 mb-4">
         <button
-          v-for="(period, idx) in ['one_week', 'two_weeks', 'one_month', 'three_months', 'all']"
-          :key="idx"
+          v-for="range in RANGES"
+          :key="range.value"
           :class="[
             'px-3 py-1 text-sm rounded-lg',
-            selection === period
+            selection === range.value
               ? 'bg-black/5 dark:bg-white/15'
               : 'text-gray-700 dark:text-gray-300'
           ]"
-          :aria-pressed="selection === period"
-          @click="updateData(period)"
+          :aria-pressed="selection === range.value"
+          @click="updateData(range.value)"
         >
-          {{
-            period === 'one_week'
-              ? '1W'
-              : period === 'two_weeks'
-                ? '2W'
-                : period === 'one_month'
-                  ? '1M'
-                  : period === 'three_months'
-                    ? '3M'
-                    : 'ALL'
-          }}
+          {{ range.label }}
         </button>
       </div>
 

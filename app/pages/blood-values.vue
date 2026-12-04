@@ -93,6 +93,12 @@ const settings = computed(() => store.settings)
 // latest readings even after a long gap between tests.
 const period = ref<Period>('all')
 const PERIODS = ['1m', '3m', '6m', 'all'] as const
+const PERIOD_LABELS = computed((): Record<Period, string> => ({
+  '1m': t('common.period-1m'),
+  '3m': t('common.period-3m'),
+  '6m': t('common.period-6m'),
+  all: t('common.period-all')
+}))
 
 const sortedLabDates = computed(() =>
   labValues.value.map((o) => parseISO(o.date)).sort((a, b) => a.getTime() - b.getTime())
@@ -803,7 +809,7 @@ defineOgImage('Default', {
           :aria-pressed="period === p"
           @click="setPeriod(p)"
         >
-          {{ p === 'all' ? 'ALL' : p.toUpperCase() }}
+          {{ PERIOD_LABELS[p] }}
         </button>
       </div>
 

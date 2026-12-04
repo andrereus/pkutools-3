@@ -516,7 +516,7 @@ defineOgImage('Default', {
                   :title="$t('food-search.own-food-indicator')"
                 >
                   <LucideUser class="h-3 w-3 mr-1" />
-                  {{ $t('food-search.own-food') }}
+                  {{ $t('food-search.own-food-badge') }}
                 </span>
               </span>
             </span>
