@@ -10,7 +10,6 @@ defineProps({
 const model = defineModel<string | null>()
 
 const isOpen = ref(false)
-const textarea = ref<HTMLTextAreaElement | null>(null)
 
 // A note with text always shows, and emptying it doesn't close the field.
 watch(
@@ -21,11 +20,10 @@ watch(
   { immediate: true }
 )
 
-// Opens the field to type in. Only an empty one closes again.
-const toggle = async () => {
+// Opens the field without focusing it, so no keyboard comes up on mobile. Only
+// an empty one closes again.
+const toggle = () => {
   isOpen.value = !isOpen.value || !!model.value
-  await nextTick()
-  textarea.value?.focus()
 }
 </script>
 
@@ -57,7 +55,6 @@ const toggle = async () => {
       <div class="mt-1 mb-3">
         <textarea
           id="note"
-          ref="textarea"
           v-model="model"
           v-auto-grow
           name="note"
