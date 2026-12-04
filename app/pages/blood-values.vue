@@ -1014,7 +1014,7 @@ defineOgImage('Default', {
         <p class="text-sm mt-4">{{ $t('blood-values.unit-info') }}</p>
       </ModalDialog>
 
-      <SecondaryButton v-if="license" :text="$t('blood-values.export')" @click="exportLabValues" />
+      <SecondaryButton :text="$t('blood-values.export')" @click="exportLabValues" />
 
       <p v-if="!license" class="mt-3 text-sm">
         <NuxtLink :to="$localePath('settings')">

@@ -1618,16 +1618,8 @@ defineOgImage('Default', {
         </ModalDialog>
       </ModalDialog>
 
-      <SecondaryButton
-        v-if="license"
-        :text="$t('diet-report.export-food')"
-        @click="exportAllFoodItems"
-      />
-      <SecondaryButton
-        v-if="license"
-        :text="$t('diet-report.export-days')"
-        @click="exportDailyPheTotals"
-      />
+      <SecondaryButton :text="$t('diet-report.export-food')" @click="exportAllFoodItems" />
+      <SecondaryButton :text="$t('diet-report.export-days')" @click="exportDailyPheTotals" />
 
       <p v-if="!license" class="mt-3 text-sm">
         <NuxtLink :to="$localePath('settings')">

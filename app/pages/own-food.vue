@@ -754,7 +754,7 @@ defineOgImage('Default', {
         </fieldset>
       </ModalDialog>
 
-      <SecondaryButton v-if="license" :text="$t('common.export')" @click="exportOwnFood" />
+      <SecondaryButton :text="$t('common.export')" @click="exportOwnFood" />
 
       <p v-if="!license" class="mt-3 text-sm">
         <NuxtLink :to="$localePath('settings')">

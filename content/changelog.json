@@ -1,5 +1,26 @@
 [
   {
+    "revision": 141,
+    "publishedAt": "2026-12-04T19:02:22.365Z",
+    "category": "improved",
+    "en": {
+      "title": "CSV Export & Premium",
+      "body": "CSV export is now available to everyone and Premium gets 25 AI estimates per day."
+    },
+    "de": {
+      "title": "CSV-Export & Premium",
+      "body": "Der CSV-Export ist jetzt für alle verfügbar und Premium erhält 25 KI-Schätzungen pro Tag."
+    },
+    "es": {
+      "title": "Exportación CSV & Premium",
+      "body": "La exportación CSV ahora está disponible para todos y Premium recibe 25 estimaciones con IA al día."
+    },
+    "fr": {
+      "title": "Export CSV & Premium",
+      "body": "L'export CSV est maintenant disponible pour tous et Premium obtient 25 estimations IA par jour."
+    }
+  },
+  {
     "revision": 140,
     "publishedAt": "2026-12-04T18:34:10.597Z",
     "category": "improved",

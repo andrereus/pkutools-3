@@ -113,7 +113,7 @@ const saveLicense = async () => {
 const resetDiary = async () => {
   const r = await confirm.confirm({
     title: t('settings.reset-diary'),
-    message: t('settings.reset-diary-description'),
+    message: `${t('settings.reset-diary-description')} ${t('settings.export-first', { page: t('diet-report.title') })}`,
     confirmLabel: t('common.delete'),
     cancelLabel: t('common.cancel')
   })
@@ -130,7 +130,7 @@ const resetDiary = async () => {
 const resetLabValues = async () => {
   const r = await confirm.confirm({
     title: t('settings.reset-blood-values'),
-    message: t('settings.reset-blood-values-description'),
+    message: `${t('settings.reset-blood-values-description')} ${t('settings.export-first', { page: t('blood-values.title') })}`,
     confirmLabel: t('common.delete'),
     cancelLabel: t('common.cancel')
   })
@@ -147,7 +147,7 @@ const resetLabValues = async () => {
 const resetOwnFood = async () => {
   const r = await confirm.confirm({
     title: t('settings.reset-own-food'),
-    message: t('settings.reset-own-food-description'),
+    message: `${t('settings.reset-own-food-description')} ${t('settings.export-first', { page: t('own-food.title') })}`,
     confirmLabel: t('common.delete'),
     cancelLabel: t('common.cancel')
   })
@@ -164,7 +164,11 @@ const resetOwnFood = async () => {
 const handleDeleteAccount = async () => {
   const r = await confirm.confirm({
     title: t('settings.delete-account'),
-    message: t('settings.delete-account-description'),
+    message: `${t('settings.delete-account-description')} ${t('settings.export-first-account', {
+      report: t('diet-report.title'),
+      blood: t('blood-values.title'),
+      food: t('own-food.title')
+    })}`,
     confirmLabel: t('common.delete'),
     cancelLabel: t('common.cancel')
   })

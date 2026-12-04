@@ -5,7 +5,7 @@ import { defineAuthedHandler } from '../../utils/handler'
 import { licenseFlags } from '../../utils/license'
 
 // Daily estimate limits per tier
-const BASE_DAILY_ESTIMATE_LIMIT = 20
+const BASE_DAILY_ESTIMATE_LIMIT = 25
 const PREMIUM_AI_DAILY_ESTIMATE_LIMIT = 100
 const FREE_USER_DAILY_ESTIMATE_LIMIT = 3
 
