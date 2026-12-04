@@ -72,6 +72,7 @@ export interface LabValue {
   date: string
   phe?: number | null
   tyrosine?: number | null
+  note?: string | null
   createdAt?: number
   updatedAt?: number
 }

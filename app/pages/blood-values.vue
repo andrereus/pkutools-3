@@ -19,6 +19,7 @@ import {
   type SortingState
 } from '@tanstack/vue-table'
 import { h, ref, computed } from 'vue'
+import { LucideStickyNote } from '@lucide/vue'
 import { dataTableFeatures, valueUpdater } from '@/lib/table-utils'
 import DataTableColumnHeader from '@/components/DataTableColumnHeader.vue'
 import DataTablePagination from '@/components/DataTablePagination.vue'
@@ -34,6 +35,7 @@ interface EditedLabValue {
   date: string
   phe?: FieldValue
   tyrosine?: FieldValue
+  note?: string | null
 }
 
 // The periods offered for the summary and the charts. 'all' has no cutoff.
@@ -73,7 +75,8 @@ const editedKey = ref<string | null>(null)
 const defaultItem: EditedLabValue = {
   date: format(new Date(), 'yyyy-MM-dd'),
   phe: null,
-  tyrosine: null
+  tyrosine: null,
+  note: null
 }
 
 const editedItem = ref<EditedLabValue>({ ...defaultItem })
@@ -227,7 +230,21 @@ const columns: ColumnDef<typeof dataTableFeatures, ListedLabValue>[] = [
       })
     },
     cell: ({ row }) => {
-      return h('div', getlocalDate(row.original.date))
+      const { date, note } = row.original
+      return h('div', [
+        getlocalDate(date),
+        note
+          ? h(
+              'span',
+              {
+                class:
+                  'inline-flex items-center align-middle rounded-full bg-sky-100 px-2 py-1 text-xs font-medium text-sky-800 dark:bg-sky-900/30 dark:text-sky-300 ml-1',
+                title: note
+              },
+              [h(LucideStickyNote, { class: 'h-3.5 w-3.5' })]
+            )
+          : null
+      ])
     },
     sortFn: (rowA, rowB) => {
       const dateA = parseISO(rowA.original.date)
@@ -596,6 +613,7 @@ const deleteItem = async () => {
             date: deletedItem.date,
             phe: deletedItem.phe || null,
             tyrosine: deletedItem.tyrosine || null,
+            note: deletedItem.note || null,
             createdAt: deletedItem.createdAt,
             updatedAt: deletedItem.updatedAt
           })
@@ -638,6 +656,7 @@ const save = async () => {
   const entryDate = editedItem.value.date
   const entryPhe = editedItem.value.phe ? Number(editedItem.value.phe) : null
   const entryTyrosine = editedItem.value.tyrosine ? Number(editedItem.value.tyrosine) : null
+  const entryNote = editedItem.value.note?.trim() || null
 
   // Empty and 0 both count as not entered; a reading needs Phe or tyrosine
   if (entryPhe === null && entryTyrosine === null) {
@@ -653,14 +672,16 @@ const save = async () => {
         entryKey: entryKey,
         date: entryDate,
         phe: entryPhe,
-        tyrosine: entryTyrosine
+        tyrosine: entryTyrosine,
+        note: entryNote
       })
     } else {
       // Add new entry
       await saveLabValue({
         date: entryDate,
         phe: entryPhe,
-        tyrosine: entryTyrosine
+        tyrosine: entryTyrosine,
+        note: entryNote
       })
     }
     notifications.success(t('common.saved'))
@@ -689,12 +710,17 @@ const exportLabValues = async () => {
   })
   if (r === true) {
     let csvContent = 'data:text/csv;charset=utf-8,'
-    csvContent += 'Date,Phe,Tyr\n'
+    csvContent += 'Date,Phe,Tyr,Note\n'
 
     labValues.value.forEach((entry) => {
       const date = formatISO(parseISO(entry.date), { representation: 'date' })
       const row =
-        [escapeCSV(date), escapeCSV(entry.phe), escapeCSV(entry.tyrosine)].join(',') + '\n'
+        [
+          escapeCSV(date),
+          escapeCSV(entry.phe),
+          escapeCSV(entry.tyrosine),
+          escapeCSV(entry.note || '')
+        ].join(',') + '\n'
       csvContent += row
     })
     triggerDownload(csvContent)
@@ -958,21 +984,29 @@ defineOgImage('Default', {
         @delete="deleteItem"
         @close="close"
       >
-        <DateInput v-model="editedItem.date" id-name="date" :label="$t('blood-values.date')" />
+        <NoteInput v-model="editedItem.note">
+          <DateInput v-model="editedItem.date" id-name="date" :label="$t('blood-values.date')" />
+        </NoteInput>
 
-        <NumberInput
-          v-model.number="editedItem.phe"
-          id-name="phe"
-          :label="$t('blood-values.phe') + (settings.labUnit === 'mgdl' ? ' (mg/dL)' : ' (µmol/L)')"
-        />
+        <!-- items-end keeps the inputs aligned when one label wraps -->
+        <div class="grid grid-cols-2 items-end gap-x-4">
+          <NumberInput
+            v-model.number="editedItem.phe"
+            id-name="phe"
+            :label="
+              $t('blood-values.phe-header') +
+              (settings.labUnit === 'mgdl' ? ' (mg/dL)' : ' (µmol/L)')
+            "
+          />
 
-        <NumberInput
-          v-model.number="editedItem.tyrosine"
-          id-name="tyrosine"
-          :label="
-            $t('blood-values.tyrosine') + (settings.labUnit === 'mgdl' ? ' (mg/dL)' : ' (µmol/L)')
-          "
-        />
+          <NumberInput
+            v-model.number="editedItem.tyrosine"
+            id-name="tyrosine"
+            :label="
+              $t('blood-values.tyrosine') + (settings.labUnit === 'mgdl' ? ' (mg/dL)' : ' (µmol/L)')
+            "
+          />
+        </div>
 
         <p class="text-sm mt-4">{{ $t('blood-values.unit-info') }}</p>
       </ModalDialog>

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-// The optional note of a food, shared by the tools and the food dialogs. It is
-// behind a button next to the food's name, which goes in the slot. Both the name
-// and the button have a bottom margin of mb-3, which keeps the two level.
+// The optional note of a food or a blood value, shared by the tools and the
+// dialogs. It is behind a button next to the first field, the food's name or the
+// reading's date, which goes in the slot. Both the field and the button have a
+// bottom margin of mb-3, which keeps the two level.
 defineProps({
   // False where no note can be saved, which leaves only the name.
   showNote: { type: Boolean, default: true }

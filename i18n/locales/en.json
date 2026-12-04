@@ -330,7 +330,6 @@
     "description": "Track your blood values on a chart.",
     "tab-title": "Blood Values",
     "date": "Date",
-    "phe": "Phenylalanine",
     "phe-header": "Phe",
     "tyrosine": "Tyrosine",
     "tyrosine-header": "Tyr",

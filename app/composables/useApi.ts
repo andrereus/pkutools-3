@@ -180,6 +180,7 @@ export const useApi = () => {
     date: string
     phe?: number | null
     tyrosine?: number | null
+    note?: string | null
     createdAt?: number // Only for undo-restore: preserves the original timestamps
     updatedAt?: number
   }): Promise<{ success: boolean; key?: string }> =>
@@ -190,13 +191,16 @@ export const useApi = () => {
     date: string
     phe?: number | null
     tyrosine?: number | null
+    // null removes the note: the update merges, so a left-out note would stay
+    note: string | null
   }): Promise<{ success: boolean; key?: string }> =>
     request('/api/lab-values/update', 'Update lab value', 'POST', {
       entryKey: data.entryKey,
       data: {
         date: data.date,
         phe: data.phe,
-        tyrosine: data.tyrosine
+        tyrosine: data.tyrosine,
+        note: data.note
       }
     })
 

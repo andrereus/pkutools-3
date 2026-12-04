@@ -132,6 +132,7 @@ export const LabValueSchema = z
     date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date format'),
     phe: numeric(z.number().positive('Phe value must be positive').nullable().optional()),
     tyrosine: numeric(z.number().positive('Tyrosine value must be positive').nullable().optional()),
+    note: z.string().max(500, 'Note is too long').nullable().optional(),
     ...timestampFields
   })
   // Loose `!= null` so an omitted (undefined) field counts as "not provided"
