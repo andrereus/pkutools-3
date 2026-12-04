@@ -84,23 +84,37 @@ const labValuesLoading = useUserDataLoading(() => store.labValuesLoaded && store
 const labValues = computed(() => store.labValues)
 const settings = computed(() => store.settings)
 
-// Period picker for the summary card.
-const summaryPeriod = ref<Period>('all')
-const SUMMARY_PERIODS = ['1m', '3m', '6m', 'all'] as const
-const summaryLabValues = computed(() => {
-  const months = PERIOD_MONTHS[summaryPeriod.value]
+// Date range for the averages card and the charts, mirroring the diet report's
+// range buttons. Blood tests are infrequent, so the steps are 1M/3M/6M/ALL (no
+// weekly options). A range counts back from the newest reading, so it holds the
+// latest readings even after a long gap between tests.
+const period = ref<Period>('all')
+const PERIODS = ['1m', '3m', '6m', 'all'] as const
+
+const sortedLabDates = computed(() =>
+  labValues.value.map((o) => parseISO(o.date)).sort((a, b) => a.getTime() - b.getTime())
+)
+const oldestLabDate = computed(() => sortedLabDates.value[0] ?? new Date())
+const newestLabDate = computed(
+  () => sortedLabDates.value[sortedLabDates.value.length - 1] ?? new Date()
+)
+
+const periodLabValues = computed(() => {
+  const months = PERIOD_MONTHS[period.value]
   if (!months) return labValues.value
-  const cutoff = subMonths(new Date(), months)
+  const cutoff = subMonths(newestLabDate.value, months)
   return labValues.value.filter((o) => parseISO(o.date) >= cutoff)
 })
 
-// Time-in-range stats for one analyte over the given readings. Returns null when
-// there are no readings (e.g. none fall in the selected period).
+// Average and target-range counts for one analyte over the given readings.
+// Returns null when there are no readings (e.g. none fall in the selected period).
 // Partial ranges are supported (e.g. only a minimum, as is common for tyrosine).
 const rangeStats = (list: LabValue[], key: Analyte, min: number | null, max: number | null) => {
   const withVal = list.filter((o) => o[key] != null)
   const total = withVal.length
   if (total === 0) return null
+  const status = (v: number) =>
+    max != null && v > max ? 'above' : min != null && v < min ? 'below' : 'in'
   let inRange = 0
   let above = 0
   let below = 0
@@ -110,36 +124,49 @@ const rangeStats = (list: LabValue[], key: Analyte, min: number | null, max: num
     // Filtered above, so the value is there.
     const v = o[key]!
     sum += v
-    if (max != null && v > max) above++
-    else if (min != null && v < min) below++
+    const s = status(v)
+    if (s === 'above') above++
+    else if (s === 'below') below++
     else inRange++
     if (!last || parseISO(o.date) > parseISO(last.date)) last = o
   }
-  const pct = (n: number) => Math.round((n / total) * 100)
+  // One decimal in mg/dL; µmol/L readings are whole numbers, and so is their average.
+  const factor = settings.value.labUnit === 'mgdl' ? 10 : 1
+  const avg = Math.round((sum / total) * factor) / factor
   // The loop ran at least once and set `last`, which has the value.
   const lastVal = last![key]!
-  const lastStatus =
-    max != null && lastVal > max ? 'above' : min != null && lastVal < min ? 'below' : 'in'
   return {
     total,
-    inRangePct: pct(inRange),
-    abovePct: pct(above),
-    belowPct: pct(below),
-    avg: Math.round((sum / total) * 10) / 10,
+    inRange,
+    above,
+    below,
+    avg,
+    avgStatus: status(avg),
     lastVal,
-    lastStatus
+    lastStatus: status(lastVal)
   }
 }
 
+// The target as text: a range, or the one bound that is set.
+const targetText = (min: number | null, max: number | null) =>
+  min != null && max != null ? `${min}–${max}` : min != null ? `≥ ${min}` : `≤ ${max}`
+
 // One block per analyte that has a target set and at least one reading ever, so
-// the card (and its period picker) stay visible even when the chosen period has
-// no readings. `stats` is then null and the block shows a "no readings" note.
+// the card stays visible even when the chosen period has no readings. `stats` is then null and the block shows a "no readings" note.
 const summaryBlocks = computed(() => {
   const unit = settings.value.labUnit === 'mgdl' ? 'mg/dL' : 'µmol/L'
   const make = (key: Analyte, label: string, min: number | null, max: number | null) => {
     if (min == null && max == null) return null
     if (!labValues.value.some((o) => o[key] != null)) return null
-    return { key, label, unit, stats: rangeStats(summaryLabValues.value, key, min, max) }
+    return {
+      key,
+      label,
+      unit,
+      min,
+      max,
+      target: targetText(min, max),
+      stats: rangeStats(periodLabValues.value, key, min, max)
+    }
   }
   return [
     make(
@@ -333,11 +360,11 @@ const pheYAxisMax = computed(() => {
 })
 
 // Tyrosine target range — same treatment as Phe (shaded band + dotted boundary
-// lines), in the second series color that stays distinct from the accent.
+// lines).
 const tyrosineRangeAnnotations = computed(() => {
   const min = settings.value.bloodTyrMin
   const max = settings.value.bloodTyrMax
-  const color = accentPalette.value.secondary
+  const color = accentPalette.value.primary
   const dottedLine = (y: number) => ({ y, borderWidth: 2, borderColor: color, strokeDashArray: 6 })
   const annotations: YAxisAnnotation[] = []
   if (min != null && max != null) {
@@ -356,27 +383,18 @@ const tyrosineYAxisMax = computed(() => {
   return top > 0 ? Math.ceil(top * 1.1) : undefined
 })
 
-// Period selector for both charts: narrows the visible x-axis window to the last
-// N months (or all data), mirroring the diet report's range buttons. Blood tests
-// are infrequent, so the steps are 1M/3M/6M/ALL (no weekly options).
-const chartPeriod = ref<Period>('all')
-const CHART_PERIODS = ['1m', '3m', '6m', 'all'] as const
 const pheChart = ref<InstanceType<typeof VueApexCharts> | null>(null)
 const tyrosineChart = ref<InstanceType<typeof VueApexCharts> | null>(null)
-
-const sortedLabDates = computed(() =>
-  labValues.value.map((o) => parseISO(o.date)).sort((a, b) => a.getTime() - b.getTime())
-)
-const oldestLabDate = computed(() => sortedLabDates.value[0] ?? new Date())
-const newestLabDate = computed(
-  () => sortedLabDates.value[sortedLabDates.value.length - 1] ?? new Date()
-)
+// Which chart is shown. Starts on Phe at every visit.
+const shownChart = ref<Analyte>('phe')
+// The Phe/Tyr switch only appears once there is a tyrosine reading.
+const hasTyrosine = computed(() => labValues.value.some((o) => o.tyrosine != null))
 
 // X-axis window for the current period, applied in the chart options so a fresh
 // render (mount, new reading, theme toggle) already starts at the right zoom.
 // 'all' returns {} to keep ApexCharts' default padding.
 const chartXAxisRange = computed((): { min?: number; max?: number } => {
-  const months = PERIOD_MONTHS[chartPeriod.value]
+  const months = PERIOD_MONTHS[period.value]
   if (!months) return {}
   return {
     min: subMonths(newestLabDate.value, months).getTime(),
@@ -388,9 +406,9 @@ const chartXAxisRange = computed((): { min?: number; max?: number } => {
 // does), so they aren't torn down and re-rendered. 'all' zooms to the full data
 // extent so the reset actually applies — updateOptions merges, so an omitted
 // min/max would leave the previous window stuck.
-const setChartPeriod = (period: Period) => {
-  chartPeriod.value = period
-  const months = PERIOD_MONTHS[period]
+const setPeriod = (p: Period) => {
+  period.value = p
+  const months = PERIOD_MONTHS[p]
   const min = months
     ? subMonths(newestLabDate.value, months).getTime()
     : oldestLabDate.value.getTime()
@@ -539,7 +557,7 @@ const chartOptionsTyrosine = computed((): ApexOptions => {
       mode: isDark.value ? 'dark' : 'light'
     },
     fill: { opacity: 1 },
-    colors: [accentPalette.value.secondary]
+    colors: [accentPalette.value.primary]
   }
 })
 
@@ -721,8 +739,9 @@ defineOgImage('Default', {
       <PageHeader :title="$t('blood-values.title')" />
     </header>
 
-    <!-- Placeholder in the shape of the summary card, chart and table -->
+    <!-- Placeholder in the shape of the range picker, averages card, chart and table -->
     <div v-if="labValuesLoading" aria-hidden="true" class="animate-pulse">
+      <div class="mb-4 h-7 w-52 rounded-lg bg-black/5 dark:bg-white/10" />
       <div
         class="mb-6 h-36 rounded-xl bg-white dark:bg-gray-900 shadow-sm ring-1 ring-gray-200 dark:ring-gray-700"
       />
@@ -746,31 +765,28 @@ defineOgImage('Default', {
     </div>
 
     <div v-else-if="!labValuesLoading">
+      <div v-if="summaryBlocks.length || labValues.length >= 2" class="flex gap-2 mb-4">
+        <button
+          v-for="p in PERIODS"
+          :key="p"
+          type="button"
+          :class="[
+            'px-3 py-1 text-sm rounded-lg',
+            period === p ? 'bg-black/5 dark:bg-white/15' : 'text-gray-700 dark:text-gray-300'
+          ]"
+          @click="setPeriod(p)"
+        >
+          {{ p === 'all' ? 'ALL' : p.toUpperCase() }}
+        </button>
+      </div>
+
       <div
         v-if="summaryBlocks.length"
         class="rounded-xl bg-white dark:bg-gray-900 px-4 py-5 sm:p-6 shadow-sm ring-1 ring-gray-200 dark:ring-gray-700 mb-6"
       >
-        <div class="flex items-center justify-between mb-4">
-          <h3 class="text-sm font-semibold text-gray-900 dark:text-white">
-            {{ $t('blood-values.summary') }}
-          </h3>
-          <div class="flex gap-1">
-            <button
-              v-for="p in SUMMARY_PERIODS"
-              :key="p"
-              type="button"
-              :class="[
-                'px-2 py-0.5 text-xs rounded-lg',
-                summaryPeriod === p
-                  ? 'bg-black/5 dark:bg-white/15 text-gray-900 dark:text-white'
-                  : 'text-gray-500 dark:text-gray-400'
-              ]"
-              @click="summaryPeriod = p"
-            >
-              {{ p === 'all' ? 'ALL' : p.toUpperCase() }}
-            </button>
-          </div>
-        </div>
+        <h3 class="mb-4 text-sm font-semibold text-gray-900 dark:text-white">
+          {{ $t('blood-values.averages') }}
+        </h3>
         <div class="grid gap-6 sm:grid-cols-2">
           <div v-for="block in summaryBlocks" :key="block.key">
             <div class="flex items-center justify-between mb-1">
@@ -783,25 +799,27 @@ defineOgImage('Default', {
             </div>
             <template v-if="block.stats">
               <div class="flex items-baseline gap-2">
-                <span class="text-xl font-semibold text-gray-900 dark:text-white">
-                  {{ block.stats.inRangePct }}%
-                </span>
-                <span class="text-xs text-gray-500 dark:text-gray-400">
-                  {{ $t('blood-values.in-range') }}
+                <span class="text-xl font-semibold text-gray-900 dark:text-white"
+                  >∅ {{ block.stats.avg }}</span
+                >
+                <span class="text-xs text-gray-500 dark:text-gray-400">{{ block.unit }}</span>
+                <span class="text-sm" :class="statusClass(block.stats.avgStatus)">
+                  {{ statusArrow(block.stats.avgStatus) }}
                 </span>
               </div>
-              <div class="flex h-1 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700 my-2">
-                <div class="bg-amber-400" :style="{ width: block.stats.belowPct + '%' }" />
-                <div class="bg-green-500" :style="{ width: block.stats.inRangePct + '%' }" />
-                <div class="bg-red-500" :style="{ width: block.stats.abovePct + '%' }" />
-              </div>
-              <div class="flex flex-wrap gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
-                <span>∅ {{ block.stats.avg }} {{ block.unit }}</span>
-                <span v-if="block.stats.belowPct">
-                  ▼ {{ $t('blood-values.below-target') }} {{ block.stats.belowPct }}%
+              <TargetBar :value="block.stats.avg" :min="block.min" :max="block.max" />
+              <p class="text-xs text-gray-500 dark:text-gray-400">
+                {{ $t('blood-values.target-range') }} {{ block.target }} {{ block.unit }}
+              </p>
+              <div
+                class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-400"
+              >
+                <span>{{ block.stats.inRange }} {{ $t('blood-values.in-range') }}</span>
+                <span v-if="block.stats.below">
+                  ▼ {{ block.stats.below }} {{ $t('blood-values.below-target') }}
                 </span>
-                <span v-if="block.stats.abovePct">
-                  ▲ {{ $t('blood-values.above-target') }} {{ block.stats.abovePct }}%
+                <span v-if="block.stats.above">
+                  ▲ {{ block.stats.above }} {{ $t('blood-values.above-target') }}
                 </span>
                 <span :class="statusClass(block.stats.lastStatus)">
                   {{ $t('blood-values.last-reading') }}: {{ block.stats.lastVal }} {{ block.unit }}
@@ -820,38 +838,37 @@ defineOgImage('Default', {
 
       <ClientOnly>
         <div v-if="labValues.length >= 2">
-          <div class="flex gap-2 mb-4">
+          <div v-if="hasTyrosine" class="flex gap-1 mb-4">
             <button
-              v-for="p in CHART_PERIODS"
-              :key="p"
+              v-for="a in ['phe', 'tyrosine'] as const"
+              :key="a"
               type="button"
               :class="[
                 'px-3 py-1 text-sm rounded-lg',
-                chartPeriod === p
+                shownChart === a
                   ? 'bg-black/5 dark:bg-white/15'
                   : 'text-gray-700 dark:text-gray-300'
               ]"
-              @click="setChartPeriod(p)"
+              @click="shownChart = a"
             >
-              {{ p === 'all' ? 'ALL' : p.toUpperCase() }}
+              {{ $t(a === 'phe' ? 'blood-values.phe-header' : 'blood-values.tyrosine-header') }}
             </button>
           </div>
-          <p class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+          <p v-else class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
             {{ $t('blood-values.phe-header') }}
           </p>
           <VueApexCharts
+            v-if="shownChart === 'phe' || !hasTyrosine"
             ref="pheChart"
             :key="pheChartKey"
             type="line"
             height="250"
             :options="chartOptions"
             :series="graph"
-            class="mb-6"
+            class="-mb-2"
           />
-          <p class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            {{ $t('blood-values.tyrosine-header') }}
-          </p>
           <VueApexCharts
+            v-else
             ref="tyrosineChart"
             :key="tyrosineChartKey"
             type="line"

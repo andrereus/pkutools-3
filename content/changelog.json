@@ -1,5 +1,26 @@
 [
   {
+    "revision": 139,
+    "publishedAt": "2026-12-04T14:24:10.148Z",
+    "category": "improved",
+    "en": {
+      "title": "Diet Report & Blood Values",
+      "body": "The averages are now easier to read. One period applies to the averages and the chart. You can switch between the charts. Deleting the last food of a day now also deletes the day."
+    },
+    "de": {
+      "title": "Diätbericht & Blutwerte",
+      "body": "Der Durchschnitt ist jetzt leichter zu lesen. Ein Zeitraum gilt für Durchschnitt und Diagramm. Zwischen den Diagrammen kannst du umschalten. Mit dem letzten Lebensmittel eines Tages wird jetzt auch der Tag gelöscht."
+    },
+    "es": {
+      "title": "Informe de dieta & Valores de sangre",
+      "body": "Los promedios ahora son más fáciles de leer. Un mismo periodo se aplica a los promedios y al gráfico. Puedes cambiar entre los gráficos. Al eliminar el último alimento de un día, ahora también se elimina el día."
+    },
+    "fr": {
+      "title": "Rapport de régime & Valeurs sanguines",
+      "body": "Les moyennes sont maintenant plus faciles à lire. Une seule période s'applique aux moyennes et au graphique. Tu peux passer d'un graphique à l'autre. Supprimer le dernier aliment d'une journée supprime maintenant aussi la journée."
+    }
+  },
+  {
     "revision": 138,
     "publishedAt": "2026-12-03T11:01:04.745Z",
     "category": "new",

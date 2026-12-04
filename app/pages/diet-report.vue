@@ -92,9 +92,12 @@ const defaultItem: EditedDay = {
 
 const editedItem = ref<EditedDay>({ ...defaultItem })
 
+// Date range for the averages card and the charts.
 const selection = ref('all')
 // Toggle between the raw daily line and a smoothed trend line (controls both charts).
 const showTrend = ref(false)
+// Which chart is shown. Starts on Phe at every visit.
+const shownChart = ref<'phe' | 'kcal'>('phe')
 const chartRef = ref<InstanceType<typeof VueApexCharts> | null>(null)
 const chartRefKcal = ref<InstanceType<typeof VueApexCharts> | null>(null)
 
@@ -526,7 +529,7 @@ const chartOptionsKcal = computed((): ApexOptions => {
         {
           y: settings.value.maxKcal || 0,
           borderWidth: 2,
-          borderColor: accentPalette.value.secondary,
+          borderColor: accentPalette.value.primary,
           strokeDashArray: 6
         }
       ]
@@ -536,8 +539,8 @@ const chartOptionsKcal = computed((): ApexOptions => {
     },
     // Trend mode: dots are the same colour as the line.
     colors: showTrend.value
-      ? [accentPalette.value.secondary, accentPalette.value.secondary]
-      : [accentPalette.value.secondary]
+      ? [accentPalette.value.primary, accentPalette.value.primary]
+      : [accentPalette.value.primary]
   }
 })
 
@@ -599,6 +602,20 @@ const chartXAxisRange = computed((): { min?: number; max?: number } => {
   }
   return {}
 })
+
+// The days the averages card covers: the same range the charts show.
+const periodDays = computed(() => {
+  const { min } = chartXAxisRange.value
+  if (min === undefined) return completeDiary.value
+  return completeDiary.value.filter((day) => parseISO(day.date).getTime() >= min)
+})
+
+// The averages card shows once any day is not flagged incomplete, even when the
+// selected range holds none; it then shows a "no entries" note.
+const showAverages = computed(() => pheDiary.value.some((day) => !day.incomplete))
+
+// The Phe/kcal switch only appears once some day has a kcal total.
+const hasKcal = computed(() => completeDiary.value.some((day) => isReported(day.kcal)))
 
 // Methods
 
@@ -1189,8 +1206,9 @@ defineOgImage('Default', {
       <PageHeader :title="$t('diet-report.tab-title')" class="inline-block" />
     </header>
 
-    <!-- Placeholder in the shape of the averages card, chart and table -->
+    <!-- Placeholder in the shape of the range picker, averages card, chart and table -->
     <div v-if="reportLoading" aria-hidden="true" class="animate-pulse">
+      <div class="mb-4 h-7 w-64 rounded-lg bg-black/5 dark:bg-white/10" />
       <div
         class="mb-6 h-36 rounded-xl bg-white dark:bg-gray-900 shadow-sm ring-1 ring-gray-200 dark:ring-gray-700"
       />
@@ -1214,39 +1232,69 @@ defineOgImage('Default', {
     </div>
 
     <div v-else-if="!reportLoading">
-      <div class="mb-6">
-        <DietReportCard />
+      <div v-if="showAverages || pheDiary.length >= 2" class="flex gap-2 mb-4">
+        <button
+          v-for="(period, idx) in ['one_week', 'two_weeks', 'one_month', 'three_months', 'all']"
+          :key="idx"
+          :class="[
+            'px-3 py-1 text-sm rounded-lg',
+            selection === period
+              ? 'bg-black/5 dark:bg-white/15'
+              : 'text-gray-700 dark:text-gray-300'
+          ]"
+          @click="updateData(period)"
+        >
+          {{
+            period === 'one_week'
+              ? '1W'
+              : period === 'two_weeks'
+                ? '2W'
+                : period === 'one_month'
+                  ? '1M'
+                  : period === 'three_months'
+                    ? '3M'
+                    : 'ALL'
+          }}
+        </button>
+      </div>
+
+      <div v-if="showAverages" class="mb-6">
+        <DietReportCard :days="periodDays" />
       </div>
 
       <p v-if="pheDiary.length < 2" class="mb-6">{{ $t('diet-report.chart-info') }}</p>
 
       <div v-if="pheDiary.length >= 2">
         <div class="flex items-center justify-between gap-2 flex-wrap mb-4">
-          <div class="flex gap-2">
+          <div v-if="hasKcal" class="flex gap-1">
             <button
-              v-for="(period, idx) in ['one_week', 'two_weeks', 'one_month', 'three_months', 'all']"
-              :key="idx"
+              type="button"
               :class="[
                 'px-3 py-1 text-sm rounded-lg',
-                selection === period
+                shownChart === 'phe'
                   ? 'bg-black/5 dark:bg-white/15'
                   : 'text-gray-700 dark:text-gray-300'
               ]"
-              @click="updateData(period)"
+              @click="shownChart = 'phe'"
             >
-              {{
-                period === 'one_week'
-                  ? '1W'
-                  : period === 'two_weeks'
-                    ? '2W'
-                    : period === 'one_month'
-                      ? '1M'
-                      : period === 'three_months'
-                        ? '3M'
-                        : 'ALL'
-              }}
+              {{ $t('common.phe') }}
+            </button>
+            <button
+              type="button"
+              :class="[
+                'px-3 py-1 text-sm rounded-lg',
+                shownChart === 'kcal'
+                  ? 'bg-black/5 dark:bg-white/15'
+                  : 'text-gray-700 dark:text-gray-300'
+              ]"
+              @click="shownChart = 'kcal'"
+            >
+              {{ $t('common.kcal') }}
             </button>
           </div>
+          <p v-else class="text-sm font-medium text-gray-700 dark:text-gray-300">
+            {{ $t('common.phe') }}
+          </p>
 
           <div class="flex gap-1">
             <button
@@ -1273,22 +1321,18 @@ defineOgImage('Default', {
         </div>
 
         <ClientOnly>
-          <p class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            {{ $t('common.phe') }}
-          </p>
           <VueApexCharts
+            v-if="shownChart === 'phe' || !hasKcal"
             ref="chartRef"
             :key="`phe-${isDark}-${accentColor}`"
             type="area"
             height="250"
             :options="chartOptions"
             :series="graph"
-            class="mb-6"
+            class="-mb-2"
           />
-          <p class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            {{ $t('common.kcal') }}
-          </p>
           <VueApexCharts
+            v-else
             ref="chartRefKcal"
             :key="`kcal-${isDark}-${accentColor}`"
             type="area"
