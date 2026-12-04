@@ -1,5 +1,26 @@
 [
   {
+    "revision": 140,
+    "publishedAt": "2026-12-04T18:34:10.597Z",
+    "category": "improved",
+    "en": {
+      "title": "Multiple updates",
+      "body": "Blood values can now have a note. Numbers appear in the format of the app language. CSV exports are now in the app language and more compatible with Excel."
+    },
+    "de": {
+      "title": "Mehrere Updates",
+      "body": "Blutwerte können jetzt eine Notiz haben. Zahlen erscheinen im Format der App-Sprache. CSV-Exporte sind jetzt in der App-Sprache und besser mit Excel kompatibel."
+    },
+    "es": {
+      "title": "Varias novedades",
+      "body": "Los valores de sangre ahora pueden tener una nota. Los números aparecen en el formato del idioma de la app. Las exportaciones CSV ahora están en el idioma de la app y son más compatibles con Excel."
+    },
+    "fr": {
+      "title": "Plusieurs mises à jour",
+      "body": "Les valeurs sanguines peuvent maintenant avoir une note. Les nombres s'affichent au format de la langue de l'app. Les exports CSV sont maintenant dans la langue de l'app et plus compatibles avec Excel."
+    }
+  },
+  {
     "revision": 139,
     "publishedAt": "2026-12-04T14:24:10.148Z",
     "category": "improved",
