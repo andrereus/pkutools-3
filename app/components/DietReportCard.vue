@@ -39,41 +39,35 @@ const blocks = computed(() =>
 </script>
 
 <template>
+  <!-- Text styled like the diary's progress card -->
   <div
-    class="overflow-hidden rounded-xl bg-white dark:bg-gray-900 shadow-sm ring-1 ring-gray-200 dark:ring-gray-700"
+    class="py-4 px-3 sm:py-6 rounded-xl bg-white dark:bg-gray-900 shadow-sm ring-1 ring-gray-200 dark:ring-gray-700"
   >
-    <div class="px-4 py-5 sm:p-6">
-      <h3 class="mb-4 text-sm font-semibold text-gray-900 dark:text-white">
-        {{ $t('diet-report.averages') }}
-      </h3>
+    <h3
+      class="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400"
+    >
+      {{ $t('diet-report.averages') }}
+    </h3>
 
-      <div v-if="blocks.length" class="grid gap-6 sm:grid-cols-2">
-        <div v-for="block in blocks" :key="block.key">
-          <div class="flex items-center justify-between mb-1">
-            <span class="text-sm font-medium text-gray-900 dark:text-white">{{ block.label }}</span>
-            <span class="text-xs text-gray-500 dark:text-gray-400">
-              {{ block.total }} {{ $t('diet-report.days') }}
-            </span>
-          </div>
-
-          <div class="flex items-baseline gap-2">
-            <span class="text-xl font-semibold text-gray-900 dark:text-white"
-              >∅ {{ block.avg }}</span
-            >
-            <span class="text-xs text-gray-500 dark:text-gray-400">{{ block.unit }}</span>
-          </div>
-
-          <template v-if="block.target !== null">
-            <TargetBar :value="block.avg" :max="block.target" />
-            <p class="text-xs text-gray-500 dark:text-gray-400">
-              {{ $t('diet-report.target') }} {{ block.target }} {{ block.unit }}
-            </p>
-          </template>
+    <div v-if="blocks.length" class="grid gap-4 text-sm font-medium sm:grid-cols-2 sm:gap-6">
+      <div v-for="block in blocks" :key="block.key">
+        <div class="flex justify-between gap-x-2">
+          <span class="text-gray-900 dark:text-gray-300">{{ block.label }}</span>
+          <span class="text-gray-500 dark:text-gray-400">
+            {{ block.total }} {{ $t('diet-report.days') }}
+          </span>
         </div>
+        <div class="flex flex-wrap justify-between gap-x-2">
+          <span class="text-gray-900 dark:text-gray-300">∅ {{ block.avg }} {{ block.unit }}</span>
+          <span v-if="block.target !== null" class="text-gray-500 dark:text-gray-400">
+            {{ $t('diet-report.target') }} {{ block.target }} {{ block.unit }}
+          </span>
+        </div>
+        <TargetBar v-if="block.target !== null" :value="block.avg" :max="block.target" />
       </div>
-      <p v-else class="text-xs text-gray-400 dark:text-gray-500">
-        {{ $t('diet-report.no-entries-period') }}
-      </p>
     </div>
+    <p v-else class="text-sm font-medium text-gray-500 dark:text-gray-400">
+      {{ $t('diet-report.no-entries-period') }}
+    </p>
   </div>
 </template>

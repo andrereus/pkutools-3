@@ -780,40 +780,38 @@ defineOgImage('Default', {
         </button>
       </div>
 
+      <!-- Text styled like the diary's progress card -->
       <div
         v-if="summaryBlocks.length"
-        class="rounded-xl bg-white dark:bg-gray-900 px-4 py-5 sm:p-6 shadow-sm ring-1 ring-gray-200 dark:ring-gray-700 mb-6"
+        class="mb-6 py-4 px-3 sm:py-6 rounded-xl bg-white dark:bg-gray-900 shadow-sm ring-1 ring-gray-200 dark:ring-gray-700"
       >
-        <h3 class="mb-4 text-sm font-semibold text-gray-900 dark:text-white">
+        <h3
+          class="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400"
+        >
           {{ $t('blood-values.averages') }}
         </h3>
-        <div class="grid gap-6 sm:grid-cols-2">
+        <div class="grid gap-4 text-sm font-medium sm:grid-cols-2 sm:gap-6">
           <div v-for="block in summaryBlocks" :key="block.key">
-            <div class="flex items-center justify-between mb-1">
-              <span class="text-sm font-medium text-gray-900 dark:text-white">{{
-                block.label
-              }}</span>
-              <span v-if="block.stats" class="text-xs text-gray-500 dark:text-gray-400">
+            <div class="flex justify-between gap-x-2">
+              <span class="text-gray-900 dark:text-gray-300">{{ block.label }}</span>
+              <span v-if="block.stats" class="text-gray-500 dark:text-gray-400">
                 {{ block.stats.total }} {{ $t('blood-values.readings') }}
               </span>
             </div>
             <template v-if="block.stats">
-              <div class="flex items-baseline gap-2">
-                <span class="text-xl font-semibold text-gray-900 dark:text-white"
-                  >∅ {{ block.stats.avg }}</span
-                >
-                <span class="text-xs text-gray-500 dark:text-gray-400">{{ block.unit }}</span>
-                <span class="text-sm" :class="statusClass(block.stats.avgStatus)">
-                  {{ statusArrow(block.stats.avgStatus) }}
+              <div class="flex flex-wrap justify-between gap-x-2">
+                <span class="text-gray-900 dark:text-gray-300">
+                  ∅ {{ block.stats.avg }} {{ block.unit }}
+                  <span :class="statusClass(block.stats.avgStatus)">
+                    {{ statusArrow(block.stats.avgStatus) }}
+                  </span>
+                </span>
+                <span class="text-gray-500 dark:text-gray-400">
+                  {{ $t('blood-values.target-range') }} {{ block.target }} {{ block.unit }}
                 </span>
               </div>
               <TargetBar :value="block.stats.avg" :min="block.min" :max="block.max" />
-              <p class="text-xs text-gray-500 dark:text-gray-400">
-                {{ $t('blood-values.target-range') }} {{ block.target }} {{ block.unit }}
-              </p>
-              <div
-                class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-400"
-              >
+              <div class="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-gray-500 dark:text-gray-400">
                 <span>{{ block.stats.inRange }} {{ $t('blood-values.in-range') }}</span>
                 <span v-if="block.stats.below">
                   ▼ {{ block.stats.below }} {{ $t('blood-values.below-target') }}
@@ -827,7 +825,7 @@ defineOgImage('Default', {
                 </span>
               </div>
             </template>
-            <p v-else class="text-xs text-gray-400 dark:text-gray-500 mt-1">
+            <p v-else class="text-gray-500 dark:text-gray-400">
               {{ $t('blood-values.no-readings-period') }}
             </p>
           </div>

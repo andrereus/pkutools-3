@@ -32,7 +32,7 @@ const dotLeft = computed(() => {
 <template>
   <div
     v-if="scale"
-    class="relative my-3 h-1.5 rounded-full bg-gray-200 dark:bg-gray-700"
+    class="relative mt-3 h-1.5 rounded-full bg-gray-200 dark:bg-gray-700"
     aria-hidden="true"
   >
     <div v-if="scale.band" class="absolute inset-y-0 left-1/3 w-1/3 bg-sky-500/30" />

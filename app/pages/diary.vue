@@ -1051,49 +1051,56 @@ defineOgImage('Default', {
                 </div>
               </div>
 
-              <!-- Bars view -->
-              <div v-else-if="progressStyle === 'bars'" class="py-2">
-                <div class="text-sm flex justify-between">
-                  <span>{{ pheResult }} Phe {{ $t('app.total') }}</span>
-                  <span v-if="settings?.maxPhe"
-                    >{{ Math.abs(pheRemaining) }} Phe
-                    {{ pheRemaining < 0 ? $t('app.over') : $t('app.left') }}</span
-                  >
-                  <NuxtLink
-                    v-if="!settings?.maxPhe"
-                    class="font-medium text-sky-600 hover:underline dark:text-sky-400"
-                    :to="$localePath('settings')"
-                    >{{ $t('diary.set-phe') }}</NuxtLink
-                  >
-                </div>
-                <div
-                  class="relative w-full rounded-full overflow-hidden h-1 mt-2"
-                  :class="pheBar.over ? 'bg-sky-500' : 'bg-gray-200 dark:bg-gray-700'"
-                >
+              <!-- Bars view: Phe and kcal stacked, side by side from sm up -->
+              <div
+                v-else-if="progressStyle === 'bars'"
+                class="py-2 grid gap-2 sm:grid-cols-2 sm:gap-6"
+              >
+                <div>
+                  <div class="text-sm flex justify-between">
+                    <span>{{ pheResult }} Phe {{ $t('app.total') }}</span>
+                    <span v-if="settings?.maxPhe"
+                      >{{ Math.abs(pheRemaining) }} Phe
+                      {{ pheRemaining < 0 ? $t('app.over') : $t('app.left') }}</span
+                    >
+                    <NuxtLink
+                      v-if="!settings?.maxPhe"
+                      class="font-medium text-sky-600 hover:underline dark:text-sky-400"
+                      :to="$localePath('settings')"
+                      >{{ $t('diary.set-phe') }}</NuxtLink
+                    >
+                  </div>
                   <div
-                    class="h-full rounded-full transition-[width] duration-500 ease-out"
-                    :class="pheBar.over ? 'ml-auto bg-sky-700' : 'bg-sky-500'"
-                    :style="{ width: `${pheBar.width}%` }"
-                  />
-                </div>
-                <div class="text-sm flex justify-between mt-2">
-                  <span>{{ kcalResult }} {{ $t('common.kcal') }} {{ $t('app.total') }}</span>
-                  <span v-if="settings?.maxKcal"
-                    >{{ Math.abs(kcalRemaining) }} {{ $t('common.kcal') }}
-                    {{ kcalRemaining < 0 ? $t('app.over') : $t('app.left') }}</span
+                    class="relative w-full rounded-full overflow-hidden h-1 mt-2"
+                    :class="pheBar.over ? 'bg-sky-500' : 'bg-gray-200 dark:bg-gray-700'"
                   >
+                    <div
+                      class="h-full rounded-full transition-[width] duration-500 ease-out"
+                      :class="pheBar.over ? 'ml-auto bg-sky-700' : 'bg-sky-500'"
+                      :style="{ width: `${pheBar.width}%` }"
+                    />
+                  </div>
                 </div>
-                <!-- Without a calorie requirement only the total shows; Settings is one tap away -->
-                <div
-                  v-if="settings?.maxKcal"
-                  class="relative w-full rounded-full overflow-hidden h-1 mt-2"
-                  :class="kcalBar.over ? 'bg-sky-500' : 'bg-gray-200 dark:bg-gray-700'"
-                >
+                <div>
+                  <div class="text-sm flex justify-between">
+                    <span>{{ kcalResult }} {{ $t('common.kcal') }} {{ $t('app.total') }}</span>
+                    <span v-if="settings?.maxKcal"
+                      >{{ Math.abs(kcalRemaining) }} {{ $t('common.kcal') }}
+                      {{ kcalRemaining < 0 ? $t('app.over') : $t('app.left') }}</span
+                    >
+                  </div>
+                  <!-- Without a calorie requirement only the total shows; Settings is one tap away -->
                   <div
-                    class="h-full rounded-full transition-[width] duration-500 ease-out"
-                    :class="kcalBar.over ? 'ml-auto bg-sky-700' : 'bg-sky-500'"
-                    :style="{ width: `${kcalBar.width}%` }"
-                  />
+                    v-if="settings?.maxKcal"
+                    class="relative w-full rounded-full overflow-hidden h-1 mt-2"
+                    :class="kcalBar.over ? 'bg-sky-500' : 'bg-gray-200 dark:bg-gray-700'"
+                  >
+                    <div
+                      class="h-full rounded-full transition-[width] duration-500 ease-out"
+                      :class="kcalBar.over ? 'ml-auto bg-sky-700' : 'bg-sky-500'"
+                      :style="{ width: `${kcalBar.width}%` }"
+                    />
+                  </div>
                 </div>
               </div>
 
