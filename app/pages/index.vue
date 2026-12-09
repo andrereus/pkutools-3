@@ -225,7 +225,7 @@ defineOgImage('Default', {
     <!-- Logo, name and food search on top, the app section follows below -->
     <div class="px-6 pt-2 pb-7 sm:pt-14 sm:pb-10 lg:px-8 lg:pt-12">
       <div ref="brand" class="flex items-center justify-center gap-3 sm:gap-4">
-        <img class="h-12 w-12 sm:h-14 sm:w-14" src="~/assets/pkutools-logo.svg" alt="" />
+        <img class="h-10 w-10 sm:h-12 sm:w-12" src="~/assets/pkutools-logo.svg" alt="" />
         <span class="text-3xl font-medium tracking-tight text-gray-900 dark:text-white sm:text-4xl">
           PKU Tools
         </span>
