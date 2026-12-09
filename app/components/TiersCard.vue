@@ -67,7 +67,7 @@ const tiers = computed(() => [
       :key="tier.id"
       :class="[
         tier.featured ? 'relative' : '',
-        'rounded-xl p-8 lg:px-6 ring-1 ring-gray-200 dark:ring-gray-700'
+        'rounded-xl bg-white p-8 lg:px-6 ring-1 ring-gray-200 dark:bg-gray-900 dark:ring-gray-700'
       ]"
     >
       <h3

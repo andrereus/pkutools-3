@@ -27,6 +27,23 @@ const store = useStore()
 const { locale, locales, setLocale } = useI18n()
 const route = useRoute()
 const localePath = useLocalePath()
+const getRouteBaseName = useRouteBaseName()
+
+// The landing page shows the logo and app name above its search box, so the bar
+// shows them only once those have scrolled out of view. It offers the tools
+// itself, so it has no tabs either; signed-in users are sent on to the diary
+// from there.
+const isLandingPage = computed(() => getRouteBaseName(route) === 'index')
+const landingBrandVisible = useLandingBrandVisible()
+const showBarBrand = computed(() => !isLandingPage.value || !landingBrandVisible.value)
+
+// At the very top of the landing page the bar has no glass, so its buttons sit
+// on the search section. The glass returns as soon as the page scrolls under it.
+const pageAtTop = ref(true)
+const updatePageAtTop = () => {
+  pageAtTop.value = window.scrollY <= 0
+}
+const flatBar = computed(() => isLandingPage.value && pageAtTop.value)
 
 // Notifications - make it available globally via provide/inject pattern
 const notifications = useNotifications()
@@ -137,10 +154,12 @@ const footerNavigation = computed(() => {
   }
 })
 
+// Compared without the query, so a page opened with one, such as Food Search
+// with ?q=, still marks its tab
 const isTabActive = computed(() => (item: { route: string }) => {
   // Home-Tab aktiv für index und diary
   const homeRoutes = [localePath('index'), localePath('diary')]
-  if (homeRoutes.includes(route.fullPath) && homeRoutes.includes(localePath(item.route))) {
+  if (homeRoutes.includes(route.path) && homeRoutes.includes(localePath(item.route))) {
     return true
   }
   // Hinzufügen-Tab aktiv für food-search, barcode-scanner und phe-calculator NUR wenn der Nutzer angemeldet ist
@@ -151,12 +170,12 @@ const isTabActive = computed(() => (item: { route: string }) => {
       localePath('phe-calculator'),
       localePath('ai-calculator')
     ]
-    if (addTabRoutes.includes(route.fullPath) && addTabRoutes.includes(localePath(item.route))) {
+    if (addTabRoutes.includes(route.path) && addTabRoutes.includes(localePath(item.route))) {
       return true
     }
   }
   // Standard: exakte Übereinstimmung
-  return route.fullPath === localePath(item.route)
+  return route.path === localePath(item.route)
 })
 
 // Methods
@@ -177,6 +196,13 @@ onMounted(() => {
 
   // Set showCookieBanner based on localStorage
   showCookieBanner.value = !localStorage.getItem('cookie_consent')
+
+  updatePageAtTop()
+  window.addEventListener('scroll', updatePageAtTop, { passive: true })
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', updatePageAtTop)
 })
 
 // Onboarding check for every sign-in path, including the in-page buttons and
@@ -236,6 +262,7 @@ const handleCookieConsent = (consent: 'yes' | 'no') => {
     <div
       as="nav"
       class="fixed top-0 left-0 right-0 z-50 liquid-glass-top"
+      :class="{ 'liquid-glass-top-flat': flatBar }"
       style="padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right)"
     >
       <div class="mx-auto max-w-7xl px-2 sm:px-4 lg:px-8">
@@ -297,7 +324,10 @@ const handleCookieConsent = (consent: 'yes' | 'no') => {
           <div class="flex flex-1 items-stretch justify-start ml-3">
             <NuxtLink
               :to="userIsAuthenticated ? $localePath('diary') : $localePath('index')"
-              class="flex shrink-0 items-center"
+              class="flex shrink-0 items-center transition-opacity duration-200 motion-reduce:transition-none"
+              :class="showBarBrand ? 'opacity-100' : 'pointer-events-none opacity-0'"
+              :tabindex="showBarBrand ? undefined : -1"
+              :aria-hidden="showBarBrand ? undefined : 'true'"
             >
               <img class="h-8 w-auto mr-3" src="~/assets/pkutools-logo.svg" alt="PKU Tools Logo" />
               <span class="dark:text-white">PKU Tools</span>
@@ -506,6 +536,7 @@ const handleCookieConsent = (consent: 'yes' | 'no') => {
           </div>
 
           <nav
+            v-if="!isLandingPage"
             class="hidden lg:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 items-center space-x-1"
             aria-label="Global"
           >
@@ -546,9 +577,9 @@ const handleCookieConsent = (consent: 'yes' | 'no') => {
       </div>
     </div>
 
-    <div class="pb-24 lg:pb-10 grow pt-20 lg:pt-16">
+    <div class="grow pt-20 lg:pt-16" :class="isLandingPage ? 'pb-10' : 'pb-24 lg:pb-10'">
       <main>
-        <div class="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:py-8 lg:px-8">
+        <div class="mx-auto max-w-7xl px-4 pt-6 pb-4 sm:px-6 lg:pt-12 lg:pb-8 lg:px-8">
           <!-- Outside the page, so the tool row stays in place between tools. It
                floats above its reserved space, so it never pushes a sliding page -->
           <div class="relative" :class="{ 'pt-17': showToolSwitcher }">
@@ -638,6 +669,7 @@ const handleCookieConsent = (consent: 'yes' | 'no') => {
 
     <!-- Bottom navigation (mobile) -->
     <div
+      v-if="!isLandingPage"
       class="fixed bottom-0 left-0 right-0 z-50 lg:hidden"
       style="padding-bottom: env(safe-area-inset-bottom)"
     >
@@ -683,7 +715,12 @@ const handleCookieConsent = (consent: 'yes' | 'no') => {
 
     <div
       v-if="showCookieBanner"
-      class="fixed inset-x-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] lg:bottom-4 mx-auto z-50 max-w-md lg:max-w-xl liquid-glass rounded-2xl px-4 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3"
+      class="fixed inset-x-4 lg:bottom-4 mx-auto z-50 max-w-md lg:max-w-xl liquid-glass rounded-2xl px-4 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3"
+      :class="
+        isLandingPage
+          ? 'bottom-[calc(1rem+env(safe-area-inset-bottom,0px))]'
+          : 'bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))]'
+      "
     >
       <span class="text-gray-800 dark:text-gray-100 text-sm">
         {{ $t('cookie-consent.message') }}
@@ -773,6 +810,30 @@ const handleCookieConsent = (consent: 'yes' | 'no') => {
 
 :is(.dark *) .liquid-glass-top::before {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.04) 100%);
+}
+
+/* Without glass at the top of the landing page. The faint background-color
+   stays, so Safari keeps taking its top bar color from it. These rules come
+   after the dark ones so they win at the same specificity. */
+.liquid-glass-top,
+.liquid-glass-top::before {
+  transition-property: box-shadow, opacity;
+  transition-duration: 200ms;
+}
+
+.liquid-glass-top.liquid-glass-top-flat {
+  box-shadow: none;
+}
+
+.liquid-glass-top-flat::before {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .liquid-glass-top,
+  .liquid-glass-top::before {
+    transition: none;
+  }
 }
 
 /* Liquid Glass - Bottom navigation */

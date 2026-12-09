@@ -12,6 +12,7 @@ import {
   parseReference
 } from '../utils/nutrition'
 import type { FieldValue } from '../types/form'
+import { dayQuery } from '../utils/diary-day'
 
 // The nutrient fields both reference databases ship, null where a database
 // has no value.
@@ -64,6 +65,7 @@ interface SearchFood {
 }
 
 const store = useStore()
+const route = useRoute()
 const { t, locale } = useI18n()
 const { formatNumber } = useNumberFormat()
 const dialog = ref<InstanceType<typeof ModalDialog> | null>(null)
@@ -73,7 +75,8 @@ const { addFoodItemToDiary } = useApi()
 const { ensureEmojiForLogEntry } = useFoodEmoji()
 
 // Reactive state
-const search = ref('')
+// A search started elsewhere, such as the landing page, arrives as ?q=
+const search = ref(typeof route.query.q === 'string' ? route.query.q : '')
 const phe = ref<number | null>(null)
 const weight = ref<FieldValue>(100)
 const name = ref('')
@@ -221,7 +224,7 @@ const save = async () => {
     notifications.success(t('common.saved'))
     // Close dialog and navigate after successful save
     dialog.value?.closeDialog()
-    navigateTo(localePath('diary'))
+    navigateTo(localePath({ name: 'diary', query: dayQuery(selectedDate.value) }))
   } catch (error) {
     console.error('Save error:', error)
   } finally {
@@ -344,6 +347,7 @@ watch(ownFood, () => {
 
 // Preload data and index so the first search is instant
 onMounted(() => {
+  if (search.value) searchFood()
   loadFoodData()
     .then(() => {
       if (!fuseInstance.value) {

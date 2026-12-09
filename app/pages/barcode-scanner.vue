@@ -18,6 +18,7 @@ import {
   type FoodType
 } from '../utils/nutrition'
 import { foodTypeFromCategories } from '../utils/food-category'
+import { dayQuery } from '../utils/diary-day'
 
 // The parts of an Open Food Facts product the scanner reads. The data is
 // community-edited, so nutrient values are checked where they are used.
@@ -526,7 +527,7 @@ const save = async () => {
     })
     reportSaved(ownFoodOutcome)
     // Navigate after successful save
-    navigateTo(localePath('diary'))
+    navigateTo(localePath({ name: 'diary', query: dayQuery(entryDate) }))
   } catch (error) {
     // The food is already in Own Food, so a retry must not save it a second
     // time. Unticking happens here rather than the moment it was written: on the

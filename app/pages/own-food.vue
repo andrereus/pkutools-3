@@ -32,6 +32,7 @@ import {
   proteinPheReference
 } from '../utils/nutrition'
 import { toCsv, type CsvCell } from '../utils/csv'
+import { dayQuery } from '../utils/diary-day'
 
 type ListedOwnFood = Listed<OwnFood>
 
@@ -521,7 +522,7 @@ const add = async () => {
     })
     notifications.success(t('common.saved'))
     dialog2.value?.closeDialog()
-    navigateTo(localePath('diary'))
+    navigateTo(localePath({ name: 'diary', query: dayQuery(selectedDate.value) }))
   } catch (error) {
     console.error('Save error:', error)
   } finally {

@@ -109,11 +109,11 @@ onBeforeUnmount(() => {
 
     <!-- Device: iPhone bezel on small viewports, plain on md+ -->
     <div
-      class="rounded-[2.75rem] bg-gray-900 p-2 shadow-lg ring-1 ring-black/5 md:rounded-xl md:bg-transparent md:p-0 md:shadow-none md:ring-0"
+      class="rounded-[2.75rem] bg-gray-900 p-2 shadow-lg ring-1 ring-black/5 md:rounded-xl md:bg-transparent md:p-0 md:shadow-none md:ring-0 dark:max-md:bg-black dark:ring-white/10"
     >
       <!-- Screen -->
       <div
-        class="relative overflow-hidden rounded-[2.25rem] bg-white md:rounded-xl md:shadow-lg md:ring-1 md:ring-gray-900/5 dark:bg-gray-900 dark:md:ring-white/10"
+        class="relative overflow-hidden rounded-[2.25rem] bg-gray-50 md:rounded-xl md:shadow-lg md:ring-1 md:ring-gray-900/5 dark:bg-gray-950 dark:md:ring-white/10"
       >
         <!-- Dynamic Island (mobile) -->
         <div
@@ -144,7 +144,7 @@ onBeforeUnmount(() => {
 
         <!-- Browser chrome (md+) -->
         <div
-          class="hidden h-10 items-center gap-2 border-b border-gray-100 bg-gray-50 px-4 md:flex dark:border-white/10 dark:bg-gray-800/60"
+          class="hidden h-10 items-center gap-2 border-b border-gray-200 bg-gray-100 px-4 md:flex dark:border-white/10 dark:bg-gray-800/60"
         >
           <span class="h-3 w-3 rounded-full bg-red-400/80" aria-hidden="true" />
           <span class="h-3 w-3 rounded-full bg-amber-400/80" aria-hidden="true" />
@@ -159,7 +159,7 @@ onBeforeUnmount(() => {
 
         <!-- In-app header (shared) -->
         <div
-          class="flex items-center justify-between border-b border-gray-100 px-5 py-3 dark:border-white/10"
+          class="flex items-center justify-between border-b border-gray-200 px-5 py-3 dark:border-white/10"
         >
           <div class="flex items-center gap-2">
             <img class="h-5 w-auto" src="~/assets/pkutools-logo.svg" alt="PKU Tools" />
@@ -194,7 +194,7 @@ onBeforeUnmount(() => {
 
                 <!-- Plain-language input (the AI calculator's single-line input) -->
                 <div
-                  class="flex h-9 items-center overflow-hidden rounded-xl bg-gray-100 px-3 dark:bg-gray-800"
+                  class="flex h-9 items-center overflow-hidden rounded-xl bg-white px-3 ring-1 ring-gray-900/5 dark:bg-gray-800 dark:ring-0"
                 >
                   <span class="truncate text-sm text-gray-900 dark:text-white">{{ typed }}</span>
                   <span
@@ -220,7 +220,7 @@ onBeforeUnmount(() => {
 
                 <!-- AI result row (rises in after the estimate) -->
                 <div
-                  class="demo-result mt-4 flex items-center gap-3 rounded-xl bg-gray-50 px-3 py-3 ring-1 ring-gray-900/5 dark:bg-gray-800/60 dark:ring-white/10"
+                  class="demo-result mt-4 flex items-center gap-3 rounded-xl bg-white px-3 py-3 ring-1 ring-gray-900/5 dark:bg-gray-800/60 dark:ring-white/10"
                 >
                   <span class="shrink-0 text-xl" aria-hidden="true">{{ appleEmoji }}</span>
                   <div class="min-w-0 flex-1">
@@ -248,7 +248,7 @@ onBeforeUnmount(() => {
                 </div>
                 <!-- Daily total in the diary's summary card -->
                 <div
-                  class="relative mt-3 rounded-xl bg-gray-50 px-3 py-3 ring-1 ring-gray-900/5 dark:bg-gray-800/60 dark:ring-white/10"
+                  class="relative mt-3 rounded-xl bg-white px-3 py-3 ring-1 ring-gray-900/5 dark:bg-gray-800/60 dark:ring-white/10"
                 >
                   <span class="demo-chip absolute -top-2 right-3 text-xs font-bold text-teal-500">
                     +13 mg
@@ -271,7 +271,7 @@ onBeforeUnmount(() => {
                 </div>
                 <div class="mt-4 space-y-2">
                   <div
-                    class="flex items-center gap-3 rounded-xl bg-gray-50 px-3 py-2.5 dark:bg-gray-800/60"
+                    class="flex items-center gap-3 rounded-xl bg-white px-3 py-2.5 dark:bg-gray-800/60"
                   >
                     <span class="text-lg" aria-hidden="true">{{ rollEmoji }}</span>
                     <span
@@ -300,7 +300,7 @@ onBeforeUnmount(() => {
               <!-- SCENE 2: Insights -->
               <div v-else class="flex h-full flex-col gap-3">
                 <div
-                  class="rounded-xl bg-gray-50 px-3 py-3 ring-1 ring-gray-900/5 dark:bg-gray-800/60 dark:ring-white/10"
+                  class="rounded-xl bg-white px-3 py-3 ring-1 ring-gray-900/5 dark:bg-gray-800/60 dark:ring-white/10"
                 >
                   <div class="flex items-center justify-between">
                     <span class="text-xs font-medium text-gray-500 dark:text-gray-400">
@@ -324,7 +324,7 @@ onBeforeUnmount(() => {
                   </div>
                 </div>
                 <div
-                  class="rounded-xl bg-gray-50 px-3 py-3 ring-1 ring-gray-900/5 dark:bg-gray-800/60 dark:ring-white/10"
+                  class="rounded-xl bg-white px-3 py-3 ring-1 ring-gray-900/5 dark:bg-gray-800/60 dark:ring-white/10"
                 >
                   <div class="flex items-center justify-between">
                     <span class="text-xs font-medium text-gray-500 dark:text-gray-400">

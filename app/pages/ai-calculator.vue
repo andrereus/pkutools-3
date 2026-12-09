@@ -19,6 +19,7 @@ import {
 } from '../utils/nutrition'
 import { sumOfKnown } from '#shared/utils/day-total'
 import { parseModelJson } from '../utils/model-json'
+import { dayQuery } from '../utils/diary-day'
 import type { OwnFoodSaveOutcome } from '../composables/useSaveToOwnFood'
 import type { FieldValue } from '../types/form'
 
@@ -813,7 +814,7 @@ const saveIngredients = async () => {
     }
 
     reportSavedMany(ownFoodOutcomes)
-    navigateTo(localePath('diary'))
+    navigateTo(localePath({ name: 'diary', query: dayQuery(entryDate) }))
   } catch (error) {
     console.error('Save error:', error)
   } finally {
@@ -908,7 +909,7 @@ const save = async () => {
       ...logEntry
     })
     reportSaved(ownFoodOutcome)
-    navigateTo(localePath('diary'))
+    navigateTo(localePath({ name: 'diary', query: dayQuery(entryDate) }))
   } catch (error) {
     // The food is already in Own Food, so a retry must not save it a second
     // time. Unticking happens here rather than the moment it was written: on the

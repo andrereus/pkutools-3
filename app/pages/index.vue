@@ -16,6 +16,7 @@ import {
   LucidePencilLine,
   LucidePlus,
   LucideArrowRight,
+  LucideChevronDown,
   LucideCode,
   LucideHeart,
   LucideShieldCheck,
@@ -88,6 +89,27 @@ const overviewBloodArea = `${overviewBloodPoints} 100,28 0,28`
 const store = useStore()
 const { t } = useI18n()
 const localePath = useLocalePath()
+
+// The top bar shows its logo and name once this logo and name have scrolled
+// fully under it. The margin is the bar's height.
+const brand = ref<HTMLElement | null>(null)
+const brandVisible = useLandingBrandVisible()
+let brandObserver: IntersectionObserver | null = null
+onMounted(() => {
+  if (!brand.value) return
+  brandObserver = new IntersectionObserver(
+    (entries) => {
+      const entry = entries[0]
+      if (entry) brandVisible.value = entry.isIntersecting
+    },
+    { rootMargin: '-64px 0px 0px 0px' }
+  )
+  brandObserver.observe(brand.value)
+})
+onBeforeUnmount(() => {
+  brandObserver?.disconnect()
+  brandVisible.value = true
+})
 
 // Features data (8 items for even layout: short descriptions, merged AI features)
 const features = [
@@ -200,15 +222,37 @@ defineOgImage('Default', {
 
 <template>
   <div>
-    <div class="pt-3 pb-12 sm:pt-8 sm:pb-16">
-      <div class="mx-auto max-w-7xl px-6 lg:px-8">
-        <div class="mx-auto max-w-2xl lg:text-center">
-          <h1
-            class="mt-2 text-xl font-bold tracking-tight text-gray-900 dark:text-white sm:text-2xl"
-          >
+    <!-- Logo, name and food search on top, the app section follows below -->
+    <div class="px-6 pt-2 pb-7 sm:pt-14 sm:pb-10 lg:px-8 lg:pt-12">
+      <div ref="brand" class="flex items-center justify-center gap-3 sm:gap-4">
+        <img class="h-12 w-12 sm:h-14 sm:w-14" src="~/assets/pkutools-logo.svg" alt="" />
+        <span class="text-3xl font-medium tracking-tight text-gray-900 dark:text-white sm:text-4xl">
+          PKU Tools
+        </span>
+      </div>
+      <FoodSearchBar class="mx-auto mt-8 max-w-xl sm:mt-10" />
+      <div class="mt-11 flex justify-center sm:mt-18">
+        <NuxtLink
+          :to="{ hash: '#more' }"
+          :aria-label="$t('common.more')"
+          :title="$t('common.more')"
+          class="flex h-11 w-11 items-center justify-center rounded-full text-gray-500 hover:bg-black/5 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-500 dark:focus-visible:outline-gray-400"
+        >
+          <LucideChevronDown class="h-6 w-6" aria-hidden="true" />
+        </NuxtLink>
+      </div>
+    </div>
+
+    <div
+      id="more"
+      class="w-screen ml-[calc(50%-50vw)] scroll-mt-16 bg-white dark:bg-gray-900 py-14 sm:py-20"
+    >
+      <div class="mx-auto max-w-5xl px-6 lg:px-8">
+        <div class="mx-auto max-w-2xl text-center">
+          <h1 class="text-xl font-bold tracking-tight text-gray-900 dark:text-white sm:text-2xl">
             {{ $t('app.description') }}
           </h1>
-          <p class="mt-6 text-lg leading-8 text-gray-600 dark:text-gray-400">
+          <p class="mt-4 text-lg leading-8 text-gray-600 dark:text-gray-400">
             {{ $t('app.long-description') }}
           </p>
         </div>
@@ -259,7 +303,7 @@ defineOgImage('Default', {
       </div>
     </div>
 
-    <div class="w-screen ml-[calc(50%-50vw)] bg-white dark:bg-gray-900 py-14 sm:py-20">
+    <div class="w-screen ml-[calc(50%-50vw)] py-14 sm:py-20">
       <div class="mx-auto max-w-5xl px-6 lg:px-8">
         <div class="mx-auto max-w-2xl text-center">
           <h2 class="text-xl font-bold tracking-tight text-gray-900 dark:text-white sm:text-2xl">
@@ -270,7 +314,7 @@ defineOgImage('Default', {
           </p>
         </div>
         <div
-          class="mt-10 -mx-6 overflow-hidden shadow-sm ring-1 ring-gray-900/8 dark:ring-white/10 sm:mx-auto sm:max-w-2xl sm:rounded-2xl"
+          class="mt-10 -mx-6 overflow-hidden bg-white shadow-sm ring-1 ring-gray-900/8 dark:bg-gray-900 dark:ring-white/10 sm:mx-auto sm:max-w-2xl sm:rounded-2xl"
         >
           <div
             class="grid grid-cols-[1fr_auto_1fr] items-center gap-3 bg-gray-50 px-4 py-3 dark:bg-gray-800/60 sm:px-6"
@@ -339,7 +383,7 @@ defineOgImage('Default', {
       </div>
     </div>
 
-    <div class="w-screen ml-[calc(50%-50vw)] bg-white dark:bg-gray-900 py-14 sm:py-20">
+    <div class="w-screen ml-[calc(50%-50vw)] py-14 sm:py-20">
       <div class="mx-auto max-w-5xl px-6 lg:px-8">
         <div class="grid items-center gap-10 lg:grid-cols-2">
           <div class="order-2 lg:order-1">
@@ -385,9 +429,7 @@ defineOgImage('Default', {
       </div>
     </div>
 
-    <div
-      class="w-screen ml-[calc(50%-50vw)] bg-white dark:bg-gray-900 pt-10 sm:pt-14 pb-10 sm:pb-14"
-    >
+    <div class="w-screen ml-[calc(50%-50vw)] pt-10 sm:pt-14 pb-10 sm:pb-14">
       <div class="mx-auto max-w-5xl px-6 lg:px-8">
         <div class="grid items-center gap-10 lg:grid-cols-2">
           <div class="text-center lg:text-left">
@@ -430,16 +472,16 @@ defineOgImage('Default', {
       </div>
     </div>
 
-    <div class="w-screen ml-[calc(50%-50vw)] bg-white dark:bg-gray-900 pt-8 sm:pt-10 pb-8 sm:pb-10">
+    <div class="w-screen ml-[calc(50%-50vw)] pt-8 sm:pt-10 pb-8 sm:pb-10">
       <div class="mx-auto max-w-5xl px-6 lg:px-8">
         <div class="grid items-center gap-10 lg:grid-cols-2">
           <div class="order-2 lg:order-1">
             <div
-              class="mx-auto w-full max-w-md rounded-2xl bg-gray-50 dark:bg-gray-800/60 p-5 sm:p-6 ring-1 ring-gray-900/5 dark:ring-white/10 text-left"
+              class="mx-auto w-full max-w-md rounded-2xl bg-white dark:bg-gray-900 p-5 sm:p-6 ring-1 ring-gray-900/5 dark:ring-white/10 text-left"
             >
               <!-- A saved food, with where its values came from -->
               <div
-                class="flex items-center gap-3 rounded-lg bg-white dark:bg-gray-900 px-3 py-3 ring-1 ring-gray-900/5 dark:ring-white/5"
+                class="flex items-center gap-3 rounded-lg bg-gray-50 dark:bg-gray-800/60 px-3 py-3 ring-1 ring-gray-900/5 dark:ring-white/5"
               >
                 <span class="text-lg" aria-hidden="true">🍽</span>
                 <span class="text-sm font-medium text-gray-900 dark:text-white">
@@ -472,9 +514,7 @@ defineOgImage('Default', {
       </div>
     </div>
 
-    <div
-      class="w-screen ml-[calc(50%-50vw)] bg-white dark:bg-gray-900 pt-14 sm:pt-20 pb-8 sm:pb-10"
-    >
+    <div class="w-screen ml-[calc(50%-50vw)] pt-14 sm:pt-20 pb-8 sm:pb-10">
       <div class="mx-auto max-w-5xl px-6 lg:px-8">
         <div class="grid items-center gap-10 lg:grid-cols-2">
           <div class="text-center lg:text-left">
@@ -486,7 +526,7 @@ defineOgImage('Default', {
             </p>
           </div>
           <div
-            class="mx-auto w-full max-w-md rounded-2xl bg-gray-50 dark:bg-gray-800/60 p-5 sm:p-6 ring-1 ring-gray-900/5 dark:ring-white/10 text-left"
+            class="mx-auto w-full max-w-md rounded-2xl bg-white dark:bg-gray-900 p-5 sm:p-6 ring-1 ring-gray-900/5 dark:ring-white/10 text-left"
           >
             <div
               class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400"
@@ -509,25 +549,23 @@ defineOgImage('Default', {
       </div>
     </div>
 
-    <div
-      class="w-screen ml-[calc(50%-50vw)] bg-white dark:bg-gray-900 pt-8 sm:pt-10 pb-14 sm:pb-20"
-    >
+    <div class="w-screen ml-[calc(50%-50vw)] pt-8 sm:pt-10 pb-14 sm:pb-20">
       <div class="mx-auto max-w-5xl px-6 lg:px-8">
         <div class="grid items-center gap-10 lg:grid-cols-2">
           <div class="order-2 lg:order-1">
             <div
-              class="relative mx-auto max-w-md rounded-2xl bg-gray-50 dark:bg-gray-800/60 p-5 sm:p-6 ring-1 ring-gray-900/5 dark:ring-white/10"
+              class="relative mx-auto max-w-md rounded-2xl bg-white dark:bg-gray-900 p-5 sm:p-6 ring-1 ring-gray-900/5 dark:ring-white/10"
             >
               <div class="space-y-3">
                 <div
-                  class="flex items-center gap-3 rounded-lg bg-white dark:bg-gray-900 px-3 py-3 ring-1 ring-gray-900/5 dark:ring-white/5"
+                  class="flex items-center gap-3 rounded-lg bg-gray-50 dark:bg-gray-800/60 px-3 py-3 ring-1 ring-gray-900/5 dark:ring-white/5"
                 >
                   <LucideCalendar class="h-5 w-5 shrink-0 text-sky-500" aria-hidden="true" />
                   <span class="text-sm font-medium text-gray-900 dark:text-white shrink-0">
                     {{ $t('diary.title') }}
                   </span>
                   <div
-                    class="flex-1 h-1.5 rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden"
+                    class="flex-1 h-1.5 rounded-full bg-gray-200 dark:bg-gray-700 overflow-hidden"
                   >
                     <div
                       class="h-full rounded-full bg-sky-500"
@@ -542,7 +580,7 @@ defineOgImage('Default', {
                 </div>
 
                 <div
-                  class="flex items-center gap-3 rounded-lg bg-white dark:bg-gray-900 px-3 py-3 ring-1 ring-gray-900/5 dark:ring-white/5"
+                  class="flex items-center gap-3 rounded-lg bg-gray-50 dark:bg-gray-800/60 px-3 py-3 ring-1 ring-gray-900/5 dark:ring-white/5"
                 >
                   <LucideBook class="h-5 w-5 shrink-0 text-sky-500" aria-hidden="true" />
                   <span class="text-sm font-medium text-gray-900 dark:text-white shrink-0">
@@ -559,7 +597,7 @@ defineOgImage('Default', {
                 </div>
 
                 <div
-                  class="flex items-center gap-3 rounded-lg bg-white dark:bg-gray-900 px-3 py-3 ring-1 ring-gray-900/5 dark:ring-white/5"
+                  class="flex items-center gap-3 rounded-lg bg-gray-50 dark:bg-gray-800/60 px-3 py-3 ring-1 ring-gray-900/5 dark:ring-white/5"
                 >
                   <LucideChartLine class="h-5 w-5 shrink-0 text-sky-500" aria-hidden="true" />
                   <span class="text-sm font-medium text-gray-900 dark:text-white shrink-0">
@@ -605,7 +643,7 @@ defineOgImage('Default', {
     </div>
 
     <div
-      class="w-screen ml-[calc(50%-50vw)] bg-sky-50 dark:bg-sky-900/40 pt-14 sm:pt-20 pb-14 sm:pb-20"
+      class="w-screen ml-[calc(50%-50vw)] bg-white dark:bg-gray-900 pt-14 sm:pt-20 pb-14 sm:pb-20"
     >
       <div class="mx-auto max-w-5xl px-6 lg:px-8">
         <div class="mx-auto max-w-2xl text-center">
@@ -668,13 +706,15 @@ defineOgImage('Default', {
       </div>
     </div>
 
-    <div class="w-screen ml-[calc(50%-50vw)] bg-white dark:bg-gray-900 py-8 sm:py-14">
+    <div class="w-screen ml-[calc(50%-50vw)] py-8 sm:py-14">
       <div class="mx-auto max-w-5xl px-6 lg:px-8">
         <TiersCard />
       </div>
     </div>
 
-    <div class="pt-14 sm:pt-20 pb-10 sm:pb-12">
+    <div
+      class="w-screen ml-[calc(50%-50vw)] bg-white dark:bg-gray-900 pt-14 sm:pt-20 pb-10 sm:pb-12"
+    >
       <div class="mx-auto max-w-2xl px-6 lg:px-8 text-center">
         <h2 class="text-xl font-bold tracking-tight text-gray-900 dark:text-white sm:text-2xl">
           {{ $t('home.signin') }}
@@ -696,7 +736,9 @@ defineOgImage('Default', {
       </div>
     </div>
 
-    <div class="pt-10 sm:pt-12 pb-10 sm:pb-12">
+    <div
+      class="w-screen ml-[calc(50%-50vw)] bg-white dark:bg-gray-900 pt-10 sm:pt-12 pb-14 sm:pb-20"
+    >
       <div class="mx-auto max-w-2xl px-6 lg:px-8 text-center">
         <h2 class="text-xl font-bold tracking-tight text-gray-900 dark:text-white sm:text-2xl">
           {{ $t('home.install') }}
@@ -715,7 +757,7 @@ defineOgImage('Default', {
       </div>
     </div>
 
-    <div class="pt-10 sm:pt-12 pb-14 sm:pb-20">
+    <div class="pt-14 sm:pt-20 pb-14 sm:pb-20">
       <div class="mx-auto max-w-3xl px-6 lg:px-8">
         <h2
           class="text-center text-xl font-bold tracking-tight text-gray-900 dark:text-white sm:text-2xl"

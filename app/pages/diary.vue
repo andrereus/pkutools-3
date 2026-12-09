@@ -35,6 +35,7 @@ import {
   enteredNutrients
 } from '../utils/nutrition'
 import { hasMaterialFoodChange, type MaterialFoodValues } from '#shared/utils/material-food'
+import { dayFromQuery } from '../utils/diary-day'
 
 // A food from the recent days, ranked by how often and how recently it was logged.
 type RecentFood = DiaryEntry & { score: number }
@@ -45,6 +46,8 @@ const { t, locale } = useI18n()
 const { formatNumber } = useNumberFormat()
 const dialog2 = ref<InstanceType<typeof ModalDialog> | null>(null)
 const localePath = useLocalePath()
+const route = useRoute()
+const router = useRouter()
 const notifications = useNotifications()
 const { isPremium, isPremiumAI } = useLicense()
 const {
@@ -68,7 +71,15 @@ const isRefreshingEmoji = ref(false)
 // Premium users may replace an emoji they don't like once per opened dialog,
 // without having to change the food name
 const hasRerolledEmoji = ref(false)
-const date = ref(format(new Date(), 'yyyy-MM-dd'))
+// A tool that saved to another day opens the diary on that day. The URL then
+// drops the day, so it doesn't stay behind once another day is shown.
+const date = ref(dayFromQuery(route.query.date))
+onMounted(() => {
+  if (!('date' in route.query)) return
+  const query = { ...route.query }
+  delete query.date
+  router.replace({ query })
+})
 const visibleItems = ref(5)
 const ensuredOnboarding = ref(false)
 

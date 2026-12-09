@@ -14,6 +14,7 @@ import {
   type FoodType
 } from '../utils/nutrition'
 import type { EditedNutrients, FieldValue } from '../types/form'
+import { dayQuery } from '../utils/diary-day'
 
 // The calculator always computes the Phe reference; kcal per 100 g is optional.
 type CalculatorEntry = NewDiaryFoodItem & { pheReference: number; kcalReference: number | null }
@@ -193,7 +194,7 @@ const save = async () => {
     })
     reportSaved(ownFoodOutcome)
     // Navigate after successful save
-    navigateTo(localePath('diary'))
+    navigateTo(localePath({ name: 'diary', query: dayQuery(entryDate) }))
   } catch (error) {
     // The food is already in Own Food, so a retry must not save it a second
     // time. Unticking happens here rather than the moment it was written: on the
