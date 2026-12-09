@@ -7,7 +7,7 @@
   "display": "standalone",
   "background_color": "#0ea5e9",
   "theme_color": "#0ea5e9",
-  "description": "All-in-One Nutrition App for PKU",
+  "description": "Smart Nutrition App for PKU",
   "lang": "en",
   "icons": [
     { "src": "pwa-64x64.png", "sizes": "64x64", "type": "image/png" },

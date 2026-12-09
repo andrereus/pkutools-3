@@ -1,7 +1,6 @@
 {
   "app": {
-    "description": "All-in-One Nährwert-App für PKU",
-    "long-description": "Diese App richtet sich an Menschen mit PKU. Sie kombiniert Waage, Nährwerttabelle, Taschenrechner, Bleistift und Papier.",
+    "description": "Intelligente Nährwert-App für PKU",
     "signin-google": "Anmelden mit Google",
     "signout": "Abmelden",
     "main-menu": "Hauptmenü",
@@ -93,7 +92,7 @@
   },
   "home": {
     "title": "Start",
-    "description": "All-in-One Nährwert-App für PKU",
+    "description": "Eine App für die eiweißarme PKU-Diät. Lebensmittel erkennen und Phenylalanin ermitteln. Mit Phe Rechner, Tagebuch, Diätbericht und mehr.",
     "signin": "Auf jedem Gerät anmelden",
     "signin-desc": "Einfach auf jedem Gerät anmelden. Deine Daten synchronisieren sich in Echtzeit.",
     "install": "Auf jedem Gerät installieren",
@@ -120,7 +119,7 @@
     "type-check-desc": "Bei jedem Lebensmittel ist die Quelle der Nährwerte hinterlegt — und KI prüft den Lebensmitteltyp für die Phe-Berechnung.",
     "type-check-suggestion": "Eiweiß von Obst — 27 statt 50 Phe",
     "compare": "Eine App statt vieler Hilfsmittel",
-    "compare-desc": "Was früher umständlich war, geht jetzt mit wenigen Klicks.",
+    "compare-desc": "Waage, Nährwerttabelle, Taschenrechner, Stift und Papier — was früher umständlich war, geht jetzt mit wenigen Klicks.",
     "compare-before": "Früher",
     "compare-after": "Mit PKU Tools",
     "compare-replaced": "jetzt",
@@ -150,7 +149,7 @@
     "faq": {
       "title": "Häufig gestellte Fragen",
       "q1": "Was ist PKU Tools?",
-      "a1": "PKU Tools ist eine All-in-One-Ernährungs-App für Menschen mit Phenylketonurie (PKU). Sie ersetzt Waage, Nährwerttabelle, Taschenrechner sowie Zettel und Stift durch eine einzige App für eine phenylalaninarme (Phe-arme) Ernährung.",
+      "a1": "PKU Tools ist eine intelligente Nährwert-App für die phenylalaninarme Diät bei Phenylketonurie (PKU). Sie vereint Waage, Nährwerttabelle, Taschenrechner, Stift und Papier an einem Ort.",
       "q2": "Ist PKU Tools kostenlos?",
       "a2": "Ja. Lebensmittelsuche, Barcode Scanner und Phe Rechner sind komplett kostenlos und brauchen nicht einmal ein Konto. Für Tagebuch, Blutwerte, eigene Lebensmittel und den KI Rechner gibt es eine kostenlose Testversion, ganz ohne Werbung. Optionale Premium-Abos erweitern diese Limits und bieten mehr KI.",
       "q3": "Auf welchen Geräten kann ich es nutzen?",
@@ -471,7 +470,7 @@
     "install-p4": "Klicke in Chrome auf das Installations-Icon in der Adressleiste.",
     "faq": {
       "q1": "Was ist PKU Tools?",
-      "a1": "PKU Tools ist eine All-in-One-Ernährungs-App für Menschen mit Phenylketonurie (PKU). Sie vereint Waage, Nährwerttabelle, Taschenrechner sowie Zettel und Stift an einem Ort für eine phenylalaninarme (Phe-arme) Ernährung. Sie unterstützt dich im Alltag, ersetzt aber nicht die Beratung durch deine Stoffwechselklinik oder Ernährungsberatung. Details findest du in den Nutzungsbedingungen.",
+      "a1": "PKU Tools ist eine intelligente Nährwert-App für die phenylalaninarme Diät bei Phenylketonurie (PKU). Sie vereint Waage, Nährwerttabelle, Taschenrechner, Stift und Papier an einem Ort. Sie unterstützt dich im Alltag, ersetzt aber nicht die Beratung durch deine Stoffwechselklinik oder Ernährungsberatung. Details findest du in den Nutzungsbedingungen.",
       "q2": "Brauche ich ein Konto?",
       "a2": "Für die grundlegenden Tools — Lebensmittelsuche, Barcode Scanner und Phe Rechner — brauchst du kein Konto. Ein Konto brauchst du zum Speichern deiner Daten (Tagebuch, Blutwerte, eigene Lebensmittel) und für den KI Rechner. Anmelden kannst du dich mit Google oder per E-Mail. Nach der Anmeldung werden deine Daten zudem in Echtzeit über deine Geräte synchronisiert.",
       "q3": "Wie schätzt die KI Gewicht und Nährwerte?",

@@ -1,7 +1,6 @@
 {
   "app": {
-    "description": "Application nutritionnelle tout-en-un pour la PKU",
-    "long-description": "Cette application s'adresse aux personnes atteintes de PKU. Elle combine balance, tableau des valeurs nutritives, calculatrice, crayon et papier.",
+    "description": "Application nutritionnelle intelligente pour la PKU",
     "signin-google": "Se connecter avec Google",
     "signout": "Se déconnecter",
     "main-menu": "Menu principal",
@@ -93,7 +92,7 @@
   },
   "home": {
     "title": "Accueil",
-    "description": "Application nutritionnelle tout-en-un pour la PKU",
+    "description": "Une appli pour le régime PKU pauvre en protéines. Reconnais les aliments et détermine leur phénylalanine. Avec Calculateur Phe, journal, rapport de régime et plus.",
     "signin": "Connecte-toi sur tous tes appareils",
     "signin-desc": "Connecte-toi facilement sur n'importe quel appareil. Les données se synchronisent en temps réel.",
     "install": "Installe l'application sur tous tes appareils",
@@ -120,7 +119,7 @@
     "type-check-desc": "Chaque aliment indique la source de ses valeurs nutritionnelles — et l'IA vérifie le type d'aliment utilisé pour calculer la Phe.",
     "type-check-suggestion": "Protéines des fruits — 27 au lieu de 50 Phe",
     "compare": "Une appli remplace plusieurs outils",
-    "compare-desc": "Ce qui était autrefois fastidieux se fait désormais en quelques clics.",
+    "compare-desc": "Balance, table de composition des aliments, calculatrice, crayon et papier — ce qui était autrefois fastidieux se fait désormais en quelques clics.",
     "compare-before": "Avant",
     "compare-after": "Avec PKU Tools",
     "compare-replaced": "désormais",
@@ -150,7 +149,7 @@
     "faq": {
       "title": "Questions fréquentes",
       "q1": "Qu'est-ce que PKU Tools ?",
-      "a1": "PKU Tools est une application nutritionnelle tout-en-un pour les personnes atteintes de phénylcétonurie (PKU). Elle remplace la balance, la table de composition des aliments, la calculatrice et le papier et le crayon par une seule application pour un régime pauvre en phénylalanine (Phe).",
+      "a1": "PKU Tools est une application nutritionnelle intelligente pour le régime pauvre en phénylalanine dans la phénylcétonurie (PKU). Elle réunit balance, table de composition des aliments, calculatrice, crayon et papier au même endroit.",
       "q2": "PKU Tools est-il gratuit ?",
       "a2": "Oui. La recherche d'aliments, le scanner de code-barres et le calculateur Phe sont entièrement gratuits et ne nécessitent même pas de compte. Le journal, les valeurs sanguines, les aliments personnels et le calculateur IA sont proposés en version d'essai gratuite, sans publicité. Les abonnements Premium facultatifs augmentent ces limites et ajoutent plus d'IA.",
       "q3": "Sur quels appareils puis-je l'utiliser ?",
@@ -471,7 +470,7 @@
     "install-p4": "Dans Chrome, clique sur l'icône d'installation dans la barre d'adresse.",
     "faq": {
       "q1": "Qu'est-ce que PKU Tools ?",
-      "a1": "PKU Tools est une application nutritionnelle tout-en-un pour les personnes atteintes de phénylcétonurie (PKU). Elle réunit balance, table de composition des aliments, calculatrice et papier et crayon au même endroit pour un régime pauvre en phénylalanine (Phe). Elle t'accompagne au quotidien, mais ne remplace pas les conseils de ton centre métabolique ou de ta diététicienne. Consulte les Conditions d'utilisation pour plus de détails.",
+      "a1": "PKU Tools est une application nutritionnelle intelligente pour le régime pauvre en phénylalanine dans la phénylcétonurie (PKU). Elle réunit balance, table de composition des aliments, calculatrice, crayon et papier au même endroit. Elle t'accompagne au quotidien, mais ne remplace pas les conseils de ton centre métabolique ou de ta diététicienne. Consulte les Conditions d'utilisation pour plus de détails.",
       "q2": "Ai-je besoin d'un compte ?",
       "a2": "Pour les outils de base — recherche d'aliments, scanner de code-barres et calculateur Phe — tu n'as pas besoin de compte. Tu as besoin d'un compte pour enregistrer tes données (journal, valeurs sanguines, aliments personnels) et pour le calculateur IA. Tu peux te connecter avec Google ou par e-mail. Une fois connecté, tes données se synchronisent aussi en temps réel entre tes appareils.",
       "q3": "Comment l'IA estime-t-elle le poids et les valeurs nutritionnelles ?",

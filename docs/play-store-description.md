@@ -2,12 +2,12 @@
 
 Paste into **Google Play Console → Main store listing → Full description**, one language at a time.
 
-The opening line and the eight bullets are the app's own strings — `app.long-description` and `features.*` in `i18n/locales/`. Change them there first and mirror the change here, so the listing and the app cannot drift apart. Only the closing "Also included" line is written for the store alone.
+The opening line and the eight bullets are the app's own strings — `home.description` and `features.*` in `i18n/locales/`. Change them there first and mirror the change here, so the listing and the app cannot drift apart. Only the closing "Also included" line is written for the store alone.
 
 ## English
 
 ```
-This app is intended for people with PKU. It combines a scale, nutritional table, calculator, pencil and paper.
+An app for the low-protein PKU diet. Identify foods and determine their phenylalanine. With Phe Calculator, diary, diet report and more.
 
 🔍 Food Search: Search the food database with USDA and BLS data.
 📷 Barcode Scanner: Scan product barcodes.
@@ -24,7 +24,7 @@ Also included: multiple languages (English, German, Spanish, French), real-time 
 ## Deutsch
 
 ```
-Diese App richtet sich an Menschen mit PKU. Sie kombiniert Waage, Nährwerttabelle, Taschenrechner, Bleistift und Papier.
+Eine App für die eiweißarme PKU-Diät. Lebensmittel erkennen und Phenylalanin ermitteln. Mit Phe Rechner, Tagebuch, Diätbericht und mehr.
 
 🔍 Lebensmittelsuche: Durchsuche die Lebensmitteldatenbank mit USDA- und BLS-Daten.
 📷 Barcode Scanner: Scanne Produkt-Barcodes.
@@ -41,7 +41,7 @@ Außerdem enthalten: Mehrsprachigkeit (Englisch, Deutsch, Spanisch, Französisch
 ## Español
 
 ```
-Esta aplicación está dirigida a personas con fenilcetonuria. Combina báscula, tabla nutricional, calculadora, lápiz y papel.
+Una app para la dieta PKU baja en proteínas. Reconoce alimentos y determina su fenilalanina. Con Calculadora de Phe, diario, informe de dieta y más.
 
 🔍 Búsqueda de alimentos: Busca en la base de datos de alimentos con datos de USDA y BLS.
 📷 Escáner de Código de Barras: Escanea códigos de barras de productos.
@@ -58,7 +58,7 @@ También incluido: varios idiomas (inglés, alemán, español, francés), sincro
 ## Français
 
 ```
-Cette application s'adresse aux personnes atteintes de PKU. Elle combine balance, tableau des valeurs nutritives, calculatrice, crayon et papier.
+Une appli pour le régime PKU pauvre en protéines. Reconnais les aliments et détermine leur phénylalanine. Avec Calculateur Phe, journal, rapport de régime et plus.
 
 🔍 Recherche alimentaire: Recherche dans la base d'aliments avec les données USDA et BLS.
 📷 Scanner de code-barres: Scanne les codes-barres des produits.

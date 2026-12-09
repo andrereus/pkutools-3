@@ -151,7 +151,7 @@ export default defineNuxtConfig({
   site: {
     url: 'https://pkutools.com',
     name: 'PKU Tools',
-    description: 'All-in-One Nutrition App for PKU'
+    description: 'Smart Nutrition App for PKU'
   },
   schemaOrg: {
     identity: defineOrganization({

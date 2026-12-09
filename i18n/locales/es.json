@@ -1,7 +1,6 @@
 {
   "app": {
-    "description": "Aplicación nutricional todo en uno para PKU",
-    "long-description": "Esta aplicación está dirigida a personas con fenilcetonuria. Combina báscula, tabla nutricional, calculadora, lápiz y papel.",
+    "description": "Aplicación nutricional inteligente para PKU",
     "signin-google": "Iniciar sesión con Google",
     "signout": "Cerrar sesión",
     "main-menu": "Menú principal",
@@ -93,7 +92,7 @@
   },
   "home": {
     "title": "Inicio",
-    "description": "Aplicación nutricional todo en uno para PKU",
+    "description": "Una app para la dieta PKU baja en proteínas. Reconoce alimentos y determina su fenilalanina. Con Calculadora de Phe, diario, informe de dieta y más.",
     "signin": "Inicia sesión en cualquier dispositivo",
     "signin-desc": "Inicia sesión fácilmente en cualquier dispositivo. Los datos se sincronizan en tiempo real.",
     "install": "Instala la app en cualquier dispositivo",
@@ -120,7 +119,7 @@
     "type-check-desc": "Cada alimento muestra la fuente de sus valores nutricionales — y la IA comprueba el tipo de alimento utilizado para calcular la Phe.",
     "type-check-suggestion": "Proteína de fruta — 27 en lugar de 50 Phe",
     "compare": "Una app sustituye muchas herramientas",
-    "compare-desc": "Lo que antes era engorroso ahora se hace en unos pocos clics.",
+    "compare-desc": "Báscula, tabla nutricional, calculadora, lápiz y papel — lo que antes era engorroso ahora se hace en unos pocos clics.",
     "compare-before": "Antes",
     "compare-after": "Con PKU Tools",
     "compare-replaced": "ahora",
@@ -150,7 +149,7 @@
     "faq": {
       "title": "Preguntas frecuentes",
       "q1": "¿Qué es PKU Tools?",
-      "a1": "PKU Tools es una aplicación nutricional todo en uno para personas con fenilcetonuria (PKU). Sustituye la báscula, la tabla nutricional, la calculadora y el papel y lápiz por una sola app para una dieta baja en fenilalanina (Phe).",
+      "a1": "PKU Tools es una aplicación nutricional inteligente para la dieta baja en fenilalanina en la fenilcetonuria (PKU). Reúne báscula, tabla nutricional, calculadora, lápiz y papel en un solo lugar.",
       "q2": "¿PKU Tools es gratis?",
       "a2": "Sí. La búsqueda de alimentos, el escáner de código de barras y la calculadora de Phe son totalmente gratis y ni siquiera necesitan cuenta. El diario, los valores sanguíneos, los alimentos propios y la calculadora con IA están disponibles en una versión de prueba gratuita, sin anuncios. Las suscripciones Premium opcionales amplían estos límites y añaden más uso de la IA.",
       "q3": "¿En qué dispositivos puedo usarla?",
@@ -471,7 +470,7 @@
     "install-p4": "En Chrome, haz clic en el icono de instalación en la barra de direcciones.",
     "faq": {
       "q1": "¿Qué es PKU Tools?",
-      "a1": "PKU Tools es una aplicación nutricional todo en uno para personas con fenilcetonuria (PKU). Reúne báscula, tabla nutricional, calculadora y papel y lápiz en un solo lugar para una dieta baja en fenilalanina (Phe). Sirve de apoyo en tu día a día, pero no sustituye las indicaciones de tu unidad metabólica o tu dietista. Consulta las Condiciones del servicio para más detalles.",
+      "a1": "PKU Tools es una aplicación nutricional inteligente para la dieta baja en fenilalanina en la fenilcetonuria (PKU). Reúne báscula, tabla nutricional, calculadora, lápiz y papel en un solo lugar. Sirve de apoyo en tu día a día, pero no sustituye las indicaciones de tu unidad metabólica o tu dietista. Consulta las Condiciones del servicio para más detalles.",
       "q2": "¿Necesito una cuenta?",
       "a2": "Para las herramientas básicas — búsqueda de alimentos, escáner de código de barras y calculadora de Phe — no necesitas cuenta. Necesitas una cuenta para guardar tus datos (diario, valores sanguíneos, alimentos propios) y para la calculadora con IA. Puedes iniciar sesión con Google o por correo electrónico. Al iniciar sesión, tus datos se sincronizan además en tiempo real entre tus dispositivos.",
       "q3": "¿Cómo estima la IA el peso y los valores nutricionales?",

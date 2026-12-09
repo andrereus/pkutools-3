@@ -207,7 +207,7 @@ useSchemaOrg([
 
 useSeoMeta({
   // Resolves via the site's global title template to e.g.
-  // "All-in-One Nutrition App for PKU <sep> PKU Tools" — using the site's own
+  // "Smart Nutrition App for PKU <sep> PKU Tools" — using the site's own
   // separator so it stays consistent with every other page, and including both
   // the key phrase and the brand (better for SEO than the brand alone).
   title: () => t('app.description'),
@@ -216,7 +216,7 @@ useSeoMeta({
 
 defineOgImage('Default', {
   title: 'PKU Tools',
-  description: () => t('home.description')
+  description: () => t('app.description')
 })
 </script>
 
@@ -253,7 +253,7 @@ defineOgImage('Default', {
             {{ $t('app.description') }}
           </h1>
           <p class="mt-4 text-lg leading-8 text-gray-600 dark:text-gray-400">
-            {{ $t('app.long-description') }}
+            {{ $t('home.description') }}
           </p>
         </div>
       </div>

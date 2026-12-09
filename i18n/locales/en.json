@@ -1,7 +1,6 @@
 {
   "app": {
-    "description": "All-in-One Nutrition App for PKU",
-    "long-description": "This app is intended for people with PKU. It combines a scale, nutrition reference table, calculator, pencil and paper.",
+    "description": "Smart Nutrition App for PKU",
     "signin-google": "Sign in with Google",
     "signout": "Sign out",
     "main-menu": "Main menu",
@@ -93,7 +92,7 @@
   },
   "home": {
     "title": "Home",
-    "description": "All-in-One Nutrition App for PKU",
+    "description": "An app for the low-protein PKU diet. Identify foods and determine their phenylalanine. With Phe Calculator, diary, diet report and more.",
     "signin": "Sign in on any device",
     "signin-desc": "Easily sign in on any device. Data syncs in real time.",
     "install": "Install on any device",
@@ -120,7 +119,7 @@
     "type-check-desc": "Each food shows the source of its nutritional values — and AI checks the food type used to calculate Phe.",
     "type-check-suggestion": "Protein from fruit — 27 instead of 50 Phe",
     "compare": "One app replaces many tools",
-    "compare-desc": "What used to be a hassle now takes just a few clicks.",
+    "compare-desc": "Scale, nutrition reference table, calculator, pen and paper — what used to be a hassle now takes just a few clicks.",
     "compare-before": "The old way",
     "compare-after": "With PKU Tools",
     "compare-replaced": "now",
@@ -150,7 +149,7 @@
     "faq": {
       "title": "Frequently asked questions",
       "q1": "What is PKU Tools?",
-      "a1": "PKU Tools is an all-in-one nutrition app for people with phenylketonuria (PKU). It replaces the scale, nutrition reference table, calculator and pen and paper with a single app for a low-phenylalanine (Phe) diet.",
+      "a1": "PKU Tools is a smart nutrition app for the low-phenylalanine diet in phenylketonuria (PKU). It combines the scale, nutrition reference table, calculator, pen and paper in one place.",
       "q2": "Is PKU Tools free?",
       "a2": "Yes. Food Search, the Barcode Scanner and the Phe Calculator are completely free and don't even require an account. The diary, blood values, own foods and the AI Calculator are available in a free trial, with no ads. Optional Premium subscriptions increase these limits and add more AI usage.",
       "q3": "Which devices can I use it on?",
@@ -471,7 +470,7 @@
     "install-p4": "In Chrome, click the installation icon in the address bar.",
     "faq": {
       "q1": "What is PKU Tools?",
-      "a1": "PKU Tools is an all-in-one nutrition app for people with phenylketonuria (PKU). It combines the scale, nutrition reference table, calculator and pen and paper in one place for a low-phenylalanine (Phe) diet. It supports your everyday diet management but doesn't replace the advice of your metabolic clinic or dietitian. See the Terms of Service for details.",
+      "a1": "PKU Tools is a smart nutrition app for the low-phenylalanine diet in phenylketonuria (PKU). It combines the scale, nutrition reference table, calculator, pen and paper in one place. It supports your everyday diet management but doesn't replace the advice of your metabolic clinic or dietitian. See the Terms of Service for details.",
       "q2": "Do I need an account?",
       "a2": "For the basic tools — food search, barcode scanner and the Phe calculator — you don't need an account. You need an account to save your data (diary, blood values, own foods) and for the AI calculator. You can sign in with Google or by email. Once you sign in, your data also syncs across your devices in real time.",
       "q3": "How does the AI estimate weight and nutritional values?",
