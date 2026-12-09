@@ -257,7 +257,7 @@ defineOgImage('Default', {
           </p>
         </div>
       </div>
-      <div class="mt-10 flex justify-center px-6 sm:mt-12 lg:px-8">
+      <div class="mt-12 flex justify-center px-6 sm:mt-16 lg:px-8">
         <AppDemo />
       </div>
       <div class="mt-6 flex justify-center px-6">
@@ -272,7 +272,7 @@ defineOgImage('Default', {
         </a>
       </div>
       <div class="mx-auto max-w-7xl px-6 lg:px-8">
-        <div class="mx-auto mt-14 max-w-2xl sm:mt-16 lg:max-w-4xl">
+        <div class="mx-auto mt-16 max-w-2xl sm:mt-20 lg:max-w-4xl">
           <ul
             role="list"
             class="grid max-w-xl grid-cols-1 gap-x-8 gap-y-10 lg:max-w-none lg:grid-cols-2 lg:gap-y-16"
@@ -303,7 +303,7 @@ defineOgImage('Default', {
       </div>
     </div>
 
-    <div class="w-screen ml-[calc(50%-50vw)] py-14 sm:py-20">
+    <div class="w-screen ml-[calc(50%-50vw)] pt-14 sm:pt-20 pb-10 sm:pb-14">
       <div class="mx-auto max-w-5xl px-6 lg:px-8">
         <div class="mx-auto max-w-2xl text-center">
           <h2 class="text-xl font-bold tracking-tight text-gray-900 dark:text-white sm:text-2xl">
@@ -314,7 +314,7 @@ defineOgImage('Default', {
           </p>
         </div>
         <div
-          class="mt-10 -mx-6 overflow-hidden bg-white shadow-sm ring-1 ring-gray-900/8 dark:bg-gray-900 dark:ring-white/10 sm:mx-auto sm:max-w-2xl sm:rounded-2xl"
+          class="mt-12 -mx-6 overflow-hidden bg-white shadow-sm ring-1 ring-gray-900/8 dark:bg-gray-900 dark:ring-white/10 sm:mx-auto sm:mt-16 sm:max-w-2xl sm:rounded-2xl"
         >
           <div
             class="grid grid-cols-[1fr_auto_1fr] items-center gap-3 bg-gray-50 px-4 py-3 dark:bg-gray-800/60 sm:px-6"
@@ -383,9 +383,9 @@ defineOgImage('Default', {
       </div>
     </div>
 
-    <div class="w-screen ml-[calc(50%-50vw)] py-14 sm:py-20">
+    <div class="w-screen ml-[calc(50%-50vw)] py-10 sm:py-14">
       <div class="mx-auto max-w-5xl px-6 lg:px-8">
-        <div class="grid items-center gap-10 lg:grid-cols-2">
+        <div class="grid items-center gap-x-10 gap-y-12 lg:grid-cols-2">
           <div class="order-2 lg:order-1">
             <div
               class="relative mx-auto max-w-sm rounded-2xl bg-linear-to-br from-sky-500/10 to-teal-500/10 dark:from-sky-400/10 dark:to-teal-400/10 p-6 ring-1 ring-inset ring-sky-500/20 dark:ring-sky-400/20"
@@ -431,7 +431,7 @@ defineOgImage('Default', {
 
     <div class="w-screen ml-[calc(50%-50vw)] pt-10 sm:pt-14 pb-10 sm:pb-14">
       <div class="mx-auto max-w-5xl px-6 lg:px-8">
-        <div class="grid items-center gap-10 lg:grid-cols-2">
+        <div class="grid items-center gap-x-10 gap-y-12 lg:grid-cols-2">
           <div class="text-center lg:text-left">
             <h2 class="text-xl font-bold tracking-tight text-gray-900 dark:text-white sm:text-2xl">
               {{ $t('home.weight-photo') }}
@@ -472,9 +472,9 @@ defineOgImage('Default', {
       </div>
     </div>
 
-    <div class="w-screen ml-[calc(50%-50vw)] pt-8 sm:pt-10 pb-8 sm:pb-10">
+    <div class="w-screen ml-[calc(50%-50vw)] py-10 sm:py-14">
       <div class="mx-auto max-w-5xl px-6 lg:px-8">
-        <div class="grid items-center gap-10 lg:grid-cols-2">
+        <div class="grid items-center gap-x-10 gap-y-12 lg:grid-cols-2">
           <div class="order-2 lg:order-1">
             <div
               class="mx-auto w-full max-w-md rounded-2xl bg-white dark:bg-gray-900 p-5 sm:p-6 ring-1 ring-gray-900/5 dark:ring-white/10 text-left"
@@ -514,9 +514,9 @@ defineOgImage('Default', {
       </div>
     </div>
 
-    <div class="w-screen ml-[calc(50%-50vw)] pt-14 sm:pt-20 pb-8 sm:pb-10">
+    <div class="w-screen ml-[calc(50%-50vw)] py-10 sm:py-14">
       <div class="mx-auto max-w-5xl px-6 lg:px-8">
-        <div class="grid items-center gap-10 lg:grid-cols-2">
+        <div class="grid items-center gap-x-10 gap-y-12 lg:grid-cols-2">
           <div class="text-center lg:text-left">
             <h2 class="text-xl font-bold tracking-tight text-gray-900 dark:text-white sm:text-2xl">
               {{ $t('home.diet-mgmt') }}
@@ -549,9 +549,9 @@ defineOgImage('Default', {
       </div>
     </div>
 
-    <div class="w-screen ml-[calc(50%-50vw)] pt-8 sm:pt-10 pb-14 sm:pb-20">
+    <div class="w-screen ml-[calc(50%-50vw)] pt-10 sm:pt-14 pb-14 sm:pb-20">
       <div class="mx-auto max-w-5xl px-6 lg:px-8">
-        <div class="grid items-center gap-10 lg:grid-cols-2">
+        <div class="grid items-center gap-x-10 gap-y-12 lg:grid-cols-2">
           <div class="order-2 lg:order-1">
             <div
               class="relative mx-auto max-w-md rounded-2xl bg-white dark:bg-gray-900 p-5 sm:p-6 ring-1 ring-gray-900/5 dark:ring-white/10"
@@ -654,7 +654,9 @@ defineOgImage('Default', {
             {{ $t('home.about-description') }}
           </p>
         </div>
-        <div class="mx-auto mt-12 grid max-w-xl grid-cols-1 gap-10 sm:max-w-none sm:grid-cols-3">
+        <div
+          class="mx-auto mt-12 grid max-w-xl grid-cols-1 gap-10 sm:mt-16 sm:max-w-none sm:grid-cols-3"
+        >
           <div class="text-center">
             <div class="mx-auto flex h-10 w-10 items-center justify-center rounded-lg bg-sky-500">
               <LucideCode class="h-6 w-6 text-white" aria-hidden="true" />
