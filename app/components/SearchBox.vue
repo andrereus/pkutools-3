@@ -30,53 +30,32 @@ const closeList = () => {
   activeIndex.value = -1
 }
 
-// On a touch screen the keyboard covers much of the page, so once it is up the
-// box scrolls up under the top bar, leaving room for the suggestions. A short
-// page grows for that while the box has focus.
+// A phone's keyboard covers much of the page. When it opens, the visible area
+// shrinks and the box scrolls up under the top bar, leaving room for the
+// suggestions. With the keyboard up, even a short page can scroll that far. The
+// form's scroll margin keeps it clear of the 64 px top bar.
 const formEl = ref<HTMLFormElement | null>(null)
-// The fixed top bar's 64 px and a gap
-const SPACE_ABOVE_BOX = 80
-let cancelScrollUp: (() => void) | null = null
 
 const scrollBoxUp = () => {
-  if (!formEl.value) return
-  const top = formEl.value.getBoundingClientRect().top + window.scrollY - SPACE_ABOVE_BOX
-  document.body.style.minHeight = `${top + window.innerHeight}px`
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  window.scrollTo({ top, behavior: reduceMotion ? 'auto' : 'smooth' })
+  formEl.value?.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' })
 }
 
-// Waits for the keyboard, so the browser's own scrolling for it is done first.
-// The timeout covers a keyboard that is already up.
+const stopWaitingForKeyboard = () => {
+  window.visualViewport?.removeEventListener('resize', scrollBoxUp)
+}
+
 const onFocus = () => {
   listOpen.value = true
-  if (!window.matchMedia('(pointer: coarse)').matches) return
-  cancelScrollUp?.()
-  const viewport = window.visualViewport
-  const run = () => {
-    cancelScrollUp?.()
-    scrollBoxUp()
-  }
-  const timer = setTimeout(run, 400)
-  viewport?.addEventListener('resize', run, { once: true })
-  cancelScrollUp = () => {
-    clearTimeout(timer)
-    viewport?.removeEventListener('resize', run)
-    cancelScrollUp = null
-  }
-}
-
-const resetScrollUp = () => {
-  cancelScrollUp?.()
-  document.body.style.minHeight = ''
+  window.visualViewport?.addEventListener('resize', scrollBoxUp, { once: true })
 }
 
 const onBlur = () => {
   closeList()
-  resetScrollUp()
+  stopWaitingForKeyboard()
 }
 
-onBeforeUnmount(resetScrollUp)
+onBeforeUnmount(stopWaitingForKeyboard)
 
 const submit = () => {
   closeList()
@@ -118,7 +97,7 @@ const onKeydown = (event: KeyboardEvent) => {
 </script>
 
 <template>
-  <form ref="formEl" role="search" @submit.prevent="submit">
+  <form ref="formEl" role="search" class="scroll-mt-20" @submit.prevent="submit">
     <label :for="inputId" class="sr-only">{{ $t('food-search.search') }}</label>
     <div class="relative">
       <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4">
