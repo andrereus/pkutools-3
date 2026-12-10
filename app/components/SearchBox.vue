@@ -57,15 +57,18 @@ const onBlur = () => {
 
 onBeforeUnmount(stopWaitingForKeyboard)
 
-const submit = () => {
+const submit = (text: string) => {
   closeList()
   inputEl.value?.blur()
-  emit('submit', query.value.trim())
+  emit('submit', text.trim())
 }
 
+// The model reads back its new value only after the page has re-rendered, so
+// the picked text is passed on directly
 const pick = (suggestion: SearchSuggestion) => {
-  query.value = suggestion.typed + suggestion.completion
-  submit()
+  const text = suggestion.typed + suggestion.completion
+  query.value = text
+  submit(text)
 }
 
 // Enter without a highlighted suggestion submits the form as usual
@@ -97,7 +100,7 @@ const onKeydown = (event: KeyboardEvent) => {
 </script>
 
 <template>
-  <form ref="formEl" role="search" class="scroll-mt-20" @submit.prevent="submit">
+  <form ref="formEl" role="search" class="scroll-mt-20" @submit.prevent="submit(query)">
     <label :for="inputId" class="sr-only">{{ $t('food-search.search') }}</label>
     <div class="relative">
       <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4">

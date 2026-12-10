@@ -365,22 +365,31 @@ const searchFood = async (query: string) => {
   // Fuse 7.3+ returns the entire collection for a blank query
   if (query.length < 2) {
     advancedFood.value = null
+    loading.value = false
     return
   }
 
   loading.value = true
+  try {
+    // Load food data and build index once
+    await loadFoodData()
+    if (!fuseInstance.value) {
+      buildFuseIndex()
+    }
 
-  // Load food data and build index once
-  await loadFoodData()
-  if (!fuseInstance.value) {
-    buildFuseIndex()
+    // The search holds up a slow phone for a moment, so the loading indicator
+    // is painted first
+    await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)))
+    // A newer search has taken over
+    if (searchedText.value !== query) return
+
+    // Built above, now that the data has loaded.
+    const results = fuseInstance.value!.search(query)
+    visibleCount.value = 100
+    advancedFood.value = results.map((result) => result.item)
+  } finally {
+    if (searchedText.value === query) loading.value = false
   }
-
-  // Built above, now that the data has loaded.
-  const results = fuseInstance.value!.search(query)
-  visibleCount.value = 100
-  advancedFood.value = results.map((result) => result.item)
-  loading.value = false
 }
 
 const showMore = () => {
@@ -449,7 +458,15 @@ defineOgImage('Default', {
         </div>
       </div>
 
-      <DataTable v-if="advancedFood !== null" :headers="tableHeaders">
+      <p
+        v-if="loading"
+        class="inline-flex items-center gap-2 text-sm text-sky-600 dark:text-sky-400"
+      >
+        <LucideLoaderCircle class="h-4 w-4 animate-spin" aria-hidden="true" />
+        {{ $t('barcode-scanner.please-wait') }}
+      </p>
+
+      <DataTable v-else-if="advancedFood !== null" :headers="tableHeaders">
         <tr
           v-for="(item, index) in visibleFood"
           :key="index"
@@ -523,7 +540,7 @@ defineOgImage('Default', {
       </DataTable>
 
       <div
-        v-if="advancedFood !== null && advancedFood.length > visibleCount"
+        v-if="!loading && advancedFood !== null && advancedFood.length > visibleCount"
         class="mt-4 flex justify-center"
       >
         <button
