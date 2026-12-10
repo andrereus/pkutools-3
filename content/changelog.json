@@ -1,5 +1,26 @@
 [
   {
+    "revision": 142,
+    "publishedAt": "2026-12-10T15:42:45.037Z",
+    "category": "improved",
+    "en": {
+      "title": "Search suggestions",
+      "body": "Food Search now suggests search terms as you type. Results appear after tapping the arrow or a suggestion."
+    },
+    "de": {
+      "title": "Suchvorschläge",
+      "body": "Die Lebensmittelsuche schlägt während der Eingabe jetzt Suchbegriffe vor. Die Ergebnisse erscheinen nach Tippen auf den Pfeil oder einen Vorschlag."
+    },
+    "es": {
+      "title": "Sugerencias de búsqueda",
+      "body": "La Búsqueda de alimentos ahora sugiere términos mientras escribes. Los resultados aparecen al tocar la flecha o una sugerencia."
+    },
+    "fr": {
+      "title": "Suggestions de recherche",
+      "body": "La Recherche alimentaire propose maintenant des termes pendant que tu écris. Les résultats s'affichent quand tu touches la flèche ou une suggestion."
+    }
+  },
+  {
     "revision": 141,
     "publishedAt": "2026-12-04T19:02:22.365Z",
     "category": "improved",

@@ -77,6 +77,9 @@ const { ensureEmojiForLogEntry } = useFoodEmoji()
 // Reactive state
 // A search started elsewhere, such as the landing page, arrives as ?q=
 const search = ref(typeof route.query.q === 'string' ? route.query.q : '')
+// The text the results are for: the last search run, so the results stay while
+// the next one is typed
+const searchedText = ref('')
 const phe = ref<number | null>(null)
 const weight = ref<FieldValue>(100)
 const name = ref('')
@@ -86,6 +89,8 @@ const advancedFood = ref<SearchFood[] | null>(null)
 const visibleCount = ref(100)
 const loading = ref(false)
 const fuseInstance = ref<Fuse<SearchFood> | null>(null)
+// The names in the index, for the suggestions under the search box
+const suggestionNames = shallowRef<string[]>([])
 const cachedStaticFood = ref<SearchFood[] | null>(null)
 const nutrients = ref<FoodNutrients | null>(null)
 // Where the selected food's values originally came from. For an own food that
@@ -121,13 +126,6 @@ const visibleSources = computed(() => {
   ]
   if (ownFood.value.length > 0) sources.push({ key: 'own', label: t('food-search.own-food') })
   return sources
-})
-
-const aiCalculatorPath = computed(() => {
-  const text = search.value.trim()
-  return text
-    ? `${localePath('ai-calculator')}?text=${encodeURIComponent(text)}`
-    : localePath('ai-calculator')
 })
 
 // Rendering thousands of rows at once freezes the page, so only a slice is mounted
@@ -264,6 +262,7 @@ const buildFuseIndex = () => {
         : []
     )
 
+  suggestionNames.value = food.map((item) => item.name)
   fuseInstance.value = new Fuse(food, {
     keys: ['name', 'phe'],
     threshold: 0.2,
@@ -336,8 +335,8 @@ const toggleSource = (key: SourceKey) => {
   if (target.value && !otherActive) return
   target.value = !target.value
   buildFuseIndex()
-  if (search.value.trim().length >= 2) {
-    searchFood()
+  if (searchedText.value.length >= 2) {
+    searchFood(searchedText.value)
   }
 }
 
@@ -350,7 +349,7 @@ watch(ownFood, () => {
 
 // Preload data and index so the first search is instant
 onMounted(() => {
-  if (search.value) searchFood()
+  if (search.value) searchFood(search.value.trim())
   loadFoodData()
     .then(() => {
       if (!fuseInstance.value) {
@@ -360,8 +359,8 @@ onMounted(() => {
     .catch(() => {})
 })
 
-const searchFood = async () => {
-  const query = search.value.trim()
+const searchFood = async (query: string) => {
+  searchedText.value = query
 
   // Fuse 7.3+ returns the entire collection for a blank query
   if (query.length < 2) {
@@ -387,6 +386,13 @@ const searchFood = async () => {
 const showMore = () => {
   visibleCount.value += 100
 }
+
+// The search runs when the box submits it, not while typing, when its
+// suggestions help to finish the text. An emptied box has nothing left to show
+// results for.
+watch(search, (text) => {
+  if (text.trim() === '') searchFood('')
+})
 
 definePageMeta({
   i18n: {
@@ -418,32 +424,7 @@ defineOgImage('Default', {
 
     <div>
       <div class="w-full mb-6">
-        <label for="search" class="sr-only">{{ $t('food-search.search') }}</label>
-        <div class="flex items-center gap-2">
-          <div class="relative flex-1">
-            <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-              <LucideSearch class="h-5 w-5 text-gray-400" aria-hidden="true" />
-            </div>
-            <input
-              id="search"
-              v-model="search"
-              type="search"
-              name="search"
-              autocomplete="off"
-              class="block w-full rounded-lg border-0 bg-white py-1.5 pl-10 pr-3 text-gray-900 ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-sky-500 sm:text-sm sm:leading-6 dark:bg-gray-800 dark:text-gray-300 dark:ring-gray-600 dark:focus:ring-sky-500"
-              @input="searchFood"
-            />
-          </div>
-          <!-- The search text carries over as the AI Calculator's description -->
-          <NuxtLink
-            :to="aiCalculatorPath"
-            :aria-label="$t('ai-calculator.title')"
-            :title="$t('ai-calculator.title')"
-            class="p-1.5 rounded-full bg-black/5 dark:bg-white/15 text-gray-700 dark:text-gray-300 hover:bg-black/10 hover:text-gray-900 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-500 dark:focus-visible:outline-gray-400"
-          >
-            <LucideSparkles class="h-5 w-5" aria-hidden="true" />
-          </NuxtLink>
-        </div>
+        <SearchBox v-model="search" :names="suggestionNames" @submit="searchFood" />
 
         <!-- Source filter (only when there is more than one source) -->
         <div
