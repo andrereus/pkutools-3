@@ -92,7 +92,7 @@
   },
   "home": {
     "title": "Inicio",
-    "description": "Una app para la dieta PKU baja en proteínas. Encuentra o reconoce alimentos y calcula su fenilalanina. Con diario, informe de dieta y más.",
+    "description": "Una app para la dieta PKU baja en proteínas. Busca o escanea alimentos y calcula su fenilalanina. Con diario, informe de dieta y más.",
     "signin": "Inicia sesión en cualquier dispositivo",
     "signin-desc": "Inicia sesión fácilmente en cualquier dispositivo. Los datos se sincronizan en tiempo real.",
     "install": "Instala la app en cualquier dispositivo",

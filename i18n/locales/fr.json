@@ -92,7 +92,7 @@
   },
   "home": {
     "title": "Accueil",
-    "description": "Une appli pour le régime PKU pauvre en protéines. Trouve ou reconnais les aliments et calcule leur phénylalanine. Avec journal, rapport de régime et plus.",
+    "description": "Une appli pour le régime PKU pauvre en protéines. Cherche ou scanne les aliments et calcule leur phénylalanine. Avec journal, rapport de régime et plus.",
     "signin": "Connecte-toi sur tous tes appareils",
     "signin-desc": "Connecte-toi facilement sur n'importe quel appareil. Les données se synchronisent en temps réel.",
     "install": "Installe l'application sur tous tes appareils",
