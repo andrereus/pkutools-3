@@ -46,6 +46,10 @@ const updatePageAtTop = () => {
 }
 const flatBar = computed(() => isLandingPage.value && pageAtTop.value)
 
+// The bottom navigation steps aside while the keyboard is up, so it never sits
+// on top of the keyboard
+const keyboardOpen = useKeyboardOpen()
+
 // Notifications - make it available globally via provide/inject pattern
 const notifications = useNotifications()
 const confirm = useConfirm()
@@ -668,6 +672,7 @@ const handleCookieConsent = (consent: 'yes' | 'no') => {
 
     <!-- Bottom navigation (mobile) -->
     <div
+      v-show="!keyboardOpen"
       class="fixed bottom-0 left-0 right-0 z-50 lg:hidden"
       style="padding-bottom: env(safe-area-inset-bottom)"
     >
