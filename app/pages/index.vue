@@ -91,24 +91,31 @@ const { t } = useI18n()
 const localePath = useLocalePath()
 
 // The top bar shows its logo and name once this logo and name have scrolled
-// fully under it. The margin is the bar's height.
+// fully under it, and its tabs once the search box and tools have. The margin
+// is the bar's height.
 const brand = ref<HTMLElement | null>(null)
+const tools = ref<HTMLElement | null>(null)
 const brandVisible = useLandingBrandVisible()
-let brandObserver: IntersectionObserver | null = null
+const toolsVisible = useLandingToolsVisible()
+let heroObserver: IntersectionObserver | null = null
 onMounted(() => {
-  if (!brand.value) return
-  brandObserver = new IntersectionObserver(
+  if (!brand.value || !tools.value) return
+  heroObserver = new IntersectionObserver(
     (entries) => {
-      const entry = entries[0]
-      if (entry) brandVisible.value = entry.isIntersecting
+      for (const entry of entries) {
+        if (entry.target === brand.value) brandVisible.value = entry.isIntersecting
+        else toolsVisible.value = entry.isIntersecting
+      }
     },
     { rootMargin: '-64px 0px 0px 0px' }
   )
-  brandObserver.observe(brand.value)
+  heroObserver.observe(brand.value)
+  heroObserver.observe(tools.value)
 })
 onBeforeUnmount(() => {
-  brandObserver?.disconnect()
+  heroObserver?.disconnect()
   brandVisible.value = true
+  toolsVisible.value = true
 })
 
 // Features data (8 items for even layout: short descriptions, merged AI features)
@@ -224,13 +231,23 @@ defineOgImage('Default', {
   <div>
     <!-- Logo, name and food search on top, the app section follows below -->
     <div class="pt-2 pb-7 sm:px-6 sm:pt-14 sm:pb-10 lg:px-8 lg:pt-12">
-      <div ref="brand" class="flex items-center justify-center gap-3 sm:gap-4">
-        <img class="h-10 w-10 sm:h-12 sm:w-12" src="~/assets/pkutools-logo.svg" alt="" />
-        <span class="text-3xl font-medium tracking-tight text-gray-900 dark:text-white sm:text-4xl">
-          PKU Tools
-        </span>
+      <!-- Leads where the top bar's logo leads, as it takes that logo's place -->
+      <div ref="brand" class="flex justify-center">
+        <NuxtLink
+          :to="userIsAuthenticated ? $localePath('diary') : $localePath('index')"
+          class="flex items-center gap-3 sm:gap-4"
+        >
+          <img class="h-10 w-10 sm:h-12 sm:w-12" src="~/assets/pkutools-logo.svg" alt="" />
+          <span
+            class="text-3xl font-medium tracking-tight text-gray-900 dark:text-white sm:text-4xl"
+          >
+            PKU Tools
+          </span>
+        </NuxtLink>
       </div>
-      <FoodSearchBar class="mx-auto mt-8 max-w-xl sm:mt-10" />
+      <div ref="tools" class="mx-auto mt-8 max-w-xl sm:mt-10">
+        <FoodSearchBar />
+      </div>
       <div class="mt-11 flex justify-center sm:mt-18">
         <NuxtLink
           :to="{ hash: '#more' }"

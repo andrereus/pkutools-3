@@ -29,13 +29,14 @@ const route = useRoute()
 const localePath = useLocalePath()
 const getRouteBaseName = useRouteBaseName()
 
-// The landing page shows the logo and app name above its search box, so the bar
-// shows them only once those have scrolled out of view. It offers the tools
-// itself, so it has no tabs either; signed-in users are sent on to the diary
-// from there.
+// The landing page shows the logo and app name above its search box, and the
+// tools below it. The bar shows its own logo and name, and on desktop its tabs,
+// only once those have scrolled out of view.
 const isLandingPage = computed(() => getRouteBaseName(route) === 'index')
 const landingBrandVisible = useLandingBrandVisible()
+const landingToolsVisible = useLandingToolsVisible()
 const showBarBrand = computed(() => !isLandingPage.value || !landingBrandVisible.value)
+const showBarTabs = computed(() => !isLandingPage.value || !landingToolsVisible.value)
 
 // At the very top of the landing page the bar has no glass, so its buttons sit
 // on the search section. The glass returns as soon as the page scrolls under it.
@@ -154,8 +155,8 @@ const footerNavigation = computed(() => {
   }
 })
 
-// Compared without the query, so a page opened with one, such as Food Search
-// with ?q=, still marks its tab
+// The tabs and the menus compare the path alone, so a page opened with a query
+// or hash, such as Food Search with ?q=, still marks its entry
 const isTabActive = computed(() => (item: { route: string }) => {
   // Home-Tab aktiv für index und diary
   const homeRoutes = [localePath('index'), localePath('diary')]
@@ -297,9 +298,7 @@ const handleCookieConsent = (consent: 'yes' | 'no') => {
                     <a
                       :class="[
                         active ? 'bg-black/5 dark:bg-white/10' : '',
-                        route.fullPath === $localePath(item.route)
-                          ? 'bg-black/5 dark:bg-white/10'
-                          : '',
+                        route.path === $localePath(item.route) ? 'bg-black/5 dark:bg-white/10' : '',
                         'group flex items-center px-6 py-3 text-gray-700 cursor-pointer dark:text-gray-300'
                       ]"
                       @click.prevent="
@@ -324,10 +323,9 @@ const handleCookieConsent = (consent: 'yes' | 'no') => {
           <div class="flex flex-1 items-stretch justify-start ml-3">
             <NuxtLink
               :to="userIsAuthenticated ? $localePath('diary') : $localePath('index')"
-              class="flex shrink-0 items-center transition-opacity duration-200 motion-reduce:transition-none"
-              :class="showBarBrand ? 'opacity-100' : 'pointer-events-none opacity-0'"
-              :tabindex="showBarBrand ? undefined : -1"
-              :aria-hidden="showBarBrand ? undefined : 'true'"
+              class="flex shrink-0 items-center transition-opacity duration-200"
+              :class="showBarBrand ? 'opacity-100' : 'opacity-0'"
+              :inert="!showBarBrand"
             >
               <img class="h-8 w-auto mr-3" src="~/assets/pkutools-logo.svg" alt="PKU Tools Logo" />
               <span class="dark:text-white">PKU Tools</span>
@@ -506,7 +504,7 @@ const handleCookieConsent = (consent: 'yes' | 'no') => {
                       <a
                         :class="[
                           active ? 'bg-black/5 dark:bg-white/10' : '',
-                          route.fullPath === $localePath(item.route)
+                          route.path === $localePath(item.route)
                             ? 'bg-black/5 dark:bg-white/10'
                             : '',
                           'group flex items-center px-6 py-3 text-gray-700 cursor-pointer dark:text-gray-300'
@@ -536,8 +534,9 @@ const handleCookieConsent = (consent: 'yes' | 'no') => {
           </div>
 
           <nav
-            v-if="!isLandingPage"
-            class="hidden lg:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 items-center space-x-1"
+            class="hidden lg:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 items-center space-x-1 transition-opacity duration-200"
+            :class="showBarTabs ? 'opacity-100' : 'opacity-0'"
+            :inert="!showBarTabs"
             aria-label="Global"
           >
             <NuxtLink
@@ -577,7 +576,7 @@ const handleCookieConsent = (consent: 'yes' | 'no') => {
       </div>
     </div>
 
-    <div class="grow pt-20 lg:pt-16" :class="isLandingPage ? 'pb-10' : 'pb-24 lg:pb-10'">
+    <div class="pb-24 lg:pb-10 grow pt-20 lg:pt-16">
       <main>
         <div class="mx-auto max-w-7xl px-4 pt-6 pb-4 sm:px-6 lg:pt-12 lg:pb-8 lg:px-8">
           <!-- Outside the page, so the tool row stays in place between tools. It
@@ -669,7 +668,6 @@ const handleCookieConsent = (consent: 'yes' | 'no') => {
 
     <!-- Bottom navigation (mobile) -->
     <div
-      v-if="!isLandingPage"
       class="fixed bottom-0 left-0 right-0 z-50 lg:hidden"
       style="padding-bottom: env(safe-area-inset-bottom)"
     >
@@ -715,12 +713,7 @@ const handleCookieConsent = (consent: 'yes' | 'no') => {
 
     <div
       v-if="showCookieBanner"
-      class="fixed inset-x-4 lg:bottom-4 mx-auto z-50 max-w-md lg:max-w-xl liquid-glass rounded-2xl px-4 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3"
-      :class="
-        isLandingPage
-          ? 'bottom-[calc(1rem+env(safe-area-inset-bottom,0px))]'
-          : 'bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))]'
-      "
+      class="fixed inset-x-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] lg:bottom-4 mx-auto z-50 max-w-md lg:max-w-xl liquid-glass rounded-2xl px-4 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3"
     >
       <span class="text-gray-800 dark:text-gray-100 text-sm">
         {{ $t('cookie-consent.message') }}
@@ -827,13 +820,6 @@ const handleCookieConsent = (consent: 'yes' | 'no') => {
 
 .liquid-glass-top-flat::before {
   opacity: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .liquid-glass-top,
-  .liquid-glass-top::before {
-    transition: none;
-  }
 }
 
 /* Liquid Glass - Bottom navigation */

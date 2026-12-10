@@ -211,6 +211,9 @@ const save = async () => {
       })
   }
 
+  // The day the save started on, for the entry and for the diary it opens
+  const entryDate = selectedDate.value
+
   isSaving.value = true
 
   // Use server API for all writes - validates with Zod
@@ -218,13 +221,13 @@ const save = async () => {
     logEntry = await ensureEmojiForLogEntry(logEntry)
 
     await addFoodItemToDiary({
-      date: selectedDate.value,
+      date: entryDate,
       ...logEntry
     })
     notifications.success(t('common.saved'))
     // Close dialog and navigate after successful save
     dialog.value?.closeDialog()
-    navigateTo(localePath({ name: 'diary', query: dayQuery(selectedDate.value) }))
+    navigateTo(localePath({ name: 'diary', query: dayQuery(entryDate) }))
   } catch (error) {
     console.error('Save error:', error)
   } finally {

@@ -92,7 +92,7 @@
   },
   "home": {
     "title": "Home",
-    "description": "An app for the low-protein PKU diet. Identify foods and determine their phenylalanine. With Phe Calculator, diary, diet report and more.",
+    "description": "An app for the low-protein PKU diet. Find or identify foods and calculate their phenylalanine. With diary, diet report and more.",
     "signin": "Sign in on any device",
     "signin-desc": "Easily sign in on any device. Data syncs in real time.",
     "install": "Install on any device",
