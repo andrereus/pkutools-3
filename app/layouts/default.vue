@@ -582,7 +582,12 @@ const handleCookieConsent = (consent: 'yes' | 'no') => {
 
     <div class="pb-24 lg:pb-10 grow pt-20 lg:pt-16">
       <main>
-        <div class="mx-auto max-w-7xl px-4 pt-6 pb-4 sm:px-6 lg:pt-12 lg:pb-8 lg:px-8">
+        <!-- The tool row is navigation, so it sits closer to the bar than a page's
+             own content does -->
+        <div
+          class="mx-auto max-w-7xl px-4 pb-4 sm:px-6 lg:pb-8 lg:px-8"
+          :class="showToolSwitcher ? 'pt-4 lg:pt-8' : 'pt-6 lg:pt-10'"
+        >
           <!-- Outside the page, so the tool row stays in place between tools. It
                floats above its reserved space, so it never pushes a sliding page -->
           <div class="relative" :class="{ 'pt-17': showToolSwitcher }">
