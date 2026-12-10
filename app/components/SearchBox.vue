@@ -30,6 +30,54 @@ const closeList = () => {
   activeIndex.value = -1
 }
 
+// On a touch screen the keyboard covers much of the page, so once it is up the
+// box scrolls up under the top bar, leaving room for the suggestions. A short
+// page grows for that while the box has focus.
+const formEl = ref<HTMLFormElement | null>(null)
+// The fixed top bar's 64 px and a gap
+const SPACE_ABOVE_BOX = 80
+let cancelScrollUp: (() => void) | null = null
+
+const scrollBoxUp = () => {
+  if (!formEl.value) return
+  const top = formEl.value.getBoundingClientRect().top + window.scrollY - SPACE_ABOVE_BOX
+  document.body.style.minHeight = `${top + window.innerHeight}px`
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  window.scrollTo({ top, behavior: reduceMotion ? 'auto' : 'smooth' })
+}
+
+// Waits for the keyboard, so the browser's own scrolling for it is done first.
+// The timeout covers a keyboard that is already up.
+const onFocus = () => {
+  listOpen.value = true
+  if (!window.matchMedia('(pointer: coarse)').matches) return
+  cancelScrollUp?.()
+  const viewport = window.visualViewport
+  const run = () => {
+    cancelScrollUp?.()
+    scrollBoxUp()
+  }
+  const timer = setTimeout(run, 400)
+  viewport?.addEventListener('resize', run, { once: true })
+  cancelScrollUp = () => {
+    clearTimeout(timer)
+    viewport?.removeEventListener('resize', run)
+    cancelScrollUp = null
+  }
+}
+
+const resetScrollUp = () => {
+  cancelScrollUp?.()
+  document.body.style.minHeight = ''
+}
+
+const onBlur = () => {
+  closeList()
+  resetScrollUp()
+}
+
+onBeforeUnmount(resetScrollUp)
+
 const submit = () => {
   closeList()
   inputEl.value?.blur()
@@ -70,7 +118,7 @@ const onKeydown = (event: KeyboardEvent) => {
 </script>
 
 <template>
-  <form role="search" @submit.prevent="submit">
+  <form ref="formEl" role="search" @submit.prevent="submit">
     <label :for="inputId" class="sr-only">{{ $t('food-search.search') }}</label>
     <div class="relative">
       <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4">
@@ -92,9 +140,9 @@ const onKeydown = (event: KeyboardEvent) => {
         :aria-activedescendant="activeIndex >= 0 ? optionId(activeIndex) : undefined"
         :placeholder="$t('food-search.search')"
         class="block w-full rounded-full border-0 bg-white py-2.5 pl-12 pr-14 text-base text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-sky-500 dark:bg-gray-800 dark:text-gray-300 dark:ring-gray-600 dark:focus:ring-sky-500"
-        @focus="listOpen = true"
+        @focus="onFocus"
         @input="listOpen = true"
-        @blur="closeList"
+        @blur="onBlur"
         @keydown="onKeydown"
       />
       <button
