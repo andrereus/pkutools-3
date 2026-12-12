@@ -166,7 +166,12 @@
     "description": "Busca en una base de datos de alimentos.",
     "search": "Buscar alimentos",
     "show-more": "Mostrar más",
-    "search-info": "Afina tu búsqueda con varias palabras, por ejemplo \"manzanas crudas\" o \"patatas cocidas\". Fuentes: USDA (fdc.nal.usda.gov) y BLS (Max Rubner-Institut)",
+    "no-results": "No hay resultados para \"{text}\".",
+    "search-words": "Buscar:",
+    "no-results-tip": "Prueba un término más general, por ejemplo \"manzana\" en lugar de \"Granny Smith\".",
+    "scan-product": "Para productos: escanear el código de barras",
+    "estimate-with-ai": "Estimar \"{text}\" con IA",
+    "search-info": "Fuentes: USDA (fdc.nal.usda.gov) y BLS (Max Rubner-Institut)",
     "own-food": "Mis alimentos",
     "own-food-badge": "Mi alimento",
     "own-food-indicator": "Este es tu propio alimento",
@@ -175,10 +180,7 @@
     "source-barcode": "Escaneo de código de barras",
     "source-ai-label": "Escaneo de etiqueta",
     "source-ai-estimate": "Estimación de IA",
-    "materially-edited": "nombre o valores modificados",
-    "product-link": "Para productos con código de barras, utiliza el {tool}.",
-    "not-found-link": "¿No lo encuentras? Estima cualquier cosa con la {ai} o añade tu {own} a la búsqueda.",
-    "not-found-link-own": "propio alimento"
+    "materially-edited": "nombre o valores modificados"
   },
   "phe-calculator": {
     "title": "Calculadora de Phe",

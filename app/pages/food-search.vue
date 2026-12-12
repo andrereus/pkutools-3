@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { useStore } from '../stores/index'
-import Fuse from 'fuse.js'
 import { format } from 'date-fns'
 import type ModalDialog from '../components/ModalDialog.vue'
 import type { AddedFrom, FoodNutrients, FoodSource, NewDiaryFoodItem } from '../composables/useApi'
@@ -13,6 +12,7 @@ import {
 } from '../utils/nutrition'
 import type { FieldValue } from '../types/form'
 import { dayQuery } from '../utils/diary-day'
+import { createFoodSearch, type FoodSearch } from '../utils/food-search'
 
 // The nutrient fields both reference databases ship, null where a database
 // has no value.
@@ -86,9 +86,11 @@ const name = ref('')
 const emoji = ref<string | null>('🌱')
 const icon = ref<string | null>(null)
 const advancedFood = ref<SearchFood[] | null>(null)
+// Single words to search instead, offered when a search found nothing
+const wordSearches = ref<string[]>([])
 const visibleCount = ref(100)
 const loading = ref(false)
-const fuseInstance = ref<Fuse<SearchFood> | null>(null)
+const foodSearch = shallowRef<FoodSearch<SearchFood> | null>(null)
 // The names in the index, for the suggestions under the search box
 const suggestionNames = shallowRef<string[]>([])
 const cachedStaticFood = ref<SearchFood[] | null>(null)
@@ -127,6 +129,11 @@ const visibleSources = computed(() => {
   if (ownFood.value.length > 0) sources.push({ key: 'own', label: t('food-search.own-food') })
   return sources
 })
+
+// The AI Calculator opens with the searched text as its description
+const aiCalculatorPath = computed(() =>
+  localePath({ name: 'ai-calculator', query: { text: searchedText.value } })
+)
 
 // Rendering thousands of rows at once freezes the page, so only a slice is mounted
 const visibleFood = computed(() =>
@@ -233,7 +240,7 @@ const save = async () => {
   }
 }
 
-// Build Fuse index from cached data, honoring the source filter
+// Build the search from cached data, honoring the source filter
 const buildFuseIndex = () => {
   if (!cachedStaticFood.value) return
 
@@ -263,13 +270,11 @@ const buildFuseIndex = () => {
     )
 
   suggestionNames.value = food.map((item) => item.name)
-  fuseInstance.value = new Fuse(food, {
-    keys: ['name', 'phe'],
-    threshold: 0.2,
-    minMatchCharLength: 2,
-    ignoreLocation: true,
-    useExtendedSearch: true
-  })
+  foodSearch.value = createFoodSearch(
+    food,
+    (item) => (item.isOwnFood ? 'own' : item.source === 'bls' ? 'bls' : 'usda'),
+    locale.value
+  )
 }
 
 // Load USDA and BLS data once, sharing one request across concurrent calls
@@ -316,8 +321,7 @@ const loadFoodData = () => {
           nutrients: nutrientsOf(item),
           isOwnFood: false
         }))
-        cachedStaticFood.value =
-          locale.value === 'de' ? blsFood.concat(usdaFood) : usdaFood.concat(blsFood)
+        cachedStaticFood.value = blsFood.concat(usdaFood)
       })
       .catch((error) => {
         // Allow the next search to retry the download
@@ -352,7 +356,7 @@ onMounted(() => {
   if (search.value) searchFood(search.value.trim())
   loadFoodData()
     .then(() => {
-      if (!fuseInstance.value) {
+      if (!foodSearch.value) {
         buildFuseIndex()
       }
     })
@@ -373,7 +377,7 @@ const searchFood = async (query: string) => {
   try {
     // Load food data and build index once
     await loadFoodData()
-    if (!fuseInstance.value) {
+    if (!foodSearch.value) {
       buildFuseIndex()
     }
 
@@ -384,12 +388,19 @@ const searchFood = async (query: string) => {
     if (searchedText.value !== query) return
 
     // Built above, now that the data has loaded.
-    const results = fuseInstance.value!.search(query)
+    const results = foodSearch.value!.search(query)
     visibleCount.value = 100
-    advancedFood.value = results.map((result) => result.item)
+    advancedFood.value = results
+    wordSearches.value = results.length === 0 ? foodSearch.value!.singleWordSearches(query) : []
   } finally {
     if (searchedText.value === query) loading.value = false
   }
+}
+
+// An offered word goes into the box and is searched
+const searchWord = (word: string) => {
+  search.value = word
+  searchFood(word)
 }
 
 const showMore = () => {
@@ -465,6 +476,31 @@ defineOgImage('Default', {
         <LucideLoaderCircle class="h-4 w-4 animate-spin" aria-hidden="true" />
         {{ $t('barcode-scanner.please-wait') }}
       </p>
+
+      <!-- A search that found nothing shows other searches to try instead of
+           an empty table -->
+      <div v-else-if="advancedFood?.length === 0">
+        <p role="status" class="font-medium text-gray-900 dark:text-gray-300">
+          {{ $t('food-search.no-results', { text: searchedText }) }}
+        </p>
+        <div v-if="wordSearches.length > 0" class="mt-3 flex flex-wrap items-center gap-2">
+          <span class="text-sm text-gray-600 dark:text-gray-400">
+            {{ $t('food-search.search-words') }}
+          </span>
+          <button
+            v-for="word in wordSearches"
+            :key="word"
+            type="button"
+            class="inline-flex h-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-gray-100 px-3 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-200 hover:text-gray-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/15 dark:hover:text-white"
+            @click="searchWord(word)"
+          >
+            {{ word }}
+          </button>
+        </div>
+        <p class="mt-3 text-sm text-gray-600 dark:text-gray-400">
+          {{ $t('food-search.no-results-tip') }}
+        </p>
+      </div>
 
       <DataTable v-else-if="advancedFood !== null" :headers="tableHeaders">
         <tr
@@ -552,37 +588,41 @@ defineOgImage('Default', {
         </button>
       </div>
 
+      <!-- The tools for what the databases lack, after the results or the
+           message that there are none, where someone ends up who did not find
+           their food. The AI estimate names the searched text, which the AI
+           Calculator opens with. -->
+      <div v-if="!loading && advancedFood !== null" class="mt-4 grid gap-3 sm:grid-cols-2">
+        <NuxtLink
+          :to="$localePath('barcode-scanner')"
+          class="flex items-center gap-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-200 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-500 dark:bg-gray-900 dark:ring-gray-700 dark:hover:bg-gray-800 dark:focus-visible:outline-gray-400"
+        >
+          <LucideScanBarcode
+            class="h-5 w-5 shrink-0 text-sky-600 dark:text-sky-400"
+            aria-hidden="true"
+          />
+          <span class="min-w-0 flex-1 font-medium text-gray-900 dark:text-gray-300">
+            {{ $t('food-search.scan-product') }}
+          </span>
+          <LucideArrowRight class="h-5 w-5 shrink-0 text-gray-400" aria-hidden="true" />
+        </NuxtLink>
+        <NuxtLink
+          :to="aiCalculatorPath"
+          class="flex items-center gap-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-200 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-500 dark:bg-gray-900 dark:ring-gray-700 dark:hover:bg-gray-800 dark:focus-visible:outline-gray-400"
+        >
+          <LucideSparkles
+            class="h-5 w-5 shrink-0 text-sky-600 dark:text-sky-400"
+            aria-hidden="true"
+          />
+          <span class="min-w-0 flex-1 font-medium text-gray-900 wrap-anywhere dark:text-gray-300">
+            {{ $t('food-search.estimate-with-ai', { text: searchedText }) }}
+          </span>
+          <LucideArrowRight class="h-5 w-5 shrink-0 text-gray-400" aria-hidden="true" />
+        </NuxtLink>
+      </div>
+
       <p class="mt-6 text-gray-600 dark:text-gray-400 italic text-sm">
         {{ $t('food-search.search-info') }}
-      </p>
-      <!-- Tool referrals: products in the scanner, estimates in the AI calculator, the rest in own food -->
-      <p v-if="userIsAuthenticated" class="mt-2 text-sm text-gray-600 dark:text-gray-400">
-        <i18n-t keypath="food-search.product-link" tag="span" scope="global">
-          <template #tool>
-            <NuxtLink
-              :to="$localePath('barcode-scanner')"
-              class="text-sky-600 dark:text-sky-400 hover:underline"
-              >{{ $t('barcode-scanner.title') }}</NuxtLink
-            >
-          </template>
-        </i18n-t>
-        {{ ' ' }}
-        <i18n-t keypath="food-search.not-found-link" tag="span" scope="global">
-          <template #ai>
-            <NuxtLink
-              :to="$localePath('ai-calculator')"
-              class="text-sky-600 dark:text-sky-400 hover:underline"
-              >{{ $t('ai-calculator.title') }}</NuxtLink
-            >
-          </template>
-          <template #own>
-            <NuxtLink
-              :to="$localePath('own-food')"
-              class="text-sky-600 dark:text-sky-400 hover:underline"
-              >{{ $t('food-search.not-found-link-own') }}</NuxtLink
-            >
-          </template>
-        </i18n-t>
       </p>
 
       <ModalDialog

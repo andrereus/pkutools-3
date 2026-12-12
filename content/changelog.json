@@ -1,5 +1,26 @@
 [
   {
+    "revision": 143,
+    "publishedAt": "2026-12-12T20:11:22.942Z",
+    "category": "improved",
+    "en": {
+      "title": "Food Search",
+      "body": "The search has been improved. The add button used to open the AI Calculator by default. If it still does and you didn't set it that way yourself, I recommend resetting the default tool to Food Search in Settings."
+    },
+    "de": {
+      "title": "Lebensmittelsuche",
+      "body": "Die Suche wurde verbessert. Früher öffnete der Hinzufügen-Button standardmäßig den KI Rechner. Falls das bei dir noch so ist und du es nicht selbst so eingestellt hast, empfehle ich, das Standard-Tool in den Einstellungen auf die Lebensmittelsuche zurückzusetzen."
+    },
+    "es": {
+      "title": "Búsqueda de alimentos",
+      "body": "La búsqueda ha mejorado. Antes, el botón «Añadir» abría por defecto la Calculadora IA. Si todavía lo hace y no lo has configurado tú así, te recomiendo restablecer la herramienta predeterminada a la Búsqueda de alimentos en Configuración."
+    },
+    "fr": {
+      "title": "Recherche alimentaire",
+      "body": "La recherche a été améliorée. Avant, le bouton « Ajouter » ouvrait par défaut le Calculateur IA. Si c'est encore le cas et que tu ne l'as pas configuré ainsi toi-même, je te recommande de remettre l'outil par défaut sur la Recherche alimentaire dans les Paramètres."
+    }
+  },
+  {
     "revision": 142,
     "publishedAt": "2026-12-10T15:42:45.037Z",
     "category": "improved",

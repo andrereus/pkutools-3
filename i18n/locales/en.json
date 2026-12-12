@@ -166,7 +166,12 @@
     "description": "Search a food database.",
     "search": "Search for food",
     "show-more": "Show more",
-    "search-info": "Refine your search with several words, e.g. \"apples raw\" or \"potatoes cooked\". Sources: USDA (fdc.nal.usda.gov) and BLS (Max Rubner-Institut)",
+    "no-results": "No results for \"{text}\".",
+    "search-words": "Search for:",
+    "no-results-tip": "Try a more general term, e.g. \"apple\" instead of \"Granny Smith\".",
+    "scan-product": "For products: scan the barcode",
+    "estimate-with-ai": "Estimate \"{text}\" with AI",
+    "search-info": "Sources: USDA (fdc.nal.usda.gov) and BLS (Max Rubner-Institut)",
     "own-food": "Own",
     "own-food-badge": "Own",
     "own-food-indicator": "This is your own food",
@@ -175,10 +180,7 @@
     "source-barcode": "Barcode scan",
     "source-ai-label": "Label scan",
     "source-ai-estimate": "AI estimate",
-    "materially-edited": "name or values edited",
-    "product-link": "For products with a barcode, use the {tool}.",
-    "not-found-link": "Not found? Estimate anything with the {ai} or add your {own} to the search.",
-    "not-found-link-own": "own food"
+    "materially-edited": "name or values edited"
   },
   "phe-calculator": {
     "title": "Phe Calculator",

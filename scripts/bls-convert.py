@@ -10,6 +10,7 @@ only that locale's name, so no user downloads names they cannot read.
 The BLS ships German and English names only. Spanish and French come from
 scripts/bls-names-i18n.json (id -> {es, fr}), which is committed; see
 scripts/bls-i18n-glossary.md for the terminology those translations follow.
+An "en" there replaces an English name the BLS gives to two foods.
 
 Nutrient values are taken over unchanged from the BLS (per 100 g edible
 portion). The only transformation is decoding the raw IEEE-754 doubles stored
@@ -182,21 +183,38 @@ def amino_acid_count(row, amino_columns):
 
 
 # --- Emoji assignment -------------------------------------------------------
-# First match wins: rules of the food's BLS main group (first letter of the
-# BLS code), then shared rules, then the group's fallback. Patterns are
-# regexes matched case-insensitively against the German food name.
+# The emoji shows what a food is. A German name says that in its main part,
+# the words before a comma, a bracket or a word like "mit" or "in"
+# ("Erdbeeren mit Schlagsahne" are strawberries, "Hering in Tomatensauce" is
+# fish), and a compound says it with its end ("Sahneschokolade" is chocolate,
+# "Erdbeere" a strawberry and no other berry). So the rules are tried on:
+#   1. the ends of the words of the main part;
+#   2. anywhere in the main part;
+#   3. anywhere in the whole name.
+# Each time the rules of the food's BLS main group (first letter of the BLS
+# code) come before the shared rules, and the first rule that matches wins,
+# so a specific rule comes before a general one ("erdbeer" before "beere",
+# the offal of "Rind Leber" before the beef). Then the group's fallback.
+# Patterns are regexes matched case-insensitively against the German name.
+# A pattern ending in \w* also matches where the word goes on: the animal of
+# "Putenschnitzel" or "Rotbarschfilet" names the food, not the cut.
 
 SHARED_RULES = [
     # dishes & prepared
-    (r"pizza", "🍕"),
-    (r"burger|hot dog", "🍔"),
+    (r"pizza|flammkuchen", "🍕"),
+    # not a town's "Limburger" or "Hamburger Pannfisch"; the plain
+    # "Hamburger" is the last shared rule
+    (r"(?<!lim)(?<!regens)(?<!straß)(?<!gais)(?<!salz)(?<!ham)burger", "🍔"),
+    (r"salat", "🥗"),
     (r"suppe|brühe|bouillon|bouillabaisse|fond|consommé|eintopf|gulasch"
-     r"|ragout|labskaus", "🍲"),
+     r"|ragout|labskaus|pichelsteiner|gaisburger marsch", "🍲"),
     (r"spaghetti|makkaroni|lasagne|nudel|teigwaren|tortellini|ravioli|pasta", "🍝"),
     (r"pommes|kroketten", "🍟"),
     (r"kartoffel", "🥔"),
-    (r"\breis\b|risotto|paella|wildreis", "🍚"),
-    (r"milchreis|grießbrei", "🍮"),
+    (r"milchreis|kaiserreis|grießbrei", "🍮"),
+    # "Erdbeereis" is ice cream
+    (r"(?<!ee)reis\b|wildreis|reisrand|reisfleisch|reisfüllung|risotto|paella"
+     r"|pilaw", "🍚"),
     # sweets & baked
     (r"schokolade|schoko|nougat|praline|kakao", "🍫"),
     (r"honig", "🍯"),
@@ -204,41 +222,53 @@ SHARED_RULES = [
     (r"kuchen(?!brot)|torte", "🍰"),
     (r"keks|plätzchen|lebkuchen", "🍪"),
     (r"waffel", "🧇"),
-    (r"(?<![rR])eis\b|eiscreme|sorbet|parfait", "🍨"),
+    (r"(?<!r)eis\b|beereis|eiscreme|sorbet|parfait", "🍨"),
     (r"kaffee|espresso|mokka(?!creme)", "☕"),
     # eggs, dairy, cheese
-    (r"\beier|\bei\b|hühnerei|eigelb|eiklar|omelett|rührei|spiegelei", "🥚"),
+    (r"\beier|\bei\b|(?:hühner|gänse|enten|puten|wachtel)ei\b|eigelb|eiklar"
+     r"|omelett|rührei|spiegelei", "🥚"),
+    (r"fleischkäse|leberkäse|kalbskäse|schweinskäse|käsebrät", "🍖"),
     (r"käse|gouda|edamer|emmentaler|camembert|brie|mozzarella|feta|parmesan"
      r"|quark", "🧀"),
     (r"butter(?!milch|blume)", "🧈"),
     (r"joghurt|jogurt|milch|sahne|rahm|kefir|drink", "🥛"),
-    # fish & seafood
-    (r"garnele|shrimp|krabbe|hummer|languste|scampi|krebs|meeresfrüchte", "🦐"),
-    (r"tintenfisch|kalmar|sepia|krake|oktopus", "🦑"),
+    # fish & seafood; a German "Krabbe" is a shrimp
+    (r"(?:hummer|languste|krebs)\w*", "🦞"),
+    (r"(?:garnele|shrimp|krabbe|scampi|meeresfrüchte)\w*", "🦐"),
+    (r"(?:tintenfisch|kalmar|sepia|krake|oktopus)\w*", "🦑"),
     (r"auster|muschel|schnecke", "🦪"),
-    (r"fisch|lachs|forelle|hering|matjes|rollmops|kabeljau|dorsch|scholle"
-     r"|seelachs|seezunge|zander|hecht|karpfen|barsch|makrele|sardine|sardelle"
-     r"|thunfisch|rotbarsch|schellfisch|steinbutt|heilbutt|sprotte|schleie"
-     r"|renke|\baal\b|kaviar", "🐟"),
-    # sausage & meat (wurst before offal so Leberwurst stays a sausage)
-    (r"wurst|würst|wiener|salami|knacker", "🌭"),
+    # "Lachsschinken" and "Lachsbraten" are pork
+    (r"(?:fisch|lachs(?!schinken|braten)|forelle|hering|matjes|rollmops|kabeljau"
+     r"|dorsch|scholle|seezunge|zander|hecht|karpfen|barsch|makrele|sardine|sardelle"
+     r"|schellfisch|steinbutt|heilbutt|sprotte|schleie|renke|\baal\b|kaviar"
+     r"|flunder|seeteufel|\bleng\b|brasse|dorade|felchen|saibling|pangasius"
+     r"|tilapia)\w*", "🐟"),
+    # sausage & meat, as USDA's: cuts 🥩, ham, offal, game and roasts 🍖
+    # (wurst before offal so Leberwurst stays a sausage, offal before the
+    # animal so "Rind Leber" is offal)
+    # "Käsewiener", not "Wiener Schnitzel"
+    (r"wurst|würst|würstchen|salami|mortadella|knacker|krainer|\Bwiener"
+     r"|aufschnitt|hot dog", "🌭"),
     (r"speck|bacon", "🥓"),
     (r"schinken", "🍖"),
-    (r"huhn|hühner|hähnchen|pute|truthahn|gans|ente(?!nmuschel)|geflügel"
-     r"|wachtel", "🍗"),
-    (r"leber|\bherz|zunge|niere|bries|innereien|kutteln", "🍖"),
-    (r"\breh|hirsch|\bwild(?!reis)|\bhase|kaninchen", "🍖"),
-    (r"schnitzel|braten|steak|frikadelle|boulette|roulade|kotelett|geschmort"
-     r"|schmor|klopse|eisbein|kasseler|tafelspitz|saumagen", "🍖"),
-    (r"rind|schwein|kalb|lamm|hammel|ziege|hack|fleisch|mett", "🥩"),
+    # not "Weizenkleber" or "herzhaft"
+    (r"(?<!k)leber|herz(?!haft)|zunge|niere|bries|hirn|lunge|milz|innereien"
+     r"|kutteln", "🍖"),
+    (r"(?:huhn|hühner|hähnchen|pute|truthahn|gans|gänse|\bente|ente\b"
+     r"|geflügel|wachtel)\w*", "🍗"),
+    (r"(?:\breh|hirsch|\bwild(?!reis)|\bhase\b|\bhasen|kaninchen)\w*", "🍖"),
+    (r"(?<!ge)braten|frikadelle|boulette|roulade|klopse|eisbein|haxe|kasseler"
+     r"|tafelspitz|saumagen|ochsenschwanz|roastbeef|schaschlik", "🍖"),
+    (r"schnitzel|steak|kotelett|filet|rind|schwein|kalb|\blamm|lamm\b|hammel"
+     r"|schaf|ziege|hack|fleisch|mett", "🥩"),
     # mushrooms, vegetables
     (r"pilz|champignon|pfifferling|morchel|shiitake", "🍄"),
     (r"tomate", "🍅"),
     (r"karotte|möhre|mohrrübe", "🥕"),
     (r"blumenkohl|brokkoli|broccoli", "🥦"),
-    (r"spinat|kohl|kraut(?!er)|wirsing|mangold|salat", "🥬"),
+    (r"spinat|kohl|kraut(?!er)|wirsing|mangold", "🥬"),
     (r"erbse", "🫛"),
-    (r"bohne|linse|tofu|soja", "🫘"),
+    (r"bohne|(?<!p)linse|tofu|soja", "🫘"),
     (r"zucchini|gurke", "🥒"),
     (r"kürbis", "🎃"),
     (r"paprika", "🫑"),
@@ -247,13 +277,14 @@ SHARED_RULES = [
     (r"aubergine", "🍆"),
     (r"mais(?!chen)", "🌽"),
     (r"avocado", "🥑"),
+    (r"olive", "🫒"),
     (r"spargel|sellerie|fenchel|rübe|rote bete|rote-bete|chicoree"
      r"|schwarzwurzel|topinambur|okra|romanesco|artischocke|bambus|kohlrabi"
      r"|radieschen|rettich|pastinake", "🥕"),
     (r"gemüse|ratatouille|allerlei", "🥬"),
     # nuts & seeds
     (r"erdnuss|nuss|mandel|pistazie|cashew|pekan|macadamia", "🥜"),
-    (r"kastanie|marone|sesam|mohn|leinsamen|chia|sonnenblumenkern|kürbiskern"
+    (r"kastanie|marone|sesam|mohn|leinsamen|\bchia|sonnenblumenkern|kürbiskern"
      r"|\bkern", "🌰"),
     # fruit
     (r"banane", "🍌"),
@@ -265,11 +296,11 @@ SHARED_RULES = [
     (r"traube", "🍇"),
     (r"pfirsich|nektarine|aprikose|pflaume|zwetsch|mirabelle", "🍑"),
     (r"birne", "🍐"),
-    (r"orange|apfelsine|mandarine|clementine|grapefruit|pampelmuse", "🍊"),
+    (r"orange|apfelsine|mandarine|clementine|tangerine|grapefruit|pampelmuse", "🍊"),
     (r"zitrone|limette", "🍋"),
     (r"ananas", "🍍"),
     (r"mango\b|papaya", "🥭"),
-    (r"kokos", "🥥"),
+    (r"kokos\w*", "🥥"),
     (r"wassermelone", "🍉"),
     (r"melone", "🍈"),
     (r"rhabarber", "🥬"),
@@ -278,12 +309,14 @@ SHARED_RULES = [
     (r"sülze", "🍖"),
     # grains & bread (bread first so Weizenbrot stays bread)
     (r"brot(?!frucht)|brötchen|toast|baguette|grissini", "🍞"),
-    (r"flocken|müsli|porridge|hafer|buchweizen", "🥣"),
+    (r"brezel", "🥨"),
+    (r"flocken|flakes|müsli|porridge|hafer|buchweizen", "🥣"),
     (r"couscous|bulgur|quinoa|hirse|grünkern|graupen|dinkel|grieß|getreide"
-     r"|weizen|teig\b", "🌾"),
+     r"|weizen|(?<!fleisch)teig\b", "🌾"),
     # sauces & dips (late so main-ingredient rules win first)
-    (r"sauce|soße|salsa|aioli|mayonnaise|remoulade|dressing|ketchup"
+    (r"sauce|soße|salsa|aioli|mayonnaise|remoulade|dressing|salatcreme|ketchup"
      r"|schaum", "🥫"),
+    (r"hamburger", "🍔"),
 ]
 
 GROUP_RULES = {
@@ -298,26 +331,33 @@ GROUP_RULES = {
     ],
     # Cereals & grain products
     "C": [
-        (r"mais|popcorn|cornflakes", "🌽"),
-        (r"müsli|flocken|porridge|brei|cerealien|crispies", "🥣"),
+        (r"reiswaffel|maiswaffel", "🍘"),
+        (r"müsli|flocken|flakes|porridge|brei|cerealien|crispies", "🥣"),
+        (r"mais|popcorn", "🌽"),
         (r"kleie|keim|mehl|grieß|schrot|stärke|graupen", "🌾"),
     ],
     # Long-life bakery & pastries
     "D": [
         (r"waffel", "🧇"),
         (r"brezel|salzstangen|laugen|cracker|kräcker", "🥨"),
-        (r"croissant|plunder|blätterteig", "🥐"),
-        (r"berliner|krapfen|donut|spritzkuchen", "🍩"),
+        (r"croissant|plunder|blätterteig|hörnchen|teilchen|tasche|täschchen"
+         r"|schnecke|ohren", "🥐"),
+        (r"berliner|krapfen|donut|spritzkuchen|bällchen|mutzen|knienudel", "🍩"),
         (r"muffin|cupcake", "🧁"),
         (r"strudel|tarte|\bpie\b", "🥧"),
-        (r"kuchen|torte|stollen|biskuit|baiser|windbeutel|brandteig|brandmasse"
-         r"|eclair", "🍰"),
-        (r"keks|plätzchen|zwieback|lebkuchen|spekulatius|makrone|printen", "🍪"),
+        (r"kuchen|torte|törtchen|stollen|biskuit|baiser|windbeutel|brandteig"
+         r"|brandmasse|eclair|rolle|roulade|rehrücken|boden|kranz|schnitte"
+         r"|charlotte|schecke", "🍰"),
+        (r"keks|plätzchen|zwieback|lebkuchen|spekulatius|makrone|printen"
+         r"|gebäck|herzen|eiklarmasse", "🍪"),
     ],
     # Eggs & pasta
-    "E": [],
+    "E": [
+        (r"knödel|kloß|klöße|klößchen", "🥟"),
+    ],
     # Fruit
     "F": [
+        (r"erdbeer", "🍓"),
         (r"saft|nektar|smoothie", "🧃"),
         (r"granatapfel|kaki|sharon|feige|dattel|passionsfrucht|maracuja", "🥭"),
         (r"birne|quitte", "🍐"),
@@ -325,7 +365,8 @@ GROUP_RULES = {
          r"|holunderbeere|stachelbeere|sanddorn|hagebutte|beere", "🫐"),
         (r"traube|rosine|sultanine|korinthe", "🍇"),
         (r"zitrone|limette", "🍋"),
-        (r"orange|apfelsine|mandarine|clementine|grapefruit|pampelmuse|kumquat", "🍊"),
+        (r"orange|apfelsine|mandarine|clementine|tangerine|grapefruit|pampelmuse"
+         r"|kumquat", "🍊"),
         (r"pfirsich|nektarine|aprikose|pflaume|zwetsch|mirabelle|reneklode", "🍑"),
         (r"wassermelone", "🍉"),
         (r"melone", "🍈"),
@@ -360,18 +401,23 @@ GROUP_RULES = {
         (r"kartoffel|süßkartoffel", "🥔"),
         (r"avocado", "🥑"),
         (r"spargel|sellerie|fenchel|kohlrabi|radieschen|rettich|rübe|topinambur"
-         r"|schwarzwurzel|pastinake|artischocke|bambus|palmherzen", "🥕"),
+         r"|schwarzwurzel|pastinake|artischocke|bambus|palm(?:en)?herz", "🥕"),
+        (r"salat", "🥬"),
     ],
     # Legumes, soy products, nuts, seeds, sprouts
     "H": [
+        (r"kokos\w*", "🥥"),
+        (r"olive", "🫒"),
         (r"sprossen|keimling", "🌱"),
         (r"drink", "🥛"),
         (r"tofu|soja|tempeh|seitan", "🫘"),
-        (r"erdnuss|nuss|mandel|pistazie|cashew|pekan|macadamia|kokos", "🥜"),
+        (r"erdnuss|nuss|mandel|pistazie|cashew|cashewkern|pekan|macadamia"
+         r"|nussbutter|nusscreme|nussmus|mandelmus|studentenfutter", "🥜"),
         (r"kastanie|marone|sesam|mohn|lein|chia|kern|samen|saat", "🌰"),
     ],
     # Potatoes & starches
     "K": [
+        (r"rotkappe|reizker|hallimasch|trüffel", "🍄"),
         (r"pommes|chips|rösti|puffer", "🍟"),
         (r"kloß|klöße|knödel|gnocchi|schupfnudel", "🥟"),
         (r"maniok|cassava|tapioka|yamswurzel|taro|batate|süßkartoffel", "🥔"),
@@ -379,39 +425,42 @@ GROUP_RULES = {
     ],
     # Milk & dairy
     "M": [
+        # cheese: fat "in der Trockenmasse"
+        (r"i\. ?tr\.", "🧀"),
         (r"butter(?!milch)", "🧈"),
-        (r"eis|sorbet", "🍨"),
+        (r"(?<!r)eis\b|beereis|sorbet", "🍨"),
+        (r"sahne|rahm|schmand|crème|fraiche", "🥛"),
         (r"pudding|flammeri|dessert|grießbrei|milchreis|mousse|creme", "🍮"),
         (r"joghurt|jogurt|kefir|dickmilch|buttermilch|molke|sauermilch", "🥛"),
         (r"quark|frischkäse|hüttenkäse", "🧀"),
-        (r"sahne|rahm|schmand|crème", "🥛"),
     ],
     # Non-alcoholic beverages
     "N": [
-        (r"kaffee|espresso|cappuccino|mokka", "☕"),
+        (r"kaffee|espresso|cappuccino|mokka|macchiato", "☕"),
         (r"eistee", "🥤"),
         (r"\btee\b|tee\b|kräutertee|früchtetee|matetee", "🍵"),
         (r"wasser", "💧"),
-        (r"saft|nektar|schorle|smoothie|most", "🧃"),
+        (r"saft|nektar|schorle|smoothie|most|saftgetränk|vitamingetränk", "🧃"),
         (r"limonade|cola|brause|energ", "🥤"),
         (r"kakao|trinkschokolade|malz", "☕"),
     ],
     # Alcoholic beverages
     "P": [
-        (r"bier|malzbier|ale|porter", "🍺"),
-        (r"sekt|champagner|prosecco", "🥂"),
-        (r"wein(?!brand)|glühwein|apfelwein|cidre|cider|sherry|portwein|wermut", "🍷"),
+        (r"bier|malzbier|ale|porter|radler|weizen|weisse", "🍺"),
+        (r"sekt|champagner|prosecco|schaumwein", "🥂"),
+        (r"wein(?!brand)|glühwein|apfelwein|cidre|cider|sherry|portwein|wermut"
+         r"|weinschorle|wein-schorle|federweißer", "🍷"),
         (r"likör|cocktail|punsch|bowle|aperitif", "🍸"),
         (r"korn|wodka|rum|whisky|gin|tequila|weinbrand|obstbrand|obstler"
          r"|branntwein|schnaps|spirituose|cognac|calvados|grappa|ouzo|absinth"
-         r"|kirschwasser", "🥃"),
+         r"|kirschwasser|brand|geist", "🥃"),
     ],
     # Fats & oils
     "Q": [
         (r"käse", "🧀"),
         (r"olivenöl", "🫒"),
         (r"öl", "🫗"),
-        (r"butter|margarine|schmalz|talg|fett", "🧈"),
+        (r"butter|margarine|schmalz|talg|fett|creme", "🧈"),
     ],
     # Condiments, seasonings, baking ingredients
     "R": [
@@ -419,6 +468,7 @@ GROUP_RULES = {
         (r"essig", "🫙"),
         (r"senf|ketchup|mayonnaise|remoulade|dressing|sauce|soße|dip|chutney"
          r"|tomatenmark|paste", "🥫"),
+        (r"(?:flammeri|pudding)\w*", "🍮"),
         (r"petersilie|dill|schnittlauch|basilikum|kräuter|minze|rosmarin|thymian"
          r"|oregano|salbei|estragon|kerbel|koriander|lorbeer", "🌿"),
         (r"pfeffer|curry|zimt|muskat|kümmel|anis|nelke|kardamom|safran|vanille"
@@ -429,56 +479,71 @@ GROUP_RULES = {
     ],
     # Sugar, sweets, ice cream
     "S": [
-        (r"eis|sorbet|parfait", "🍨"),
-        (r"konfitüre|marmelade|gelee|fruchtaufstrich|pflaumenmus|apfelkraut", "🍓"),
-        (r"sirup|dicksaft|melasse", "🍯"),
+        (r"(?<!r)eis\b|beereis|sorbet|parfait", "🍨"),
+        (r"konfitüre|marmelade|gelee|fruchtaufstrich|pflaumenmus", "🍓"),
+        (r"sirup|dicksaft|melasse|apfelkraut|birnenkraut|rübenkraut", "🍯"),
+        (r"weinbrand", "🍫"),
         (r"marzipan|krokant|halva", "🍬"),
-        (r"bonbon|karamell|gummi|lakritz|dragee|kaubonbon|brausepulver"
+        (r"bonbon|karamell|toffee|gummi|lakritz|dragee|kaubonbon|brausepulver"
          r"|schaumkuss|schokokuss", "🍬"),
         (r"müsliriegel|riegel", "🍫"),
         (r"zucker|süßstoff|fondant", "🍬"),
     ],
     # Fish & seafood
     "T": [
-        (r"garnele|shrimp|krabbe|hummer|languste|scampi|krebs|flusskrebs", "🦐"),
-        (r"tintenfisch|kalmar|sepia|krake|oktopus", "🦑"),
-        (r"auster|muschel|schnecke", "🦪"),
-        (r"kaviar|rogen", "🐟"),
+        (r"surimi", "🦀"),
+        (r"(?:hummer|languste|krebs)\w*", "🦞"),
+        (r"(?:garnele|shrimp|krabbe|scampi|meeresfrüchte)\w*", "🦐"),
+        (r"(?:tintenfisch|kalmar|sepia|krake|oktopus)\w*", "🦑"),
+        (r"(?:auster|muschel|schnecke)\w*", "🦪"),
+        # everything else in this group is fish ("Schafskopf" is a sea bream)
+        (r".", "🐟"),
     ],
     # Meat (red meat cuts)
     "U": [
         (r"speck|bacon", "🥓"),
         (r"schinken", "🍖"),
-        (r"knochen|rippe", "🦴"),
+        (r"knochen", "🦴"),
+        (r"roastbeef", "🥩"),
     ],
     # Poultry, game, offal
     "V": [
-        (r"huhn|hühner|hähnchen|hahn|pute|truthahn|gans|ente|geflügel|wachtel"
-         r"|taube|strauß|poularde|suppenhuhn", "🍗"),
-        (r"leber|niere|herz|zunge|hirn|bries|magen|innereien|blut|lunge|milz"
-         r"|euter|pansen", "🍖"),
+        (r"(?:leber|niere|herz|zunge|hirn|bries|magen|innereien|blut|lunge|milz"
+         r"|euter|pansen)\w*", "🍖"),
+        (r"(?:huhn|hühner|hähnchen|hahn|pute|truthahn|gans|gänse|ente|geflügel"
+         r"|wachtel|taube|strauß|poularde|fasan)\w*", "🍗"),
+        (r"(?:wildschwein|reh|hirsch|hase|kaninchen|rentier|elch|wild)\w*", "🍖"),
         (r"pastete|paste", "🍖"),
     ],
     # Sausages & processed meat
     "W": [
         (r"schinken(?!wurst)", "🍖"),
         (r"speck|bacon", "🥓"),
+        (r"pastete", "🍖"),
+        (r"torte|kuchen", "🥧"),
     ],
     # Dishes & prepared foods (X: mostly savory dishes, Y: menus/composites)
     "X": [
         (r"salat", "🥗"),
-        (r"^\S*(sauce|soße)|mayonnaise|remoulade|dressing|ketchup|pesto|dip\b", "🥫"),
+        (r"^\S*(sauce|soße)|mayonnaise|remoulade|dressing|marinade|ketchup|pesto"
+         r"|dip\b", "🥫"),
         (r"sandwich|belegt", "🥪"),
         (r"döner|kebab|gyros|schawarma", "🥙"),
         (r"wrap|burrito|enchilada|fajita", "🌯"),
         (r"taco", "🌮"),
         (r"sushi|maki", "🍣"),
         (r"curry", "🍛"),
-        (r"frühlingsrolle|maultasche|wan tan|dim sum|kloß|klöß|knödel", "🥟"),
-        (r"pfannkuchen|crêpe|eierkuchen|palatschinke|kaiserschmarrn", "🥞"),
+        (r"frühlingsrolle|maultasche|wan tan|dim sum|kloß|klöße|klößchen|knödel"
+         r"|nockerl|pirogge", "🥟"),
+        (r"pfannkuchen|cr[eê]pe|eierkuchen|palatschinke|schmarren|püfferchen"
+         r"|plinse", "🥞"),
+        (r"kartoffelpuffer|reibekuchen|\brösti|geröstel", "🥔"),
+        (r"kohlroulade|krautwickel", "🥬"),
         (r"auflauf|gratin|moussaka|pfanne|ragout|gulasch|geschnetzelt|frikassee"
          r"|chili (con|sin) carne", "🍲"),
-        (r"pastete|quiche", "🥧"),
+        (r"flammkuchen", "🍕"),
+        (r"pastete|quiche|\bpie\b|kuchen|torte", "🥧"),
+        (r"blätterteigtasche", "🥐"),
         (r"püree|brei|kaltschale", "🥣"),
         (r"tsatsiki|zaziki", "🥒"),
     ],
@@ -487,10 +552,16 @@ GROUP_RULES = {
         (r"^\S*(sauce|soße)|mayonnaise|remoulade|dressing", "🥫"),
         (r"sandwich|belegt", "🥪"),
         (r"döner|kebab|gyros", "🥙"),
+        (r"wrap|burrito", "🌯"),
         (r"sushi|maki", "🍣"),
         (r"curry", "🍛"),
-        (r"kloß|klöß|knödel|maultasche|frühlingsrolle", "🥟"),
-        (r"pfannkuchen|crêpe|eierkuchen|kaiserschmarrn|waffel", "🥞"),
+        # "Salzburger Nockerl" is a soufflé
+        (r"salzburger", "🍮"),
+        (r"kloß|klöße|klößchen|knödel|nockerl|maultasche|frühlingsrolle"
+         r"|dampfnudel|rohrnudel", "🥟"),
+        (r"pfannkuchen|cr[eê]pe|eierkuchen|schmarren|püfferchen|plinse|waffel",
+         "🥞"),
+        (r"arme ritter", "🍞"),
         (r"pudding|mousse|dessert|kompott|grütze|creme|crème|tiramisu"
          r"|pannacotta|zabaione|charlotte|schnee\b", "🍮"),
         (r"scheiterhaufen|savarin|plotzer|michel|baba\b", "🍰"),
@@ -522,23 +593,40 @@ GROUP_FALLBACK = {
 }
 
 
+# Endings a word can carry after the food it names: "Erdbeeren", "Kartoffeln"
+WORD_END = r"(?:e|n|en|s|es|er|ern)?$"
+
+
 def compile_rules():
-    compiled = {}
-    for group, rules in GROUP_RULES.items():
-        compiled[group] = [(re.compile(p, re.I), e) for p, e in rules]
-    shared = [(re.compile(p, re.I), e) for p, e in SHARED_RULES]
-    return compiled, shared
+    """Each rule as (pattern at a word's end, pattern anywhere, emoji)."""
+    def compiled(rules):
+        return [(re.compile(f"(?:{p}){WORD_END}", re.I), re.compile(p, re.I), e)
+                for p, e in rules]
+    return ({group: compiled(rules) for group, rules in GROUP_RULES.items()},
+            compiled(SHARED_RULES))
+
+
+def main_part(name):
+    """The name before its first comma, without brackets, and before a word
+    that adds something to the food ("mit", "ohne", "für", "aus", "in", "im").
+    A comma between digits is a decimal one ("Joghurt 1,5 % Fett")."""
+    head = re.split(r"(?<!\d),(?![^(]*\))", name, maxsplit=1)[0]
+    head = re.sub(r"\([^)]*\)", " ", head)
+    return re.split(r"\s+(?:mit|ohne|für|aus|in|im)\s+", head, maxsplit=1)[0]
 
 
 def assign_emoji(code, name_de, group_rules, shared_rules):
-    group = code[0]
-    for rx, emoji in group_rules.get(group, []):
-        if rx.search(name_de):
+    rules = group_rules.get(code[0], []) + shared_rules
+    head = main_part(name_de)
+    words = re.findall(r"[\w-]+", head)
+    for word_end, _, emoji in rules:
+        if any(word_end.search(word) for word in words):
             return emoji
-    for rx, emoji in shared_rules:
-        if rx.search(name_de):
-            return emoji
-    return GROUP_FALLBACK.get(group, "🍽️")
+    for text in (head, name_de):
+        for _, anywhere, emoji in rules:
+            if anywhere.search(text):
+                return emoji
+    return GROUP_FALLBACK.get(code[0], "🍽️")
 
 
 def main():
@@ -573,7 +661,10 @@ def main():
     for row in rows:
         if not row or not row[0]:
             continue
-        code, name_de, name_en = row[0], row[1], row[2]
+        code = row[0]
+        # Single spaces: some BLS names end in a space or hold two in a row
+        name_de, name_en = (" ".join(name.split()) for name in (row[1], row[2]))
+        name_en = names_i18n.get(code, {}).get("en", name_en)
         item = {"id": code, "de": name_de, "en": name_en}
         for _, field in NUTRIENTS:
             item[field] = to_number(row[columns[field]], trace_as_zero=(field == "phe"))

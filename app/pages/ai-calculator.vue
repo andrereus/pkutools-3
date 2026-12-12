@@ -69,7 +69,9 @@ const route = useRoute()
 // 'estimate' | 'label' — ?mode=label deep-links straight to the label scanner
 // (used by the barcode scanner's label link)
 const mode = ref<'estimate' | 'label'>(route.query.mode === 'label' ? 'label' : 'estimate')
-const description = ref('')
+// ?text= prefills the description (used by Food Search's AI estimate when a
+// search finds nothing)
+const description = ref(typeof route.query.text === 'string' ? route.query.text : '')
 const selectedDate = ref(format(new Date(), 'yyyy-MM-dd'))
 const isEstimating = ref(false)
 const isReadingLabel = ref(false)
