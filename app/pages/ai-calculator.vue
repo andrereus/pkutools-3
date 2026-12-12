@@ -64,6 +64,7 @@ const { saveAlongsideDiary, reportSaved, reportSavedMany } = useSaveToOwnFood()
 const { ensureEmojiForLogEntry } = useFoodEmoji()
 const { confirmFoodType } = useFoodTypeSuggestion()
 const route = useRoute()
+const router = useRouter()
 
 // Reactive state
 // 'estimate' | 'label' — ?mode=label deep-links straight to the label scanner
@@ -72,6 +73,15 @@ const mode = ref<'estimate' | 'label'>(route.query.mode === 'label' ? 'label' : 
 // ?text= prefills the description (used by Food Search's AI estimate when a
 // search finds nothing)
 const description = ref(typeof route.query.text === 'string' ? route.query.text : '')
+// Both are read once. The URL then drops them, so coming back to the page
+// doesn't bring back the mode or text it was opened with.
+onMounted(() => {
+  if (!('mode' in route.query) && !('text' in route.query)) return
+  const query = { ...route.query }
+  delete query.mode
+  delete query.text
+  router.replace({ query })
+})
 const selectedDate = ref(format(new Date(), 'yyyy-MM-dd'))
 const isEstimating = ref(false)
 const isReadingLabel = ref(false)

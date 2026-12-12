@@ -66,6 +66,7 @@ interface SearchFood {
 
 const store = useStore()
 const route = useRoute()
+const router = useRouter()
 const { t, locale } = useI18n()
 const { formatNumber } = useNumberFormat()
 const dialog = ref<InstanceType<typeof ModalDialog> | null>(null)
@@ -365,6 +366,10 @@ onMounted(() => {
 
 const searchFood = async (query: string) => {
   searchedText.value = query
+  // The address holds the search run last, so coming back to the page shows it
+  if ((route.query.q ?? '') !== query) {
+    router.replace({ query: { ...route.query, q: query || undefined } })
+  }
 
   // Fuse 7.3+ returns the entire collection for a blank query
   if (query.length < 2) {
