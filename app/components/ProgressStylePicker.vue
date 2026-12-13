@@ -4,8 +4,8 @@ import type { Settings } from '../stores/index'
 const model = defineModel<Settings['progressStyle']>({ required: true })
 const { t } = useI18n()
 const options = computed(() => [
-  { title: t('settings.progress-style-circles'), value: 'circles' },
   { title: t('settings.progress-style-bars'), value: 'bars' },
+  { title: t('settings.progress-style-circles'), value: 'circles' },
   { title: t('settings.progress-style-totals'), value: 'totals' }
 ])
 </script>

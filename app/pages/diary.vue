@@ -310,7 +310,7 @@ const kcalBar = computed(() => progressBar(kcalResult.value, settings.value?.max
 // view follows the saved default (settings.progressStyle), which is set in
 // Settings. Re-entering the diary remounts this page, so the default shows first.
 const viewStyle = ref<Settings['progressStyle'] | null>(null)
-const progressStyle = computed(() => viewStyle.value ?? settings.value?.progressStyle ?? 'circles')
+const progressStyle = computed(() => viewStyle.value ?? settings.value?.progressStyle ?? 'bars')
 
 // The totals view. Phe and kcal are the same totals as in the other views, kcal
 // marked as a minimum when a food has none.
@@ -936,21 +936,6 @@ defineOgImage('Default', {
                   <div class="inline-flex rounded-lg bg-black/5 dark:bg-white/10 p-0.5">
                     <button
                       type="button"
-                      :aria-label="$t('diary.progress-circles')"
-                      :title="$t('diary.progress-circles')"
-                      :aria-pressed="progressStyle === 'circles'"
-                      class="rounded-md p-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500"
-                      :class="
-                        progressStyle === 'circles'
-                          ? 'bg-white dark:bg-gray-700 text-sky-600 dark:text-sky-400 shadow-sm'
-                          : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
-                      "
-                      @click="setProgressStyle('circles')"
-                    >
-                      <LucideCircleGauge class="h-4 w-4" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
                       :aria-label="$t('diary.progress-bars')"
                       :title="$t('diary.progress-bars')"
                       :aria-pressed="progressStyle === 'bars'"
@@ -963,6 +948,21 @@ defineOgImage('Default', {
                       @click="setProgressStyle('bars')"
                     >
                       <LucideAlignJustify class="h-4 w-4" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      :aria-label="$t('diary.progress-circles')"
+                      :title="$t('diary.progress-circles')"
+                      :aria-pressed="progressStyle === 'circles'"
+                      class="rounded-md p-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500"
+                      :class="
+                        progressStyle === 'circles'
+                          ? 'bg-white dark:bg-gray-700 text-sky-600 dark:text-sky-400 shadow-sm'
+                          : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
+                      "
+                      @click="setProgressStyle('circles')"
+                    >
+                      <LucideCircleGauge class="h-4 w-4" aria-hidden="true" />
                     </button>
                     <button
                       type="button"

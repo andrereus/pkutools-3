@@ -148,7 +148,7 @@ const defaultSettings: Settings = {
   bloodTyrMin: null,
   bloodTyrMax: null,
   labUnit: 'mgdl',
-  progressStyle: 'circles',
+  progressStyle: 'bars',
   preferredTool: 'food-search',
   license: null,
   healthDataConsent: false,

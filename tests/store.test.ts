@@ -87,7 +87,7 @@ describe('store data binding', () => {
     expect(store.settings.maxPhe).toBe(300)
     expect(store.settings.labUnit).toBe('umoll')
     // Untouched keys must keep their defaults, not become undefined.
-    expect(store.settings.progressStyle).toBe('circles')
+    expect(store.settings.progressStyle).toBe('bars')
     expect(store.settings.healthDataConsent).toBe(false)
     expect(store.settings.maxKcal).toBeNull()
   })
