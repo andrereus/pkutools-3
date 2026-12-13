@@ -30,7 +30,7 @@ export type SearchSource = 'own' | 'bls' | 'usda'
 
 // Words such as "with" or "de" name no food, so a search for one alone finds
 // nothing in particular
-const FILLER_WORDS: Record<string, readonly string[]> = {
+export const FILLER_WORDS: Record<string, readonly string[]> = {
   en: 'and or the of with without in for from'.split(' '),
   de: 'und oder der die das mit ohne in im aus von vom zum zur nach'.split(' '),
   es: 'de del con sin en el la los las al para un una'.split(' '),
