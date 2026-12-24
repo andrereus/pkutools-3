@@ -1,5 +1,26 @@
 [
   {
+    "revision": 144,
+    "publishedAt": "2026-12-24T14:58:08.890Z",
+    "category": "improved",
+    "en": {
+      "title": "Merry Christmas",
+      "body": "Suggestions for searches without results have been improved."
+    },
+    "de": {
+      "title": "Frohe Weihnachten",
+      "body": "Die Vorschläge bei Suchen ohne Ergebnis wurden verbessert."
+    },
+    "es": {
+      "title": "Feliz Navidad",
+      "body": "Las sugerencias para búsquedas sin resultados han mejorado."
+    },
+    "fr": {
+      "title": "Joyeux Noël",
+      "body": "Les suggestions pour les recherches sans résultat ont été améliorées."
+    }
+  },
+  {
     "revision": 143,
     "publishedAt": "2026-12-12T20:11:22.942Z",
     "category": "improved",
