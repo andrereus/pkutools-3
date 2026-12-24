@@ -97,8 +97,10 @@ export interface FoodSearch<T> {
   // A search with several words finds only the names that hold all of them:
   // "strawberry jam" finds nothing, while "jam" alone finds "Jam extra
   // quality". So each word that finds something on its own is offered as a
-  // search, with the number of foods that search finds. Words under two
-  // letters are left out, as the search itself leaves them out.
+  // search, with the number of foods that search finds. A word that finds
+  // nothing offers the words of the names inside it instead:
+  // "Spinatnudelauflauf" offers "Spinat", "Nudel" and "Auflauf". Words under
+  // two letters are left out, as the search itself leaves them out.
   singleWordSearches: (query: string) => WordSearch[]
 }
 
@@ -191,18 +193,75 @@ export const createFoodSearch = <T extends { name: string }>(
       .map((ranked) => ranked.item)
   }
 
+  // The words of the names, built when a word is first taken apart
+  let nameWords: Set<string> | null = null
+  // Whether a text is a word of the names, or one without its ending, as a
+  // compound joins it: "Nudel" of "Nudeln" in "Nudelauflauf", "Himbeer" of
+  // "Himbeere" in "Himbeerjoghurt". Without an ending only from four letters,
+  // as three letters fit too many words: "Gra" of "Gras" in "Granny".
+  const namePartOf = (text: string): 'word' | 'shortened' | null => {
+    const words = (nameWords ??= new Set(
+      foods.flatMap((food) => foldForSearch(food.name, locale).match(/\p{L}+/gu) ?? [])
+    ))
+    const compared = foldForSearch(text, locale)
+    if (words.has(compared)) return 'word'
+    return compared.length >= 4 && ENDINGS.some((ending) => words.has(compared + ending))
+      ? 'shortened'
+      : null
+  }
+  // A part starts with a capital when the word does: "Marmelade"
+  const capitalizedLike = (word: string, part: string) =>
+    word.charAt(0) === word.charAt(0).toLocaleLowerCase(locale)
+      ? part
+      : part.charAt(0).toLocaleUpperCase(locale) + part.slice(1)
+
+  // The words of the names inside a word written together from several, as
+  // German does ("Spinatnudelauflauf") or a missing space leaves it
+  // ("oatmilk"), in the order typed. The longest come first and no two
+  // overlap, so "Auflauf" leaves out "auf" and "lauf", and "Nudel" leaves out
+  // "del". Each has at least three letters. A word without its ending joins
+  // the next one, so it counts only right before another: "Shak" of "Shake"
+  // is no part of "Shakshuka".
+  const wordsInside = (word: string): string[] => {
+    const found: { start: number; end: number; shortened: boolean }[] = []
+    for (let start = 0; start < word.length; start++) {
+      for (let end = start + 3; end <= word.length; end++) {
+        const part = start === 0 && end === word.length ? null : namePartOf(word.slice(start, end))
+        if (part) found.push({ start, end, shortened: part === 'shortened' })
+      }
+    }
+    const joined = found.filter(
+      (part) => !part.shortened || found.some((next) => next.start === part.end)
+    )
+    const kept: typeof found = []
+    for (const part of joined.sort((a, b) => b.end - b.start - (a.end - a.start))) {
+      if (kept.every((other) => part.end <= other.start || other.end <= part.start)) {
+        kept.push(part)
+      }
+    }
+    return kept
+      .sort((a, b) => a.start - b.start)
+      .map(({ start, end }) => capitalizedLike(word, word.slice(start, end)))
+  }
+
   const singleWordSearches = (query: string): WordSearch[] => {
-    const typed = query.match(/\p{L}+/gu) ?? []
-    if (typed.length < 2) return []
     const seen = new Set<string>()
-    return typed.flatMap((word) => {
+    // Null for a word that is no search: too short, a filler or offered already
+    const searchOf = (word: string): WordSearch | null => {
       const lower = word.toLocaleLowerCase(locale)
-      if (word.length < 2 || fillers.includes(lower) || seen.has(lower)) return []
+      if (word.length < 2 || fillers.includes(lower) || seen.has(lower)) return null
       seen.add(lower)
-      // Fuse scores every food even with a limit, so the full count costs
+      // Fuse scores every food whatever the limit, so the full count costs
       // next to nothing more
-      const count = fuse.search(spellOutLigatures(word)).length
-      return count > 0 ? [{ word, count }] : []
+      return { word, count: fuse.search(spellOutLigatures(word)).length }
+    }
+    const findsSomething = (search: WordSearch | null): search is WordSearch =>
+      search !== null && search.count > 0
+    return (query.match(/\p{L}+/gu) ?? []).flatMap((word) => {
+      const search = searchOf(word)
+      if (search === null) return []
+      if (search.count > 0) return [search]
+      return wordsInside(word).map(searchOf).filter(findsSomething)
     })
   }
 

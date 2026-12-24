@@ -138,6 +138,22 @@ describe('Food Search on the shipped databases', () => {
     // The count shown is what the offered search finds
     for (const offer of offers) expect(offer.count).toBe(search.search(offer.word).length)
   })
+
+  it('offers the words of the names inside a word that finds nothing', () => {
+    const offered = (locale: Locale, query: string) =>
+      searchFor(locale)
+        .singleWordSearches(query)
+        .map((offer) => offer.word)
+    expect(offered('de', 'Spinatnudelauflauf')).toEqual(['Spinat', 'Nudel', 'Auflauf'])
+    expect(offered('de', 'Erdbeermarmelade selbstgemacht')).toEqual([
+      'Erdbeer',
+      'Marmelade',
+      'selbstgemacht'
+    ])
+    expect(offered('fr', 'pommexyz')).toEqual(['pomme'])
+    // "Shak" of "Shake" with no word after it
+    expect(offered('de', 'Shakshuka')).toEqual([])
+  })
 })
 
 describe('Food Search ranking', () => {
