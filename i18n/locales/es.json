@@ -167,7 +167,7 @@
     "search": "Buscar alimentos",
     "show-more": "Mostrar más",
     "no-results": "No hay resultados para \"{text}\".",
-    "search-words": "Buscar:",
+    "search-words": "Resultados para:",
     "no-results-tip": "Prueba un término más general, por ejemplo \"manzana\" en lugar de \"Granny Smith\".",
     "scan-product": "Para productos: escanear el código de barras",
     "estimate-with-ai": "Estimar \"{text}\" con IA",

@@ -167,7 +167,7 @@
     "search": "Chercher des aliments",
     "show-more": "Afficher plus",
     "no-results": "Aucun résultat pour \"{text}\".",
-    "search-words": "Rechercher :",
+    "search-words": "Résultats pour :",
     "no-results-tip": "Essaie un terme plus général, par exemple \"pomme\" au lieu de \"Granny Smith\".",
     "scan-product": "Pour les produits : scanner le code-barres",
     "estimate-with-ai": "Estimer \"{text}\" avec l'IA",

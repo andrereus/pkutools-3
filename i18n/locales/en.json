@@ -167,7 +167,7 @@
     "search": "Search for food",
     "show-more": "Show more",
     "no-results": "No results for \"{text}\".",
-    "search-words": "Search for:",
+    "search-words": "Results for:",
     "no-results-tip": "Try a more general term, e.g. \"apple\" instead of \"Granny Smith\".",
     "scan-product": "For products: scan the barcode",
     "estimate-with-ai": "Estimate \"{text}\" with AI",

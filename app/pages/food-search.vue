@@ -12,7 +12,7 @@ import {
 } from '../utils/nutrition'
 import type { FieldValue } from '../types/form'
 import { dayQuery } from '../utils/diary-day'
-import { createFoodSearch, type FoodSearch } from '../utils/food-search'
+import { createFoodSearch, type FoodSearch, type WordSearch } from '../utils/food-search'
 
 // The nutrient fields both reference databases ship, null where a database
 // has no value.
@@ -88,7 +88,7 @@ const emoji = ref<string | null>('🌱')
 const icon = ref<string | null>(null)
 const advancedFood = ref<SearchFood[] | null>(null)
 // Single words to search instead, offered when a search found nothing
-const wordSearches = ref<string[]>([])
+const wordSearches = ref<WordSearch[]>([])
 const visibleCount = ref(100)
 const loading = ref(false)
 const foodSearch = shallowRef<FoodSearch<SearchFood> | null>(null)
@@ -483,7 +483,7 @@ defineOgImage('Default', {
       </p>
 
       <!-- A search that found nothing shows other searches to try instead of
-           an empty table -->
+           an empty table, each with the number of results it shows -->
       <div v-else-if="advancedFood?.length === 0">
         <p role="status" class="font-medium text-gray-900 dark:text-gray-300">
           {{ $t('food-search.no-results', { text: searchedText }) }}
@@ -493,16 +493,17 @@ defineOgImage('Default', {
             {{ $t('food-search.search-words') }}
           </span>
           <button
-            v-for="word in wordSearches"
-            :key="word"
+            v-for="offer in wordSearches"
+            :key="offer.word"
             type="button"
-            class="inline-flex h-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-gray-100 px-3 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-200 hover:text-gray-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/15 dark:hover:text-white"
-            @click="searchWord(word)"
+            class="inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-full bg-gray-100 px-3 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-200 hover:text-gray-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/15 dark:hover:text-white"
+            @click="searchWord(offer.word)"
           >
-            {{ word }}
+            {{ offer.word }}
+            <span class="font-normal text-gray-500">({{ offer.count }})</span>
           </button>
         </div>
-        <p class="mt-3 text-sm text-gray-600 dark:text-gray-400">
+        <p v-else class="mt-3 text-sm text-gray-600 dark:text-gray-400">
           {{ $t('food-search.no-results-tip') }}
         </p>
       </div>

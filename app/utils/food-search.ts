@@ -97,9 +97,14 @@ export interface FoodSearch<T> {
   // A search with several words finds only the names that hold all of them:
   // "strawberry jam" finds nothing, while "jam" alone finds "Jam extra
   // quality". So each word that finds something on its own is offered as a
-  // search. Words under two letters are left out, as the search itself leaves
-  // them out.
-  singleWordSearches: (query: string) => string[]
+  // search, with the number of foods that search finds. Words under two
+  // letters are left out, as the search itself leaves them out.
+  singleWordSearches: (query: string) => WordSearch[]
+}
+
+export interface WordSearch {
+  word: string
+  count: number
 }
 
 export const createFoodSearch = <T extends { name: string }>(
@@ -186,15 +191,18 @@ export const createFoodSearch = <T extends { name: string }>(
       .map((ranked) => ranked.item)
   }
 
-  const singleWordSearches = (query: string): string[] => {
+  const singleWordSearches = (query: string): WordSearch[] => {
     const typed = query.match(/\p{L}+/gu) ?? []
     if (typed.length < 2) return []
     const seen = new Set<string>()
-    return typed.filter((word) => {
+    return typed.flatMap((word) => {
       const lower = word.toLocaleLowerCase(locale)
-      if (word.length < 2 || fillers.includes(lower) || seen.has(lower)) return false
+      if (word.length < 2 || fillers.includes(lower) || seen.has(lower)) return []
       seen.add(lower)
-      return fuse.search(spellOutLigatures(word), { limit: 1 }).length > 0
+      // Fuse scores every food even with a limit, so the full count costs
+      // next to nothing more
+      const count = fuse.search(spellOutLigatures(word)).length
+      return count > 0 ? [{ word, count }] : []
     })
   }
 

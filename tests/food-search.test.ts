@@ -133,7 +133,10 @@ describe('Food Search on the shipped databases', () => {
   it('offers the words of a search that found nothing, without filler words', () => {
     const search = searchFor('es')
     expect(search.search('mermelada de fresa')).toEqual([])
-    expect(search.singleWordSearches('mermelada de fresa')).toEqual(['mermelada', 'fresa'])
+    const offers = search.singleWordSearches('mermelada de fresa')
+    expect(offers.map((offer) => offer.word)).toEqual(['mermelada', 'fresa'])
+    // The count shown is what the offered search finds
+    for (const offer of offers) expect(offer.count).toBe(search.search(offer.word).length)
   })
 })
 
