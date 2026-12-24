@@ -462,9 +462,9 @@ defineOgImage('Default', {
             type="button"
             :aria-pressed="sourceRefs[sourceOption.key].value"
             :class="[
-              'rounded-full px-3 py-1 text-sm font-medium cursor-pointer',
+              'rounded-full px-3 py-1.5 text-sm font-medium cursor-pointer',
               sourceRefs[sourceOption.key].value
-                ? 'bg-black/5 dark:bg-white/15 text-gray-700 dark:text-gray-300'
+                ? 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400'
                 : 'text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-400 line-through'
             ]"
             @click="toggleSource(sourceOption.key)"
@@ -496,11 +496,11 @@ defineOgImage('Default', {
             v-for="offer in wordSearches"
             :key="offer.word"
             type="button"
-            class="inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-full bg-black/5 px-3 text-sm font-medium text-gray-700 transition-colors hover:bg-black/10 hover:text-gray-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 dark:bg-white/15 dark:text-gray-300 dark:hover:bg-white/20 dark:hover:text-white"
+            class="inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-full bg-gray-100 px-3 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-200 hover:text-gray-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/15 dark:hover:text-white"
             @click="searchWord(offer.word)"
           >
             {{ offer.word }}
-            <span class="font-normal text-gray-500 dark:text-gray-400">({{ offer.count }})</span>
+            <span class="font-normal text-gray-500">({{ offer.count }})</span>
           </button>
         </div>
         <p v-else class="mt-3 text-sm text-gray-600 dark:text-gray-400">
