@@ -15,10 +15,10 @@ fresh from the download. Foods are matched by their NDB number, which is the
 food's USDA category (see "Emoji assignment" below).
 
 Foods whose Phe reads 0 although they demonstrably contain protein are dropped
-rather than shown with an unsafe value (a false 0 is the most dangerous error
-in a PKU app). The rule is the one scripts/bls-convert.py applies: more than
-0.5 g protein, or two or more other amino acids measured. Any real protein
-contains phenylalanine, so that 0 is a gap in the data. Genuine zeros (oils,
+rather than counted as Phe-free (a false 0 is the most dangerous error in a
+PKU app). The rule is the one scripts/bls-convert.py applies: more than 0.5 g
+protein, or two or more other amino acids measured. Any real protein contains
+phenylalanine, so that 0 does not mean the food has none. Genuine zeros (oils,
 spirits, water, salt) have neither and are kept. The rule is evaluated on the
 download rather than on the list, so scripts/usda-dropped-foods.txt names the
 removed foods on every run, also once they have left the list.
@@ -79,14 +79,14 @@ REQUIRED = ["phe", "kcal"]
 SODIUM_MG_TO_SALT_G = Decimal("2.5") / 1000
 
 # FoodData Central ids of the 17 amino acids listed besides Phe (tryptophan
-# 1210 to serine 1227, without phenylalanine 1217). Used only to detect
-# implausible Phe zeros — never written to the output.
+# 1210 to serine 1227, without phenylalanine 1217). Used only to check a Phe
+# of 0 against the food's protein — never written to the output.
 OTHER_AMINO_ACIDS = set(range(1210, 1228)) - {1217}
 
-# A Phe of 0 is a data error, not a natural zero, when the food demonstrably
-# contains mixed protein. Same thresholds as in scripts/bls-convert.py.
-IMPLAUSIBLE_ZERO_MIN_PROTEIN = Decimal("0.5")
-IMPLAUSIBLE_ZERO_MIN_OTHER_AMINO_ACIDS = 2
+# A Phe of 0 does not count as Phe-free when the food demonstrably contains
+# mixed protein. Same thresholds as in scripts/bls-convert.py.
+ZERO_PHE_MIN_PROTEIN = Decimal("0.5")
+ZERO_PHE_MIN_OTHER_AMINO_ACIDS = 2
 
 # --- Emoji assignment -------------------------------------------------------
 # Same approach as the BLS emoji in scripts/bls-convert.py, and mostly the
@@ -451,15 +451,15 @@ def read_amounts(food):
     return amounts
 
 
-def has_implausible_zero_phe(food, amounts):
+def has_zero_phe_despite_protein(food, amounts):
     if amounts.get("phe") != 0:
         return False
     other_amino_acids = sum(
         1 for entry in food["foodNutrients"]
         if entry["nutrient"]["id"] in OTHER_AMINO_ACIDS and entry.get("amount", 0) > 0
     )
-    return (amounts.get("protein", 0) > IMPLAUSIBLE_ZERO_MIN_PROTEIN
-            or other_amino_acids >= IMPLAUSIBLE_ZERO_MIN_OTHER_AMINO_ACIDS)
+    return (amounts.get("protein", 0) > ZERO_PHE_MIN_PROTEIN
+            or other_amino_acids >= ZERO_PHE_MIN_OTHER_AMINO_ACIDS)
 
 
 def available_carbs(amounts):
@@ -490,7 +490,7 @@ def main():
 
     source_amounts = {ndb: read_amounts(food) for ndb, food in source.items()}
     dropped = {ndb: f"{ndb} {food['description']}" for ndb, food in sorted(source.items())
-               if has_implausible_zero_phe(food, source_amounts[ndb])}
+               if has_zero_phe_despite_protein(food, source_amounts[ndb])}
 
     items = []
     empty = Counter()
@@ -537,8 +537,8 @@ def main():
 
     # Record exactly which foods were removed, so the drop rule is auditable.
     with open(OUT_DROPPED, "w", encoding="utf-8") as f:
-        f.write(f"# Implausible Phe = 0 (protein > {IMPLAUSIBLE_ZERO_MIN_PROTEIN} g or "
-                f">= {IMPLAUSIBLE_ZERO_MIN_OTHER_AMINO_ACIDS} other amino acids present): "
+        f.write(f"# Phe = 0 despite protein (protein > {ZERO_PHE_MIN_PROTEIN} g or "
+                f">= {ZERO_PHE_MIN_OTHER_AMINO_ACIDS} other amino acids present): "
                 f"{len(dropped)}\n")
         f.write("\n".join(dropped.values()))
         f.write("\n")
@@ -546,7 +546,7 @@ def main():
     print(f"{len(items)} foods written to {OUT_JSON.name} and {OUT_CSV.name}")
     print("left empty (not determined):",
           ", ".join(f"{field} {empty[field]}" for field in FIELDS if empty[field]) or "nothing")
-    print(f"{len(dropped)} foods dropped: implausible Phe = 0 (see {OUT_DROPPED.name})")
+    print(f"{len(dropped)} foods dropped: Phe = 0 despite protein (see {OUT_DROPPED.name})")
     print(f"{fallback_emoji} foods matched no emoji rule and got their category's fallback")
 
     # Foods the list could still take: they have a Phe value but no translated

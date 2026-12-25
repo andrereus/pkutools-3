@@ -2,7 +2,8 @@
 // match inside a word like a whole word and prefers short names, which would
 // put "Apfelwein" before "Apfel roh". So its results are sorted again:
 //
-// 1. Names that start with a searched word: the food itself ("Apfel roh").
+// 1. Names that start with a searched word and hold the others as words too:
+//    the food itself ("Apfel roh").
 // 2. In German, names that start with a compound of it: a food made from it
 //    ("Apfelsaft"). In other languages a word that starts the same is mostly
 //    another food: "pea" in "peanuts", "lait" in "laitue".
@@ -56,7 +57,7 @@ const LOOKALIKES_DE = ['schwein', 'reis', 'kleber', 'longans', 'brei', 'blei', '
 // The database whose matches come first. BLS names German food, and its
 // Spanish and French names put the food first as those languages do
 // ("Manzana cruda"). Its English names are German compounds written as
-// separate words, whose first word is often not the food ("Apple must" for
+// separate words, so their first word is often not the food ("Apple must" for
 // "Apfelmost"); USDA's put it first ("Apples, raw").
 const mainSource = (locale: string): SearchSource => (locale === 'en' ? 'usda' : 'bls')
 

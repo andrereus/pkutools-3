@@ -112,7 +112,7 @@ const buttonStyles = {
 </script>
 
 <template>
-  <!-- Global notification live region, render this permanently at the end of the document -->
+  <!-- The notification's live region, moved to the end of the document -->
   <Teleport to="body">
     <div
       aria-live="assertive"
@@ -120,7 +120,7 @@ const buttonStyles = {
       style="bottom: calc(env(safe-area-inset-bottom, 0px))"
     >
       <div class="flex w-full flex-col items-center space-y-4 sm:items-end">
-        <!-- Notification panel, dynamically insert this into the live region when it needs to be displayed -->
+        <!-- The panel, inserted into the live region while it is shown -->
         <Transition
           enter-active-class="transform ease-out duration-300 transition"
           enter-from-class="translate-y-2 opacity-0 sm:translate-y-0 sm:translate-x-2"

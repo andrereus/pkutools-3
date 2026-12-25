@@ -3,10 +3,10 @@ import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 // The USDA and BLS files are generated (see scripts/usda-convert.py and
-// scripts/bls-convert.py) and shipped
-// as static assets, so a bad regeneration is only noticed when a user logs the
-// wrong Phe. These checks assert the invariants the app relies on when it maps
-// a record into a diary entry.
+// scripts/bls-convert.py) and shipped as static assets. These checks assert the
+// invariants the app relies on when it maps a record into a diary entry. Nothing
+// else checks the files before they ship, so a regeneration that breaks one
+// fails here.
 
 const root = resolve(__dirname, '..')
 const LOCALES = ['en', 'de', 'es', 'fr'] as const
@@ -119,10 +119,11 @@ const itHasValidRows = <T extends FoodRow>(rows: T[], describeRow: (row: T) => s
     expect(broken).toEqual([])
   })
 
-  // The single most dangerous error this app can ship: a food that reads 0 mg
-  // Phe while it demonstrably contains protein, since any real protein contains
-  // phenylalanine. The converters drop those, but that rule lives in the Python
-  // importers, which no test here can reach — so this asserts the outcome.
+  // A false 0 is the most dangerous error in a PKU app: a food must never read
+  // 0 mg Phe while it demonstrably contains protein, since any real protein
+  // contains phenylalanine. The converters drop those, but that rule lives in
+  // the Python importers, which no test here can reach — so this asserts the
+  // outcome.
   //
   // It covers one of the two drop criteria: the protein threshold. The other
   // criterion (two or more of the 17 other amino acids measured) cannot be

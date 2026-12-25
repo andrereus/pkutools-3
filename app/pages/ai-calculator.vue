@@ -70,8 +70,8 @@ const router = useRouter()
 // 'estimate' | 'label' — ?mode=label deep-links straight to the label scanner
 // (used by the barcode scanner's label link)
 const mode = ref<'estimate' | 'label'>(route.query.mode === 'label' ? 'label' : 'estimate')
-// ?text= prefills the description (used by Food Search's AI estimate when a
-// search finds nothing)
+// ?text= prefills the description (used by Food Search's AI estimate, offered
+// after every search)
 const description = ref(typeof route.query.text === 'string' ? route.query.text : '')
 // Both are read once. The URL then drops them, so coming back to the page
 // doesn't bring back the mode or text it was opened with.
@@ -397,7 +397,7 @@ const parseNutrientNumber = (value: unknown): number | null => {
   if (!isReported(value) || Number(value) < 0) return null
   const parsed = Number(value)
   const capped = roundReference(parsed)
-  // The cap is there to tame model noise like 12.3456789, not to turn a
+  // The cap is there to trim excess decimals like 12.3456789, not to turn a
   // reported trace into "none". BLS keeps salt down to five decimals, so a
   // small value is kept at that depth and reaches the grid as "< 0.01" — the
   // same as it would from any other source, instead of a flat 0.
@@ -857,7 +857,8 @@ const save = async () => {
     phe: totalPhe.value,
     kcal: totalKcal.value,
     note: entryNote?.trim() || null,
-    // A read label is a calculation from printed values; an estimate is a guess
+    // A read label is a calculation from printed values, so it is kept apart
+    // from an estimate
     source: isLabelResult.value ? 'ai-label' : 'ai-estimate',
     ...(result.value.nutrients && { nutrients: result.value.nutrients }),
     // Only when the Phe above was derived from that protein

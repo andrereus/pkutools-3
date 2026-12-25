@@ -17,15 +17,15 @@ portion). The only transformation is decoding the raw IEEE-754 doubles stored
 in the xlsx back to their shortest decimal representation (what Excel
 displays), e.g. "9.3000000000000007" -> 9.3. Only the emoji column is added.
 
-Two kinds of food are dropped rather than shown with an unsafe Phe value (a
+Two kinds of food are dropped, as neither has a Phe value the app can use (a
 false 0 is the most dangerous error in a PKU app), and the full list of what
 was removed is written to scripts/bls-dropped-foods.txt for auditing:
 
   1. Phe not determined: the BLS marks it "-". No value can be shown.
-  2. Implausible Phe = 0: the BLS stores literal 0, or a trace marker that
-     becomes 0, while the food clearly contains protein (> 0.5 g, or two or
-     more other amino acids measured). Any real protein contains phenylalanine,
-     so that 0 is a data error — the BLS should have written "-". Genuine zeros
+  2. Phe = 0 despite protein: a literal 0, or a trace marker that becomes 0,
+     while the food clearly contains protein (> 0.5 g, or two or more other
+     amino acids measured). Any real protein contains phenylalanine, so the app
+     does not count such a food as Phe-free and treats it like "-". Genuine zeros
      (oils, sugar, spirits, water, salt, single-amino-acid additives like MSG)
      have no protein/amino-acid profile and are kept, and so are trace markers
      on foods that hold no meaningful protein.
@@ -119,27 +119,27 @@ def iter_rows(path):
 # dropped; a made-up 0 would be unsafe in a PKU app).
 TRACE_MARKERS = {"<LOD", "<LOQ", "<LOD or <LOQ", "TR"}
 
-# The 17 amino acids the BLS lists besides Phe. Used only to detect implausible
-# Phe zeros — never written to the output. Component codes -> value columns are
-# resolved from the header at runtime.
+# The 17 amino acids the BLS lists besides Phe. Used only to check a Phe of 0
+# against the food's protein — never written to the output. Component codes ->
+# value columns are resolved from the header at runtime.
 OTHER_AMINO_ACIDS = [
     "ALA", "ARG", "ASP", "CYSTE", "GLU", "GLY", "HIS", "ILE", "LEU", "LYS",
     "MET", "PRO", "SER", "THR", "TRP", "TYR", "VAL",
 ]
 
 # A Phe that reaches 0 — whether written as literal "0" or as a trace marker —
-# is a data error, not a natural zero, when the food demonstrably contains
-# mixed protein: either >0.5 g protein, or two or more other amino acids
-# measured (any real protein must contain Phe). Such foods are dropped: the BLS
-# should have marked Phe as "-" (not determined), and a false 0 is the most
-# dangerous error in a PKU app. Genuine zeros (oils, sugar, spirits, water,
-# salt, and single-amino-acid additives such as monosodium glutamate) have no
-# protein or amino-acid profile and are kept.
+# does not count as Phe-free when the food demonstrably contains mixed protein:
+# either >0.5 g protein, or two or more other amino acids measured (any real
+# protein contains Phe). Such foods are dropped, like those whose Phe is "-"
+# (not determined): a false 0 is the most dangerous error in a PKU app.
+# Genuine zeros (oils, sugar, spirits, water, salt, and single-amino-acid
+# additives such as monosodium glutamate) have no protein or amino-acid profile
+# and are kept.
 #
 # Trace markers get the same treatment as a literal 0 rather than a free pass.
 # "TR" means "present but too small to quantify" and "<LOD"/"<LOQ" mean "below
 # the analytical limit" — neither is a measured zero, so on a food with real
-# protein they are exactly as implausible as a written 0.
+# protein they get the same check as a written 0.
 #
 # Below the threshold a trace Phe is written as 0, and that is a counting
 # policy, not a claim of chemical absence: PKU practice treats foods at or
@@ -151,8 +151,8 @@ OTHER_AMINO_ACIDS = [
 # coffee and tea most of that nitrogen is caffeine rather than amino acids. The
 # BLS measured all 17 other amino acids in exactly these foods and could
 # quantify none of them, so the reported protein is not evidence of Phe.
-IMPLAUSIBLE_ZERO_MIN_PROTEIN = 0.5
-IMPLAUSIBLE_ZERO_MIN_OTHER_AMINO_ACIDS = 2
+ZERO_PHE_MIN_PROTEIN = 0.5
+ZERO_PHE_MIN_OTHER_AMINO_ACIDS = 2
 
 
 def to_number(raw, trace_as_zero=False):
@@ -662,7 +662,8 @@ def main():
         if not row or not row[0]:
             continue
         code = row[0]
-        # Single spaces: some BLS names end in a space or hold two in a row
+        # Single spaces: some names in the export end in a space or hold two
+        # in a row
         name_de, name_en = (" ".join(name.split()) for name in (row[1], row[2]))
         name_en = names_i18n.get(code, {}).get("en", name_en)
         item = {"id": code, "de": name_de, "en": name_en}
@@ -671,12 +672,11 @@ def main():
         if item["phe"] is None:
             dropped_missing.append(f"{code} {name_de}")
             continue
-        # A Phe of 0 — written as such or reached via a trace marker — is an
-        # error when the food clearly contains protein; such entries should
-        # have been "-" and are dropped.
+        # A Phe of 0 — written as such or reached via a trace marker — on a
+        # food that clearly contains protein is dropped like a "-".
         if (row[phe_col] == "0" or row[phe_col] in TRACE_MARKERS) and (
-            (item["protein"] or 0) > IMPLAUSIBLE_ZERO_MIN_PROTEIN
-            or amino_acid_count(row, amino_columns) >= IMPLAUSIBLE_ZERO_MIN_OTHER_AMINO_ACIDS
+            (item["protein"] or 0) > ZERO_PHE_MIN_PROTEIN
+            or amino_acid_count(row, amino_columns) >= ZERO_PHE_MIN_OTHER_AMINO_ACIDS
         ):
             dropped_bad_zero.append(f"{code} {name_de}")
             continue
@@ -717,9 +717,9 @@ def main():
     with open(OUT_DROPPED, "w", encoding="utf-8") as f:
         f.write(f"# Phe not determined (marker '-'): {len(dropped_missing)}\n")
         f.write("\n".join(dropped_missing))
-        f.write(f"\n\n# Implausible Phe = 0, written as 0 or as a trace marker "
-                f"(protein > {IMPLAUSIBLE_ZERO_MIN_PROTEIN} g or "
-                f">= {IMPLAUSIBLE_ZERO_MIN_OTHER_AMINO_ACIDS} other amino acids present): "
+        f.write(f"\n\n# Phe = 0 despite protein, written as 0 or as a trace marker "
+                f"(protein > {ZERO_PHE_MIN_PROTEIN} g or "
+                f">= {ZERO_PHE_MIN_OTHER_AMINO_ACIDS} other amino acids present): "
                 f"{len(dropped_bad_zero)}\n")
         f.write("\n".join(dropped_bad_zero))
         f.write("\n")
@@ -731,7 +731,7 @@ def main():
               f"(English name used): {', '.join(untranslated[:5])}"
               f"{' ...' if len(untranslated) > 5 else ''}")
     print(f"{len(dropped_missing)} foods dropped: Phe not determined ('-')")
-    print(f"{len(dropped_bad_zero)} foods dropped: implausible Phe = 0 (see {OUT_DROPPED.name})")
+    print(f"{len(dropped_bad_zero)} foods dropped: Phe = 0 despite protein (see {OUT_DROPPED.name})")
     print("group fallback emojis used:",
           dict(sorted(fallback_hits.items())), f"(total {sum(fallback_hits.values())})")
 

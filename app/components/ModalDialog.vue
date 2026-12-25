@@ -54,7 +54,7 @@ const emit = defineEmits<{
   'refresh-emoji': []
 }>()
 
-// Imperative API preserved for callers (dialog.value.openDialog()), backed by a
+// An imperative API for callers (dialog.value.openDialog()), backed by a
 // reactive flag so nuxt-headlessui can drive the open/close transitions.
 const show = ref(false)
 const errorMessage = ref('')

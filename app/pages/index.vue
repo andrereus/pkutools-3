@@ -118,7 +118,8 @@ onBeforeUnmount(() => {
   toolsVisible.value = true
 })
 
-// Features data (8 items for even layout: short descriptions, merged AI features)
+// Features data (8 items for even layout: short descriptions, the AI features
+// share one item)
 const features = [
   {
     name: 'features.search-name',

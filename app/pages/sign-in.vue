@@ -41,8 +41,8 @@ const signInEmailPassword = async () => {
 }
 
 // The settings arrive from Firebase after the sign-in call resolves, so the
-// destination can only be picked once they are loaded. Deciding earlier is what
-// forced this page to always send everyone to getting-started.
+// destination can only be picked once they are loaded. Before that, the local
+// defaults would send everyone to getting-started.
 watch(
   () => [store.user, store.settingsLoaded],
   ([user, settingsLoaded]) => {

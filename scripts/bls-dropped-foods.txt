@@ -35,7 +35,7 @@ P560000 Bitterlikör/Kräuterlikör/Gewürzlikör
 F511600 Acerolasaft
 F515600 Litschisaft
 
-# Implausible Phe = 0, written as 0 or as a trace marker (protein > 0.5 g or >= 2 other amino acids present): 126
+# Phe = 0 despite protein, written as 0 or as a trace marker (protein > 0.5 g or >= 2 other amino acids present): 126
 F408000 Moltebeere roh
 F411100 Wald-Himbeere roh
 F403100 Schlehe roh

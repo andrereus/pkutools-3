@@ -44,8 +44,8 @@ export const proteinPheReference = (
 // `Number(null)`, `Number('')`, `Number(' ')`, `Number(false)` and `Number([])`
 // are all 0, so anything that leans on Number() turns "nobody measured this"
 // into "this food contains none of it". Only a finite number, or a string that
-// holds one, counts as reported — a boolean or an array is malformed input from
-// Open Food Facts, not a measurement of zero.
+// holds one, counts as reported — a boolean or an array is not a measurement of
+// zero.
 export const isReported = (value: unknown): boolean => {
   if (typeof value === 'number') return Number.isFinite(value)
   if (typeof value === 'string') return value.trim() !== '' && Number.isFinite(Number(value))

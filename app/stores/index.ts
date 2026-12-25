@@ -183,12 +183,12 @@ export const useStore = defineStore('main', {
     labValuesLoaded: false,
     ownFoodLoaded: false,
     // True once the user data listeners couldn't be set up or one was refused.
-    // Views stop waiting then and
-    // show what they have; the loaded flags stay false, so nothing that checks
-    // settingsLoaded decides against the local defaults.
+    // Views stop waiting then and show what they have; the loaded flags stay
+    // false, so nothing that checks settingsLoaded decides against the local
+    // defaults.
     userDataFailed: false,
     // What the account has seen: `news` is its last News visit and newest app
-    // update seen, for the blue dots and the bell.
+    // update seen, for the unread dots and the bell.
     readState: {
       loaded: false,
       news: { lastReadAt: null, lastSeenRevision: null }
@@ -241,7 +241,7 @@ export const useStore = defineStore('main', {
         email: user.email,
         photoUrl: user.photoURL
       }
-      // Don't check onboarding here - it will be checked in initRef
+      // Onboarding is checked in the layout, once the settings have loaded
     },
     checkAuthState() {
       const auth = getAuth()

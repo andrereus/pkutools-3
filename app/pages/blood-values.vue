@@ -443,9 +443,9 @@ const setPeriod = (p: Period) => {
 }
 
 // Force a full chart re-render (instead of an in-place update) whenever the
-// data, target range or theme changes. ApexCharts does not reliably recompute
-// its yaxis scale or reposition yaxis annotations on a series/options update,
-// so without this the chart keeps the old scale and target band until refresh.
+// data, target range or theme changes. A series/options update in ApexCharts
+// doesn't always recompute the yaxis scale or move the yaxis annotations, so
+// without this the chart can keep the old scale and target band until refresh.
 const pheChartKey = computed(
   () =>
     `phe-${isDark.value}-${accentColor.value}-${settings.value.bloodPheMin}-${settings.value.bloodPheMax}-` +

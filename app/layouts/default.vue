@@ -50,7 +50,8 @@ const flatBar = computed(() => isLandingPage.value && pageAtTop.value)
 // on top of the keyboard
 const keyboardOpen = useKeyboardOpen()
 
-// Notifications - make it available globally via provide/inject pattern
+// The shared notification and confirmation state, which the toast and the
+// confirm dialog at the end of the layout show for every page
 const notifications = useNotifications()
 const confirm = useConfirm()
 
@@ -162,12 +163,12 @@ const footerNavigation = computed(() => {
 // The tabs and the menus compare the path alone, so a page opened with a query
 // or hash, such as Food Search with ?q=, still marks its entry
 const isTabActive = computed(() => (item: { route: string }) => {
-  // Home-Tab aktiv für index und diary
+  // The Home tab covers the start page and the diary
   const homeRoutes = [localePath('index'), localePath('diary')]
   if (homeRoutes.includes(route.path) && homeRoutes.includes(localePath(item.route))) {
     return true
   }
-  // Hinzufügen-Tab aktiv für food-search, barcode-scanner und phe-calculator NUR wenn der Nutzer angemeldet ist
+  // Signed in, the Add tab covers the four tools
   if (userIsAuthenticated.value) {
     const addTabRoutes = [
       localePath('food-search'),
@@ -179,7 +180,7 @@ const isTabActive = computed(() => (item: { route: string }) => {
       return true
     }
   }
-  // Standard: exakte Übereinstimmung
+  // Every other tab is active on its own page only
   return route.path === localePath(item.route)
 })
 

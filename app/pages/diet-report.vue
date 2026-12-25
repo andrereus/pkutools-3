@@ -670,8 +670,8 @@ const deleteItem = async () => {
               items: deletedItem.log.map((logItem) => diaryEntryForServer(logItem))
             })
           } else {
-            // Simple entry without log items - restore using createDiaryDay
-            // This preserves the original structure without adding a "Manual Entry" log item
+            // A day without log items is restored with createDiaryDay, so it
+            // comes back as it was: its typed totals and no items
             await createDiaryDay({
               date: deletedItem.date,
               phe: deletedItem.phe || 0,
@@ -739,7 +739,7 @@ const save = async () => {
   try {
     if (isEditing && entryKey) {
       // Update existing diary entry totals, date, and log items
-      // This syncs any log item deletions and date changes that were made locally
+      // This syncs the log items added, edited or deleted locally and a changed date
       await updateDiaryDay({
         entryKey: entryKey,
         date: entryDate,
@@ -871,9 +871,9 @@ const editedLogItemTime = computed(() => {
 })
 
 // Without a reference there is nothing to calculate from — the stored result
-// stays authoritative (ancient entries stored only the result). A reference of
-// 0 is a reference: spirits and oils really do contain no Phe, and treating
-// that as "missing" would keep the previous total against the new 0.
+// stays authoritative (the earliest entries stored only the result). A
+// reference of 0 is a reference: spirits and oils really do contain no Phe, and
+// treating that as "missing" would keep the previous total against the new 0.
 const calculatePhe = () => {
   const reference = parseReference(editedLogItem.value.pheReference)
   if (reference === null) return Math.round(Number(editedLogItem.value.phe)) || 0

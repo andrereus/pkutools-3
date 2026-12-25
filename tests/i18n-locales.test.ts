@@ -2,9 +2,9 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
-// A missing translation key doesn't crash the app — vue-i18n falls back to
-// printing the raw key, so `settings.max-phe` ships to a German user and nobody
-// notices until a screenshot shows up. These tests make that a failing build.
+// A missing translation key doesn't crash the app — vue-i18n silently falls
+// back to printing the raw key, such as `settings.max-phe`, so the users of
+// that language see it. These tests make a missing key a failing build.
 
 const LOCALES = ['en', 'de', 'es', 'fr'] as const
 const BASE_LOCALE = 'en'

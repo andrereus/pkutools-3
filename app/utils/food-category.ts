@@ -5,10 +5,9 @@ import type { FoodType } from './nutrition'
 // suggestion; this classifier never changes a calculation on its own.
 //
 // A product carries its whole category path, so broad ancestors are enough to
-// match on. The hierarchy does not run where you would expect, though —
-// preserved forms sit under `*-based-foods` rather than under the plain
-// category — so each one is listed below in its own right instead of being left
-// to the path.
+// match on. Preserved forms, though, sit under `*-based-foods` rather than
+// under the plain category, so each one is listed below in its own right
+// instead of being left to the path.
 //
 // Only the three types below are ever guessed. 'other' is both the app's
 // default and the highest factor (50 mg Phe per g protein), so anything
@@ -44,9 +43,9 @@ const CATEGORY_FOOD_TYPES: Record<Exclude<FoodType, 'other'>, string[]> = {
 //
 // The dairy and cereal entries are here for the same reason and matter most:
 // they are where the protein of a fruit-sounding product actually comes from.
-// A fruit yogurt sits under `en:fermented-dairy-desserts`, a fruit muesli under
-// `en:cereals-and-their-products`, and milk and wheat protein are nowhere near
-// the fruit factor — 27 instead of 50 would understate their Phe by nearly
+// A fruit yogurt carries `en:dairies` and `en:yogurts`, a fruit muesli
+// `en:breakfast-cereals`, and milk and wheat protein are nowhere near the fruit
+// factor — 27 instead of 50 would understate their Phe by nearly
 // half. `en:prepared-vegetables` is the same trap in vegetable form: frozen
 // creamed spinach carries it, and the cream is the point.
 const COMPOSITE_CATEGORIES = [

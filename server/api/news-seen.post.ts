@@ -3,7 +3,7 @@ import { NewsSeenSchema } from '../types/schemas'
 import { defineAuthedHandler } from '../utils/handler'
 import { validateBody } from '../utils/validation'
 
-// What the account has seen in News, so the blue dots and the bell agree on
+// What the account has seen in News, so the unread dots and the bell agree on
 // every device. Both values only ever move forward.
 export default defineAuthedHandler(async ({ event, userId }) => {
   const seen = await validateBody(event, NewsSeenSchema)

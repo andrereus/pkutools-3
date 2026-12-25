@@ -373,7 +373,8 @@ const save = async () => {
       ? editedItem.value.note.trim()
       : null
 
-  // Check converted foods before calculating material changes.
+  // A food converted from protein gets the food type check first, so the server
+  // compares the corrected values for material changes.
   const chosenType = foodTypeForFactor(entryFactor)
   if (chosenType && isReported(entryNutrients?.protein)) {
     const dismissalsWhenAsked = dismissals
@@ -465,10 +466,6 @@ const calculatePhe = () => scaleToWeight(Number(editedItem.value.phe), Number(we
 const calculateKcal = () =>
   scaleOptional(parseReference(editedItem.value.kcal), Number(weight.value))
 
-// Own Food holds hand-entered values next to scanned products, read labels and
-// AI estimates, and months later they look alike. The origin is what separates
-// a printed value from a guess — and it is the same sentence food search shows
-// for the same food.
 // Surface inconsistent conversions even while the edit fields are collapsed.
 const editedItemContradictsConversion = computed(() =>
   pheContradictsConversion(
@@ -808,7 +805,10 @@ defineOgImage('Default', {
         </div>
 
         <!-- Nutrients for the entered weight, then source and Phe calculation:
-             the same rows as in food search -->
+             the same rows as in food search. Own Food holds hand-entered values
+             next to scanned products, read labels and AI estimates, and months
+             later they look alike. The source is what separates a printed
+             value from an estimate. -->
         <FoodDetails class="mt-3" :food="editedItem" :weight="Number(weight) || 0" />
 
         <FoodNote v-if="editedItem.note" class="mt-3" :note="editedItem.note" />

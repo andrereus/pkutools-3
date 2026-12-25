@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createFakeDatabase, installServerGlobals, requestEvent } from './helpers/server-harness'
 
-// What an account has seen in News, kept so every device shows the same blue
+// What an account has seen in News, kept so every device shows the same unread
 // dots and bell.
 
 installServerGlobals()

@@ -312,9 +312,9 @@ describe('DiaryEntrySchema provenance', () => {
     expect(withAddedFrom('')).toBe(false)
   })
 
-  // Entries written before the split carry the list in `source`, and the diary
-  // revalidates the whole entry on every edit — so those values have to stay
-  // parseable even though nothing writes them anymore.
+  // Older entries carry the list they were picked from in `source`, and the
+  // diary revalidates the whole entry on every edit — so those values have to
+  // stay parseable even though nothing writes them anymore.
   it('still accepts a legacy entry whose source is the list it came from', () => {
     expect(DiaryEntrySchema.safeParse({ ...validEntry, source: 'own-food' }).success).toBe(true)
     expect(DiaryEntrySchema.safeParse({ ...validEntry, source: 'community' }).success).toBe(true)

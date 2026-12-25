@@ -4,7 +4,7 @@ import { isNewsTimestamp } from '../utils/news-grouping'
 // The two positions covered by the last News visit: time covers chronological
 // events; revision catches a release note that was deployed behind that time.
 // Signed in, the account's positions decide, so every device shows the same
-// blue dots and bell. The browser keeps its own for signed-out visits, and
+// unread dots and bell. The browser keeps its own for signed-out visits, and
 // they stand in until an account has visited News once.
 
 const READ_AT_KEY = 'news_last_read_at'

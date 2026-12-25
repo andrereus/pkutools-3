@@ -108,8 +108,8 @@ export type WriteFailure = (operation: 'set' | 'update' | 'remove', path: string
  * store, so a test can seed it up front and assert against it afterwards.
  *
  * `failWrite` turns a matching write into a rejection, which is how the routes
- * would see a real database outage — useful for the multi-step writes that are
- * not wrapped in a transaction.
+ * would see a real database outage — useful for the routes that write in
+ * several steps.
  */
 export function createFakeDatabase(initial: Data = {}, failWrite?: WriteFailure) {
   const data: Data = structuredClone(initial)

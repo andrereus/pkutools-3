@@ -1,8 +1,8 @@
 <script setup lang="ts">
 const { t } = useI18n()
 
-// Install and contact come first (the app's "install" button links here, and
-// contact matters most for support). They open custom panels via named slots
+// Install and contact come first (the landing page's "install" button links
+// here, and contact matters most for support). They open custom panels via named slots
 // below; the remaining items render their translated answer text. Install
 // also has a plain-text answer (a-install) used only for the structured data.
 const faqItems = [

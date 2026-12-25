@@ -9,7 +9,7 @@ import { foodTypeFromCategories } from '../app/utils/food-category'
 
 describe('guessing a food type from Open Food Facts categories', () => {
   it('reads the group tag out of a full category path', () => {
-    // Sardines: the specific tags are useless on their own, the group tag isn't.
+    // Sardines: the group tag decides, not the specific ones.
     expect(
       foodTypeFromCategories([
         'en:seafood',
@@ -133,8 +133,7 @@ describe('guessing a food type from Open Food Facts categories', () => {
     expect(foodTypeFromCategories(['en:frozen-vegetables'])).toBe('vegetable')
   })
 
-  // Open Food Facts is user-edited and the field is optional, so the input is
-  // whatever the API happened to return.
+  // The field is optional, so the classifier has to cope with any input.
   it('survives missing and malformed input', () => {
     expect(foodTypeFromCategories(undefined)).toBeNull()
     expect(foodTypeFromCategories(null)).toBeNull()

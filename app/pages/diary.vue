@@ -346,8 +346,9 @@ const isDark = ref(
 )
 
 // Radial bar options shared by both circles, themed for the current color mode.
-// When over budget the track shows the full sky-colored ring (100% reached) and the
-// overage continues on top in a darker shade, conveying how far past the limit.
+// When over budget the track shows the full ring in the accent color (100%
+// reached) and the overage continues on top in a darker shade, conveying how
+// far past the limit.
 const buildCircleOptions = (
   label: string,
   percent: number,
@@ -359,7 +360,7 @@ const buildCircleOptions = (
   const small = size < 96
   const accent = accentPalette.value.primary
   // Over-budget overage colour: a darker shade of the same accent, used in both
-  // light and dark mode. The full sky-colored ring + darker overage on top reads as
+  // light and dark mode. The full accent ring + darker overage on top reads as
   // "over budget" consistently.
   const overColor = accentPalette.value.strong
   return {
@@ -398,7 +399,7 @@ const buildCircleOptions = (
 }
 
 // Arc length to draw: under budget shows the actual %, over budget shows just
-// the overage (0–100) layered on top of the full sky-colored track.
+// the overage (0–100) layered on top of the full accent-colored track.
 const circleSeries = (percent: number) => (percent > 100 ? Math.min(percent - 100, 100) : percent)
 
 const pheCircleOptions = computed(() =>
@@ -479,9 +480,9 @@ const showMoreItems = () => {
 }
 
 // Without a reference there is nothing to calculate from — the stored result
-// stays authoritative (ancient entries stored only the result). A reference of
-// 0 is a reference: spirits and oils really do contain no Phe, and treating
-// that as "missing" would keep the previous total against the new 0.
+// stays authoritative (the earliest entries stored only the result). A
+// reference of 0 is a reference: spirits and oils really do contain no Phe, and
+// treating that as "missing" would keep the previous total against the new 0.
 const calculatePhe = () => {
   const reference = parseReference(editedItem.value.pheReference)
   if (reference === null) return Math.round(Number(editedItem.value.phe)) || 0
@@ -502,11 +503,11 @@ const entryNutrientRows = computed(() =>
   nutrientRows(editedItem.value.nutrients, Number(editedItem.value.weight), t)
 )
 
-// Material edits are measured against the snapshot that opened the dialog.
-// Weight, notes and presentation fields are deliberately outside this shape.
 const itemContradictsConversion = (item: EditedDiaryEntry) =>
   pheContradictsConversion(item.pheReference, item.nutrients?.protein, item.factor)
 
+// Material edits are measured against the snapshot that opened the dialog.
+// Weight, notes and presentation fields are deliberately outside this shape.
 const materialValues = (item: EditedDiaryEntry): MaterialFoodValues => ({
   name: item.name,
   phe: parseReference(item.pheReference),
@@ -1261,8 +1262,8 @@ defineOgImage('Default', {
                     </td>
                   </tr>
                   <!-- Share of the day's Phe or Kcal across the full row: gray for the rows
-                 above, blue for this food; a small share stays a short dash. No dividers,
-                 so these lines separate the rows -->
+                 above, the accent color for this food; a small share stays a short dash.
+                 No dividers, so these lines separate the rows -->
                   <tr aria-hidden="true" class="border-b-0">
                     <!-- A gap under the last line keeps it off the table's bottom border -->
                     <td

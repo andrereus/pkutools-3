@@ -11,12 +11,11 @@
 }
 
 /*
-  The default border color has changed to `currentcolor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
+  Tailwind CSS v4 draws borders in `currentcolor` by default. These styles make
+  gray-200 the default border color instead.
 
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
+  Removing them would need an explicit border color utility on every element
+  that depends on this default.
 */
 @layer base {
   *,

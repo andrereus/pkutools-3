@@ -20,8 +20,8 @@ import {
 import { foodTypeFromCategories } from '../utils/food-category'
 import { dayQuery } from '../utils/diary-day'
 
-// The parts of an Open Food Facts product the scanner reads. The data is
-// community-edited, so nutrient values are checked where they are used.
+// The parts of an Open Food Facts product the scanner reads. Products carry
+// different fields, so nutrient values are checked where they are used.
 interface OffProduct {
   product_name?: string
   nutriments?: Record<string, unknown>
@@ -72,8 +72,9 @@ const note = ref<string | null>(null)
 // every entry is found by later, so it is asked for rather than guessed.
 const nameOverride = ref('')
 // A conservative suggestion from the product's categories. It never changes
-// the calculation until the user explicitly applies it: Open Food Facts is
-// community-edited, and a lower factor must not silently lower the Phe result.
+// the calculation until the user explicitly applies it: the type is inferred
+// from the categories, and a lower factor must not silently lower the Phe
+// result.
 const categorySuggestion = ref<FoodType | null>(null)
 // Which evidence the suggestion above rests on: the product's own categories,
 // or — when those say nothing — the product name alone. Only the sentence the
@@ -288,7 +289,7 @@ const onDetect = async (detectedCodes: DetectedBarcode[]) => {
 
 // A lookup failed. The camera stays frozen (paused) showing the captured frame;
 // we surface the code + message and the user resumes via "scan again". No
-// auto-rescanning, which on awkward surfaces tends to pick up misread numbers.
+// automatic rescan: on difficult surfaces it tends to pick up misread numbers.
 const showLookupError = (scannedCode: string, message: string) => {
   result.value = null
   error.value = message

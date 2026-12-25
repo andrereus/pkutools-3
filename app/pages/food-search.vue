@@ -386,8 +386,8 @@ const searchFood = async (query: string) => {
       buildFuseIndex()
     }
 
-    // The search holds up a slow phone for a moment, so the loading indicator
-    // is painted first
+    // On a slower phone the search can take a moment, so the loading
+    // indicator is painted first
     await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)))
     // A newer search has taken over
     if (searchedText.value !== query) return
@@ -594,10 +594,10 @@ defineOgImage('Default', {
         </button>
       </div>
 
-      <!-- The tools for what the databases lack, after the results or the
-           message that there are none, where someone ends up who did not find
-           their food. The AI estimate names the searched text, which the AI
-           Calculator opens with. -->
+      <!-- More ways to add a food: the barcode scanner and an AI estimate.
+           They follow the results or the message that there are none, where
+           someone who hasn't found their food ends up. The AI estimate names
+           the searched text, which the AI Calculator opens with. -->
       <div v-if="!loading && advancedFood !== null" class="mt-4 grid gap-3 sm:grid-cols-2">
         <NuxtLink
           :to="$localePath('barcode-scanner')"

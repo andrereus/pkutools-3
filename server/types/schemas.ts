@@ -9,11 +9,11 @@ import { z } from 'zod'
 // it is given: `true` becomes 1, and `[]`, `''` and `null` all become 0. On a
 // Phe or kcal field that turns a malformed request into a silent,
 // plausible-looking value — a false 0 being the error this app guards hardest
-// against elsewhere (the BLS import drops foods over it). Rejecting the wrong
-// shape outright makes it a 400 instead.
+// against elsewhere (the database imports drop foods over it). Rejecting the
+// wrong shape outright makes it a 400 instead.
 //
-// Numeric strings are still accepted: legacy records and form fields hold
-// values like "150", and the endpoints have always taken them.
+// Numeric strings are accepted: legacy records and form fields hold values
+// like "150", and every endpoint takes them.
 const numeric = <T extends z.ZodTypeAny>(schema: T) =>
   z.preprocess(
     (value) => (typeof value === 'string' && value.trim() !== '' ? Number(value) : value),
@@ -185,7 +185,7 @@ export const UpdateDaySchema = z.object({
     .optional(), // Optional date to allow date changes
   phe: numeric(z.number().nonnegative('Phe value must be non-negative')),
   kcal: optionalKcal,
-  log: z.array(DiaryEntrySchema).optional(), // Optional log array to sync deletions - validate structure
+  log: z.array(DiaryEntrySchema).optional(), // Optional whole log, with items added, edited or deleted - validate structure
   incomplete: z.boolean().optional() // When true, the day is flagged as incomplete (not every food was logged) and hidden from chart + stats
 })
 
