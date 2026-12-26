@@ -30,7 +30,7 @@ PKU Tools is a Smart Nutrition App for PKU — a Progressive Web App (PWA) for t
 
 **State & Data**: [Pinia](https://pinia.vuejs.org/), [Fuse.js](https://fusejs.io/) for fuzzy search, [Zod](https://zod.dev/) for server-side validation
 
-**i18n & SEO**: [@nuxtjs/i18n](https://i18n.nuxtjs.org/), [@nuxtjs/seo](https://nuxt-seo.vercel.app/), [Takumi](https://www.npmjs.com/package/@takumi-rs/core) for OG image rendering
+**i18n & SEO**: [@nuxtjs/i18n](https://i18n.nuxtjs.org/), [@nuxtjs/seo](https://nuxtseo.com/), [Takumi](https://www.npmjs.com/package/@takumi-rs/core) for OG image rendering
 
 **Tools**: ESLint, Prettier, TypeScript (for code quality and type checking), [Vitest](https://vitest.dev/) (for tests)
 
@@ -51,7 +51,7 @@ pkutools-3/
 │   ├── composables/    # useApi, useLicense, etc.
 │   ├── lib/            # Utility functions (e.g., table-utils)
 │   ├── pages/          # File-based routing
-│   ├── plugins/        # Firebase, ApexCharts
+│   ├── plugins/        # Firebase, auto-grow, new-build check
 │   ├── stores/         # Pinia store
 │   └── utils/          # Shared calculation and formatting helpers
 ├── i18n/locales/       # Translation files (en, de, es, fr)
@@ -68,8 +68,8 @@ pkutools-3/
 
 ### Prerequisites
 
-- Node.js 22.12+
-- pnpm 11+
+- Node.js 24.15+
+- pnpm 12+
 - Infisical CLI
 
 ### Installation
@@ -94,7 +94,7 @@ pnpm install
 infisical login
 ```
 
-The workspace is configured in `.infisical.json`. Environment variables are injected at runtime — no local `.env` file is needed for development.
+The workspace is configured in `.infisical.yaml`. Environment variables are injected at runtime — no local `.env` file is needed for development.
 
 **Note**: For local development with Firebase emulators, real Firebase credentials are not required. The app works with emulators even if Infisical values are empty or placeholders. Real credentials are only required for production deployment or when connecting to a real Firebase project.
 
@@ -129,6 +129,8 @@ App available at `http://localhost:3000` (automatically connects to Firebase emu
 - `pnpm emulators:data` - Firebase emulators with data persistence
 - `pnpm lint` / `pnpm lint:fix` - Linting
 - `pnpm format:check` / `pnpm format` - Check/format code
+- `pnpm typecheck` - TypeScript type checking
+- `pnpm changelog:new` - Add a changelog entry
 
 ### Tests
 
