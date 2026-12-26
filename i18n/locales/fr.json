@@ -668,9 +668,7 @@
     },
     "restore-failed": "Impossible de restaurer l'élément. Ajoute-le manuellement.",
     "restore-entry-failed": "Impossible de restaurer l'entrée. Ajoute-la manuellement.",
-    "save-log-failed": "Impossible d'enregistrer l'entrée. Réessaie.",
     "emoji-update-failed": "Impossible de mettre à jour l'emoji. Réessaie.",
-    "no-entry-selected": "Aucune entrée sélectionnée. Modifie d'abord une entrée.",
     "validate-license-failed": "Impossible de valider la licence. Réessaie.",
     "auth": {
       "default": "Échec de la connexion. Réessaie.",

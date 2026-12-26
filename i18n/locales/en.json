@@ -668,9 +668,7 @@
     },
     "restore-failed": "Failed to restore item. Please add it manually.",
     "restore-entry-failed": "Failed to restore entry. Please add it manually.",
-    "save-log-failed": "Failed to save the entry. Please try again.",
     "emoji-update-failed": "Couldn't update the emoji. Please try again.",
-    "no-entry-selected": "No entry selected. Please edit an entry first.",
     "validate-license-failed": "Failed to validate license. Please try again.",
     "auth": {
       "default": "Sign-in failed. Please try again.",

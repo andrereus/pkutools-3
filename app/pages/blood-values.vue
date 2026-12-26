@@ -323,97 +323,66 @@ const table = useTable({
   }
 })
 
-const graph = computed(() => {
-  const newLabValues = labValues.value
-  const chartLabValues = newLabValues
-    .map((obj) => {
-      return { x: obj.date, y: obj.phe }
-    })
-    .sort((a, b) => {
-      return parseISO(a.x).getTime() - parseISO(b.x).getTime()
-    })
-  return [
-    {
-      name: t('blood-values.phe-header'),
-      data: chartLabValues
-    }
-  ]
-})
-
-const graphTyrosine = computed(() => {
-  const newLabValues = labValues.value
-  const chartTyrosineValues = newLabValues
-    .map((obj) => {
-      return { x: obj.date, y: obj.tyrosine }
-    })
-    .sort((a, b) => {
-      return parseISO(a.x).getTime() - parseISO(b.x).getTime()
-    })
-  return [
-    {
-      name: t('blood-values.tyrosine-header'),
-      data: chartTyrosineValues
-    }
-  ]
-})
-
-// Therapeutic blood Phe target range (from settings): a shaded band between the
-// two bounds with a dotted boundary line for each bound that is set (the dotted
-// lines match the maxPhe line in the diet report).
-const pheRangeAnnotations = computed(() => {
-  const min = settings.value.bloodPheMin
-  const max = settings.value.bloodPheMax
-  const color = accentPalette.value.primary
-  const dottedLine = (y: number) => ({ y, borderWidth: 2, borderColor: color, strokeDashArray: 6 })
-  const annotations: YAxisAnnotation[] = []
-  if (min != null && max != null) {
-    annotations.push({ y: min, y2: max, fillColor: color, opacity: 0.1, borderWidth: 0 })
-  }
-  if (min != null) annotations.push(dottedLine(min))
-  if (max != null) annotations.push(dottedLine(max))
-  return annotations
-})
-
-// Upper bound for the Phe chart's y-axis: large enough that the target lines are
-// always visible, even when every reading sits below (or above) the range.
-const pheYAxisMax = computed(() => {
-  const phes = labValues.value.map((o) => o.phe).filter((v) => v != null)
-  const dataMax = phes.length ? Math.max(...phes) : 0
-  const targetTop = Math.max(settings.value.bloodPheMin ?? 0, settings.value.bloodPheMax ?? 0)
-  const top = Math.max(dataMax, targetTop)
-  return top > 0 ? Math.ceil(top * 1.1) : undefined
-})
-
-// Tyrosine target range — same treatment as Phe (shaded band + dotted boundary
-// lines).
-const tyrosineRangeAnnotations = computed(() => {
-  const min = settings.value.bloodTyrMin
-  const max = settings.value.bloodTyrMax
-  const color = accentPalette.value.primary
-  const dottedLine = (y: number) => ({ y, borderWidth: 2, borderColor: color, strokeDashArray: 6 })
-  const annotations: YAxisAnnotation[] = []
-  if (min != null && max != null) {
-    annotations.push({ y: min, y2: max, fillColor: color, opacity: 0.1, borderWidth: 0 })
-  }
-  if (min != null) annotations.push(dottedLine(min))
-  if (max != null) annotations.push(dottedLine(max))
-  return annotations
-})
-
-const tyrosineYAxisMax = computed(() => {
-  const tyrs = labValues.value.map((o) => o.tyrosine).filter((v) => v != null)
-  const dataMax = tyrs.length ? Math.max(...tyrs) : 0
-  const targetTop = Math.max(settings.value.bloodTyrMin ?? 0, settings.value.bloodTyrMax ?? 0)
-  const top = Math.max(dataMax, targetTop)
-  return top > 0 ? Math.ceil(top * 1.1) : undefined
-})
-
-const pheChart = ref<InstanceType<typeof VueApexCharts> | null>(null)
-const tyrosineChart = ref<InstanceType<typeof VueApexCharts> | null>(null)
+const chartRef = ref<InstanceType<typeof VueApexCharts> | null>(null)
 // Which chart is shown. Starts on Phe at every visit.
 const shownChart = ref<Analyte>('phe')
 // The Phe/Tyr switch only appears once there is a tyrosine reading.
 const hasTyrosine = computed(() => labValues.value.some((o) => o.tyrosine != null))
+
+// The analyte of the shown chart, which the series and options below follow
+const chartAnalyte = computed(() => (hasTyrosine.value ? shownChart.value : 'phe'))
+
+const graph = computed(() => {
+  const analyte = chartAnalyte.value
+  const points = labValues.value
+    .map((obj) => {
+      return { x: obj.date, y: obj[analyte] }
+    })
+    .sort((a, b) => {
+      return parseISO(a.x).getTime() - parseISO(b.x).getTime()
+    })
+  return [
+    {
+      name: t(analyte === 'phe' ? 'blood-values.phe-header' : 'blood-values.tyrosine-header'),
+      data: points
+    }
+  ]
+})
+
+// Therapeutic target range of the shown analyte (from settings)
+const chartTarget = computed(() => {
+  const { bloodPheMin, bloodPheMax, bloodTyrMin, bloodTyrMax } = settings.value
+  return chartAnalyte.value === 'phe'
+    ? { min: bloodPheMin, max: bloodPheMax }
+    : { min: bloodTyrMin, max: bloodTyrMax }
+})
+
+// The target range on the chart: a shaded band between the two bounds with a
+// dotted boundary line for each bound that is set (the dotted lines match the
+// target line in the diet report).
+const rangeAnnotations = computed(() => {
+  const { min, max } = chartTarget.value
+  const color = accentPalette.value.primary
+  const dottedLine = (y: number) => ({ y, borderWidth: 2, borderColor: color, strokeDashArray: 6 })
+  const annotations: YAxisAnnotation[] = []
+  if (min != null && max != null) {
+    annotations.push({ y: min, y2: max, fillColor: color, opacity: 0.1, borderWidth: 0 })
+  }
+  if (min != null) annotations.push(dottedLine(min))
+  if (max != null) annotations.push(dottedLine(max))
+  return annotations
+})
+
+// Upper bound for the y-axis: large enough that the target lines are always
+// visible, even when every reading sits below (or above) the range.
+const chartYAxisMax = computed(() => {
+  const analyte = chartAnalyte.value
+  const values = labValues.value.map((o) => o[analyte]).filter((v) => v != null)
+  const dataMax = values.length ? Math.max(...values) : 0
+  const targetTop = Math.max(chartTarget.value.min ?? 0, chartTarget.value.max ?? 0)
+  const top = Math.max(dataMax, targetTop)
+  return top > 0 ? Math.ceil(top * 1.1) : undefined
+})
 
 // X-axis window for the current period, applied in the chart options so a fresh
 // render (mount, new reading, theme toggle) already starts at the right zoom.
@@ -427,8 +396,8 @@ const chartXAxisRange = computed((): { min?: number; max?: number } => {
   }
 })
 
-// Switch period by panning the existing charts with zoomX (as the diet report
-// does), so they aren't torn down and re-rendered. 'all' zooms to the full data
+// Switch period by panning the existing chart with zoomX (as the diet report
+// does), so it isn't torn down and re-rendered. 'all' zooms to the full data
 // extent so the reset actually applies — updateOptions merges, so an omitted
 // min/max would leave the previous window stuck.
 const setPeriod = (p: Period) => {
@@ -438,25 +407,22 @@ const setPeriod = (p: Period) => {
     ? subMonths(newestLabDate.value, months).getTime()
     : oldestLabDate.value.getTime()
   const max = newestLabDate.value.getTime()
-  pheChart.value?.chart?.zoomX(min, max)
-  tyrosineChart.value?.chart?.zoomX(min, max)
+  chartRef.value?.chart?.zoomX(min, max)
 }
 
 // Force a full chart re-render (instead of an in-place update) whenever the
-// data, target range or theme changes. A series/options update in ApexCharts
-// doesn't always recompute the yaxis scale or move the yaxis annotations, so
-// without this the chart can keep the old scale and target band until refresh.
-const pheChartKey = computed(
-  () =>
-    `phe-${isDark.value}-${accentColor.value}-${settings.value.bloodPheMin}-${settings.value.bloodPheMax}-` +
-    labValues.value.map((o) => `${o.date}:${o.phe}`).join(',')
-)
-
-const tyrosineChartKey = computed(
-  () =>
-    `tyrosine-${isDark.value}-${accentColor.value}-${settings.value.bloodTyrMin}-${settings.value.bloodTyrMax}-` +
-    labValues.value.map((o) => `${o.date}:${o.tyrosine}`).join(',')
-)
+// analyte, data, target range or theme changes. A series/options update in
+// ApexCharts doesn't always recompute the yaxis scale or move the yaxis
+// annotations, so without this the chart can keep the old scale and target band
+// until refresh.
+const chartKey = computed(() => {
+  const analyte = chartAnalyte.value
+  const { min, max } = chartTarget.value
+  return (
+    `${analyte}-${isDark.value}-${accentColor.value}-${min}-${max}-` +
+    labValues.value.map((o) => `${o.date}:${o[analyte]}`).join(',')
+  )
+})
 
 // Files from the chart menu are in the app language, like the chart itself.
 // The CSV names its value column after the series.
@@ -477,15 +443,16 @@ const chartOptions = computed((): ApexOptions => {
   const de = deChart
   const fr = frChart
   const es = esChart
+  const exportLabel = chartAnalyte.value === 'phe' ? 'Phe' : t('blood-values.tyrosine')
   return {
     annotations: {
-      yaxis: pheRangeAnnotations.value
+      yaxis: rangeAnnotations.value
     },
     chart: {
       locales: [en, de, fr, es],
       defaultLocale: i18nLocale.value,
       toolbar: {
-        export: chartExport(`${t('blood-values.export-filename')} (Phe)`)
+        export: chartExport(`${t('blood-values.export-filename')} (${exportLabel})`)
       },
       zoom: {
         enabled: false
@@ -514,63 +481,7 @@ const chartOptions = computed((): ApexOptions => {
     },
     yaxis: {
       min: 0,
-      max: pheYAxisMax.value,
-      labels: { formatter: formatChartNumber }
-    },
-    tooltip: {
-      y: { formatter: formatChartNumber }
-    },
-    theme: {
-      mode: isDark.value ? 'dark' : 'light'
-    },
-    fill: { opacity: 1 },
-    colors: [accentPalette.value.primary]
-  }
-})
-
-const chartOptionsTyrosine = computed((): ApexOptions => {
-  const en = enChart
-  const de = deChart
-  const fr = frChart
-  const es = esChart
-  return {
-    annotations: {
-      yaxis: tyrosineRangeAnnotations.value
-    },
-    chart: {
-      locales: [en, de, fr, es],
-      defaultLocale: i18nLocale.value,
-      toolbar: {
-        export: chartExport(`${t('blood-values.export-filename')} (${t('blood-values.tyrosine')})`)
-      },
-      zoom: {
-        enabled: false
-      },
-      background: 'transparent'
-    },
-    stroke: {
-      curve: 'smooth',
-      width: 2
-    },
-    markers: {
-      size: 1
-    },
-    grid: {
-      show: false
-    },
-    dataLabels: {
-      enabled: false
-    },
-    xaxis: {
-      type: 'datetime',
-      ...(chartXAxisRange.value.min !== undefined && {
-        min: chartXAxisRange.value.min,
-        max: chartXAxisRange.value.max
-      })
-    },
-    yaxis: {
-      min: 0,
-      max: tyrosineYAxisMax.value,
+      max: chartYAxisMax.value,
       labels: { formatter: formatChartNumber }
     },
     tooltip: {
@@ -888,23 +799,12 @@ defineOgImage('Default', {
             {{ $t('blood-values.phe-header') }}
           </p>
           <VueApexCharts
-            v-if="shownChart === 'phe' || !hasTyrosine"
-            ref="pheChart"
-            :key="pheChartKey"
+            ref="chartRef"
+            :key="chartKey"
             type="line"
             height="250"
             :options="chartOptions"
             :series="graph"
-            class="-mb-2"
-          />
-          <VueApexCharts
-            v-else
-            ref="tyrosineChart"
-            :key="tyrosineChartKey"
-            type="line"
-            height="250"
-            :options="chartOptionsTyrosine"
-            :series="graphTyrosine"
             class="-mb-2"
           />
         </div>

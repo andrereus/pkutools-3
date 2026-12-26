@@ -30,24 +30,14 @@ import { h, ref, computed, watch, type VNode } from 'vue'
 import { dataTableFeatures, valueUpdater } from '@/lib/table-utils'
 import DataTableColumnHeader from '@/components/DataTableColumnHeader.vue'
 import DataTablePagination from '@/components/DataTablePagination.vue'
+import type DiaryEntryDialog from '../components/DiaryEntryDialog.vue'
 import type ModalDialog from '../components/ModalDialog.vue'
-import type { EditedDiaryEntry, FieldValue } from '../types/form'
+import type { NewDiaryFoodItem } from '../composables/useApi'
+import type { FieldValue } from '../types/form'
 import { LucideStickyNote, LucideEyeOff } from '@lucide/vue'
-import {
-  scaleToWeight,
-  nutrientRows,
-  parseReference,
-  numericOrZero,
-  pheContradictsConversion,
-  diaryProvenanceAfterEdit,
-  diaryEntryForServer,
-  emptyPheField,
-  enteredNutrients,
-  isReported
-} from '../utils/nutrition'
+import { parseReference, numericOrZero, diaryEntryForServer, isReported } from '../utils/nutrition'
 import { csvChartDate, csvSeparator, toCsv, type CsvCell } from '../utils/csv'
 import { dayTotalEntry, sumOfKnown } from '#shared/utils/day-total'
-import { hasMaterialFoodChange, type MaterialFoodValues } from '#shared/utils/material-food'
 
 type ListedDay = Listed<DiaryDay>
 
@@ -74,12 +64,12 @@ const { accentColor, accentPalette } = useAccentColor()
 const { t, locale: i18nLocale } = useI18n()
 const { formatNumber, formatChartNumber } = useNumberFormat()
 const dialog = ref<InstanceType<typeof ModalDialog> | null>(null)
-const dialog2 = ref<InstanceType<typeof ModalDialog> | null>(null)
+const logDialog = ref<InstanceType<typeof DiaryEntryDialog> | null>(null)
 const notifications = useNotifications()
 const confirm = useConfirm()
 const { isPremium, isPremiumAI } = useLicense()
 const { addFoodItemsToDiary, deleteDiaryDay, updateDiaryDay, createDiaryDay } = useApi()
-const { ensureEmojiForLogEntry, fetchEmojiForFood } = useFoodEmoji()
+const { ensureEmojiForLogEntry } = useFoodEmoji()
 
 // Reactive state
 const editedIndex = ref(-1)
@@ -103,12 +93,12 @@ const RANGES = computed(() => [
   { value: 'three_months', label: t('common.period-3m') },
   { value: 'all', label: t('common.period-all') }
 ])
-// Toggle between the raw daily line and a smoothed trend line (controls both charts).
+// Toggle between the raw daily line and a smoothed trend line. Stays when the
+// chart switches between Phe and kcal.
 const showTrend = ref(false)
 // Which chart is shown. Starts on Phe at every visit.
 const shownChart = ref<'phe' | 'kcal'>('phe')
 const chartRef = ref<InstanceType<typeof VueApexCharts> | null>(null)
-const chartRefKcal = ref<InstanceType<typeof VueApexCharts> | null>(null)
 
 // Reactive dark-mode flag so the charts (incl. the toolbar menu) re-theme when
 // the theme is toggled, instead of only after a page refresh.
@@ -287,48 +277,41 @@ const rollingAverage = (points: ChartPoint[]) => {
   })
 }
 
+// The Phe/kcal switch only appears once some day has a kcal total.
+const hasKcal = computed(() => completeDiary.value.some((day) => isReported(day.kcal)))
+
+// The metric of the shown chart, which the series and options below follow
+const chartMetric = computed(() => (hasKcal.value ? shownChart.value : 'phe'))
+
 const graph = computed(() => {
-  const chartPheDiary = completeDiary.value
-    .map((obj): ChartPoint => {
-      return { x: obj.date, y: obj.phe }
-    })
+  const metric = chartMetric.value
+  const points = completeDiary.value
+    .map((day): ChartPoint => ({ x: day.date, y: day[metric] }))
     .sort((a, b) => {
       return parseISO(a.x).getTime() - parseISO(b.x).getTime()
     })
   if (!showTrend.value) {
-    return [{ name: 'Phe', data: chartPheDiary }]
+    return [{ name: t(`common.${metric}`), data: points }]
   }
   // Trend mode: the smoothed curve (area) with the original daily values as dots
   // (scatter) on top. Scatter has no line or fill of its own, so the dots stay clean.
   return [
-    { name: t('diet-report.chart-trend'), type: 'area', data: rollingAverage(chartPheDiary) },
-    { name: t('diet-report.chart-actual'), type: 'scatter', data: chartPheDiary }
+    { name: t('diet-report.chart-trend'), type: 'area', data: rollingAverage(points) },
+    { name: t('diet-report.chart-actual'), type: 'scatter', data: points }
   ]
 })
 
-const graphKcal = computed(() => {
-  const chartKcalDiary = completeDiary.value
-    .map((obj): ChartPoint => {
-      return { x: obj.date, y: obj.kcal }
-    })
-    .sort((a, b) => {
-      return parseISO(a.x).getTime() - parseISO(b.x).getTime()
-    })
-  if (!showTrend.value) {
-    return [{ name: t('common.kcal'), data: chartKcalDiary }]
-  }
-  return [
-    { name: t('diet-report.chart-trend'), type: 'area', data: rollingAverage(chartKcalDiary) },
-    { name: t('diet-report.chart-actual'), type: 'scatter', data: chartKcalDiary }
-  ]
-})
+const chartTarget = computed(() =>
+  chartMetric.value === 'phe' ? settings.value.maxPhe : settings.value.maxKcal
+)
 
-// Upper bound for the Phe chart's y-axis so the maxPhe line is always visible,
-// even when every day's total stays below it.
-const pheYAxisMax = computed(() => {
-  const phes = completeDiary.value.map((o) => o.phe).filter((v) => v != null)
-  const dataMax = phes.length ? Math.max(...phes) : 0
-  const top = Math.max(dataMax, settings.value.maxPhe ?? 0)
+// Upper bound for the y-axis so the target line is always visible, even when
+// every day's total stays below it.
+const chartYAxisMax = computed(() => {
+  const metric = chartMetric.value
+  const values = completeDiary.value.map((day) => day[metric]).filter((v) => v != null)
+  const dataMax = values.length ? Math.max(...values) : 0
+  const top = Math.max(dataMax, chartTarget.value ?? 0)
   return top > 0 ? Math.ceil(top * 1.1) : undefined
 })
 
@@ -363,7 +346,9 @@ const chartOptions = computed((): ApexOptions => {
           pan: false,
           reset: false
         },
-        export: chartExport(`${t('diet-report.export-filename')} (Phe)`)
+        export: chartExport(
+          `${t('diet-report.export-filename')} (${chartMetric.value === 'phe' ? 'Phe' : 'kcal'})`
+        )
       },
       zoom: {
         enabled: false
@@ -419,118 +404,13 @@ const chartOptions = computed((): ApexOptions => {
     },
     yaxis: {
       min: 0,
-      max: pheYAxisMax.value,
+      max: chartYAxisMax.value,
       labels: { formatter: formatChartNumber }
     },
     annotations: {
       yaxis: [
         {
-          y: settings.value.maxPhe || 0,
-          borderWidth: 2,
-          borderColor: accentPalette.value.primary,
-          strokeDashArray: 6
-        }
-      ]
-    },
-    theme: {
-      mode: isDark.value ? 'dark' : 'light'
-    },
-    // Trend mode: dots are the same colour as the line.
-    colors: showTrend.value
-      ? [accentPalette.value.primary, accentPalette.value.primary]
-      : [accentPalette.value.primary]
-  }
-})
-
-// Upper bound for the Kcal chart's y-axis so the maxKcal line is always visible,
-// even when every day's total stays below it.
-const kcalYAxisMax = computed(() => {
-  const kcals = completeDiary.value.map((o) => o.kcal).filter((v) => v != null)
-  const dataMax = kcals.length ? Math.max(...kcals) : 0
-  const top = Math.max(dataMax, settings.value.maxKcal ?? 0)
-  return top > 0 ? Math.ceil(top * 1.1) : undefined
-})
-
-const chartOptionsKcal = computed((): ApexOptions => {
-  const en = enChart
-  const de = deChart
-  const fr = frChart
-  const es = esChart
-  return {
-    chart: {
-      locales: [en, de, fr, es],
-      defaultLocale: i18nLocale.value,
-      toolbar: {
-        tools: {
-          zoom: false,
-          zoomin: false,
-          zoomout: false,
-          pan: false,
-          reset: false
-        },
-        export: chartExport(`${t('diet-report.export-filename')} (kcal)`)
-      },
-      zoom: {
-        enabled: false
-      },
-      background: 'transparent'
-    },
-    stroke: {
-      curve: 'smooth',
-      // Trend mode: curve at the default width (series 0), no line for the dots
-      // (series 1). Set in both branches so width can't persist across the toggle.
-      width: showTrend.value ? [2, 0] : 2
-    },
-    markers: {
-      // Trend mode: hide markers on the curve (series 0); show the daily values as
-      // dots (series 1) with no ring — cleaner when there are many points. Daily mode
-      // keeps the default 2px ring. strokeWidth is set in BOTH branches so it can't
-      // persist across the toggle (updateOptions merges, it doesn't reset to default).
-      size: showTrend.value ? [0, 2] : 1,
-      strokeWidth: showTrend.value ? 0 : 2
-    },
-    // Trend mode: keep the gradient area under the curve (series 0), but give the
-    // daily dots (series 1) a solid fill — otherwise the markers inherit the area's
-    // gradient and the dot colour looks washed out / unchanged.
-    fill: { opacity: 1, ...(showTrend.value && { type: ['gradient', 'solid'] }) },
-    grid: {
-      show: false
-    },
-    legend: {
-      show: false
-    },
-    // Don't darken a marker on hover/tap, so a tapped dot doesn't flip to a darker
-    // shade than the line.
-    states: {
-      hover: { filter: { type: 'none' } },
-      active: { filter: { type: 'none' } }
-    },
-    // Shared, non-intersect tooltip tracks the x-position instead of requiring an exact
-    // hit on the small dot — stops the popup flickering on touch.
-    tooltip: {
-      shared: true,
-      intersect: false,
-      y: { formatter: formatChartNumber }
-    },
-    dataLabels: {
-      enabled: false
-    },
-    xaxis: {
-      type: 'datetime',
-      ...(chartXAxisRange.value.min !== undefined && {
-        min: chartXAxisRange.value.min,
-        max: chartXAxisRange.value.max
-      })
-    },
-    yaxis: {
-      min: 0,
-      max: kcalYAxisMax.value,
-      labels: { formatter: formatChartNumber }
-    },
-    annotations: {
-      yaxis: [
-        {
-          y: settings.value.maxKcal || 0,
+          y: chartTarget.value || 0,
           borderWidth: 2,
           borderColor: accentPalette.value.primary,
           strokeDashArray: 6
@@ -616,9 +496,6 @@ const periodDays = computed(() => {
 // The averages card shows once any day is not flagged incomplete, even when the
 // selected range holds none; it then shows a "no entries" note.
 const showAverages = computed(() => pheDiary.value.some((day) => !day.incomplete))
-
-// The Phe/kcal switch only appears once some day has a kcal total.
-const hasKcal = computed(() => completeDiary.value.some((day) => isReported(day.kcal)))
 
 // Methods
 
@@ -777,336 +654,66 @@ const save = async () => {
 
 // Start add/edit log
 
-const editedLogIndex = ref(-1)
-// References are collapsed by default; the disclosure reveals the inputs
-// (a blank add shows them directly — see openAddLogItem and the template)
-const showLogReferenceInputs = ref(false)
-// The food name the current emoji was generated for; when the name is edited
-// away from this, a refresh button offers to regenerate the emoji
-const logEmojiBasisName = ref('')
-const isRefreshingLogEmoji = ref(false)
-// While the emoji for a saved log item is fetched, before it joins the log
-const isSavingLog = ref(false)
-// Premium users may replace an emoji they don't like once per opened dialog,
-// without having to change the food name
-const hasRerolledLogEmoji = ref(false)
+// Changes to the log stay in the day dialog and are stored when the day is saved.
 
-const defaultLogItem: EditedDiaryEntry = {
-  name: '',
-  emoji: null,
-  icon: null,
-  pheReference: null,
-  kcalReference: null,
-  weight: null,
-  phe: null,
-  kcal: null,
-  note: null,
-  nutrients: null,
-  factor: null,
-  source: null,
-  sourceId: null,
-  addedFrom: null
-}
-
-const editedLogItem = ref<EditedDiaryEntry>({ ...defaultLogItem })
-
-const logFormTitle = computed(() => {
-  return editedLogIndex.value === -1 ? t('common.add') : t('common.edit')
-})
-
-// Show the emoji-refresh button once the name is edited away from what the
-// current emoji represents (only when there is an emoji to replace)
-const showLogEmojiRefresh = computed(() => {
-  const name = editedLogItem.value.name?.trim()
-  return !!editedLogItem.value.emoji && !!name && name !== logEmojiBasisName.value.trim()
-})
-
-// Premium extra: one replacement per opened dialog for an emoji that fits the
-// name but isn't wanted. Free users get a new emoji by editing the name.
-const canRerollLogEmoji = computed(() => {
-  const name = editedLogItem.value.name?.trim()
-  return isPremium.value && !!editedLogItem.value.emoji && !!name && !hasRerolledLogEmoji.value
-})
-
-// The corner button generates an emoji for an entry that has none (legacy or a
-// failed generation), updates it after a name change, or spends the premium
-// reroll, as in Own Food
-const showLogEmojiAction = computed(() => {
-  if (editedLogIndex.value === -1 || !editedLogItem.value.name?.trim()) return false
-  return !editedLogItem.value.emoji || showLogEmojiRefresh.value || canRerollLogEmoji.value
-})
-
-const refreshLogEmoji = async () => {
-  const item = editedLogItem.value
-  const name = item.name?.trim()
-  if (!name) return
-
-  // Same name plus an existing emoji means the user wants a different emoji for
-  // the same food — the premium reroll. The button is hidden when that isn't
-  // allowed, so this only guards against a stale click.
-  const isReroll = !!editedLogItem.value.emoji && name === logEmojiBasisName.value.trim()
-  if (isReroll && !canRerollLogEmoji.value) return
-  const previousEmoji = isReroll ? editedLogItem.value.emoji : null
-
-  isRefreshingLogEmoji.value = true
-  try {
-    const emoji = await fetchEmojiForFood(name, previousEmoji)
-    // The dialog has closed, or shows another food
-    if (editedLogItem.value !== item) return
-    if (emoji && emoji !== previousEmoji) {
-      item.emoji = emoji
-      item.icon = null
-      // Advance the basis so the button hides until the name is edited again;
-      // on a failed fetch it stays so the user can retry
-      logEmojiBasisName.value = name
-      if (isReroll) hasRerolledLogEmoji.value = true
-    } else {
-      // Surface the failure so the user isn't left re-clicking a silent button.
-      // A reroll that came back with the same emoji isn't spent, so the retry
-      // this message offers is actually available.
-      notifications.error(t('errors.emoji-update-failed'))
-    }
-  } finally {
-    if (editedLogItem.value === item) isRefreshingLogEmoji.value = false
-  }
-}
-
-// Time the opened log item was logged, shown in the dialog's top-right corner.
-// Empty when adding a new item and for legacy entries without createdAt.
-const editedLogItemTime = computed(() => {
-  if (editedLogIndex.value === -1 || !editedLogItem.value.createdAt) return ''
-  return new Date(editedLogItem.value.createdAt).toLocaleTimeString(i18nLocale.value, {
-    hour: 'numeric',
-    minute: '2-digit'
-  })
-})
-
-// The result of an entry stored without a reference (the earliest entries
-// stored only the result). A reference cleared in the dialog leaves no result:
-// the one stored with it belongs to the cleared value.
-const storedLogResult = (key: 'phe' | 'kcal') =>
-  openedLogMaterialValues.value?.[key] == null ? editedLogItem.value[key] : null
-
-// Without a reference there is nothing to calculate from, so a stored result
-// stays authoritative. A reference of 0 is a reference: spirits and oils really
-// do contain no Phe, and treating that as "missing" would keep the previous
-// total against the new 0.
-const calculatePhe = () => {
-  const reference = parseReference(editedLogItem.value.pheReference)
-  if (reference === null) return Math.round(Number(storedLogResult('phe'))) || 0
-  return scaleToWeight(reference, Number(editedLogItem.value.weight))
-}
-
-// The same for kcal, except that an entry may have no kcal at all.
-const calculateKcal = () => {
-  const reference = parseReference(editedLogItem.value.kcalReference)
-  if (reference === null) {
-    const stored = parseReference(storedLogResult('kcal'))
-    return stored === null ? null : Math.round(stored)
-  }
-  return scaleToWeight(reference, Number(editedLogItem.value.weight))
-}
-
-const logNutrientRows = computed(() =>
-  nutrientRows(editedLogItem.value.nutrients, Number(editedLogItem.value.weight), t)
-)
-
-const logMaterialValues = (item: EditedDiaryEntry): MaterialFoodValues => ({
-  name: item.name,
-  phe: parseReference(item.pheReference),
-  kcal: parseReference(item.kcalReference),
-  nutrients: item.nutrients,
-  factor: item.factor
-})
-const openedLogMaterialValues = ref<MaterialFoodValues | null>(null)
+// The place of the entry in the log dialog, -1 while one is added
+let editedLogIndex = -1
 
 const editLogItem = (item: DiaryEntry, index: number) => {
-  editedLogIndex.value = index
-  editedLogItem.value = { ...item }
-  openedLogMaterialValues.value = logMaterialValues(editedLogItem.value)
-  // Expand inconsistent conversions automatically.
-  showLogReferenceInputs.value = pheContradictsConversion(
-    editedLogItem.value.pheReference,
-    editedLogItem.value.nutrients?.protein,
-    editedLogItem.value.factor
-  )
-  logEmojiBasisName.value = editedLogItem.value.name || ''
-  hasRerolledLogEmoji.value = false
-  dialog2.value?.openDialog()
-}
-
-const deleteLogItem = () => {
-  if (!editedItem.value.log || editedLogIndex.value < 0) {
-    return
-  }
-
-  // Update local state immediately so UI reflects the change
-  // The deletion will be saved when the main dialog is saved
-  editedItem.value.log.splice(editedLogIndex.value, 1)
-
-  // Recalculate totals. Without foods the total fields start empty, as for a
-  // day added by hand: save then needs a Phe total, or the day is deleted.
-  if (editedItem.value.log.length === 0) {
-    editedItem.value.phe = null
-    editedItem.value.kcal = null
-  } else {
-    editedItem.value.phe = editedItem.value.log.reduce(
-      (sum, item) => sum + numericOrZero(item.phe),
-      0
-    )
-    editedItem.value.kcal = sumOfKnown(editedItem.value.log.map((item) => item.kcal))
-  }
-
-  // Close the log edit dialog
-  closeLogEdit()
-}
-
-const closeLogEdit = () => {
-  dialog2.value?.closeDialog()
-  editedLogItem.value = { ...defaultLogItem }
-  openedLogMaterialValues.value = null
-  editedLogIndex.value = -1
-  showLogReferenceInputs.value = false
-  logEmojiBasisName.value = ''
-  isRefreshingLogEmoji.value = false
-  hasRerolledLogEmoji.value = false
-  isSavingLog.value = false
+  editedLogIndex = index
+  logDialog.value?.edit(item)
 }
 
 const openAddLogItem = () => {
-  // Reset log item state for adding new item
-  editedLogIndex.value = -1
-  // This form creates the values directly rather than selecting them from a
-  // collection or copying another source.
-  editedLogItem.value = { ...defaultLogItem, source: 'manual' }
-  openedLogMaterialValues.value = null
-  // Blank add: the reference inputs are the entry form, so show them directly
-  showLogReferenceInputs.value = true
-  logEmojiBasisName.value = ''
-  hasRerolledLogEmoji.value = false
-  dialog2.value?.openDialog()
+  editedLogIndex = -1
+  logDialog.value?.add()
 }
 
-const saveLogEdit = async () => {
-  if (!store.user || store.settings.healthDataConsent !== true) {
-    notifications.error(t('health-consent.no-consent'))
-    return
-  }
+// The totals follow from the foods. Without foods the total fields start empty,
+// as for a day added by hand: save then needs a Phe total, or the day is deleted.
+const updateDayTotals = () => {
+  const log = editedItem.value.log ?? []
+  editedItem.value.phe =
+    log.length > 0 ? log.reduce((sum, item) => sum + numericOrZero(item.phe), 0) : null
+  editedItem.value.kcal = sumOfKnown(log.map((item) => item.kcal))
+}
 
-  // Without a reference the stored result counts, as in calculatePhe
-  const emptyField = emptyPheField(
-    parseReference(editedLogItem.value.pheReference) ?? storedLogResult('phe'),
-    editedLogItem.value.nutrients?.protein,
-    editedLogItem.value.factor
-  )
-  if (emptyField) {
-    notifications.error(
-      t('errors.validation.required', { field: t(`common.${emptyField}-per-100g`) })
-    )
-    return
-  }
+const deleteLogItem = () => {
+  editedItem.value.log?.splice(editedLogIndex, 1)
+  updateDayTotals()
+}
 
-  const pheReference = parseReference(editedLogItem.value.pheReference)
-  const kcalReference = parseReference(editedLogItem.value.kcalReference)
-  const materialChange =
-    openedLogMaterialValues.value !== null &&
-    hasMaterialFoodChange(openedLogMaterialValues.value, {
-      name: editedLogItem.value.name,
-      phe: pheReference,
-      kcal: kcalReference,
-      nutrients: editedLogItem.value.nutrients,
-      factor: editedLogItem.value.factor
-    })
+const saveLogItem = async (entry: NewDiaryFoodItem, isShown: () => boolean) => {
+  const savedEntry = await ensureEmojiForLogEntry(entry)
+  // Cancelled while the emoji was on its way
+  if (!isShown()) return
 
-  let updatedItem: DiaryEntry = {
-    name: editedLogItem.value.name,
-    emoji: editedLogItem.value.emoji || null,
-    icon: editedLogItem.value.icon || null,
-    pheReference,
-    kcalReference,
-    weight: Number(editedLogItem.value.weight),
-    phe: calculatePhe(),
-    kcal: calculateKcal(),
-    note:
-      editedLogItem.value.note && editedLogItem.value.note.trim() !== ''
-        ? editedLogItem.value.note.trim()
-        : null,
-    nutrients: enteredNutrients(editedLogItem.value.nutrients),
-    ...diaryProvenanceAfterEdit(editedLogItem.value, materialChange)
-  }
-
-  const item = editedLogItem.value
-  isSavingLog.value = true
-  try {
-    updatedItem = await ensureEmojiForLogEntry(updatedItem)
-    // Cancelled while the emoji was on its way
-    if (editedLogItem.value !== item) return
-    if (editedLogIndex.value > -1) {
-      // Update existing log item - only update local state
-      // Changes will be saved when the main dialog is saved
-      const original = editedItem.value.log?.[editedLogIndex.value]
-      if (editedItem.value.log && original) {
-        // Keep the original createdAt: the day save sends the whole log array,
-        // so a rebuilt item would otherwise lose its timestamps
-        editedItem.value.log[editedLogIndex.value] = {
-          ...updatedItem,
-          ...(original.itemId && { itemId: original.itemId }),
-          ...(original.createdAt != null && { createdAt: original.createdAt }),
-          updatedAt: Date.now()
-        }
-
-        // Recalculate totals
-        const totalPhe = editedItem.value.log.reduce(
-          (sum, item) => sum + numericOrZero(item.phe),
-          0
-        )
-        editedItem.value.phe = totalPhe
-        editedItem.value.kcal = sumOfKnown(editedItem.value.log.map((item) => item.kcal))
-      }
-
-      notifications.success(t('common.saved'))
-    } else {
-      // Add new log item - only update local state
-      // Changes will be saved when the main dialog is saved
-      if (!editedKey.value) {
-        notifications.error(t('errors.no-entry-selected'))
-        return
-      }
-
-      // Update local state immediately so UI reflects the change
-      // Create a new array to ensure Vue reactivity works
-      // Stamp the creation time before the full-day save; the server assigns the
-      // stable item id when it processes the log.
-      const now = Date.now()
-      const currentLog = editedItem.value.log || []
-      // The typed total of a day without foods stays as an entry of its own
-      const dayTotal =
-        currentLog.length === 0
-          ? dayTotalEntry(editedItem.value, t('food-search.source-manual'))
-          : null
-      const log: DiaryEntry[] = [
-        ...(dayTotal
-          ? [{ ...dayTotal, createdAt: editedItem.value.createdAt ?? now, updatedAt: now }]
-          : currentLog),
-        { ...updatedItem, createdAt: now, updatedAt: now }
-      ]
-      editedItem.value.log = log
-
-      // Recalculate totals
-      const totalPhe = log.reduce((sum, item) => sum + numericOrZero(item.phe), 0)
-      editedItem.value.phe = totalPhe
-      editedItem.value.kcal = sumOfKnown(log.map((item) => item.kcal))
-
-      notifications.success(t('common.saved'))
+  const now = Date.now()
+  const log = editedItem.value.log ?? []
+  const original = log[editedLogIndex]
+  if (original) {
+    // The day save sends the whole log, so the id and the creation time have to
+    // stay with the entry
+    log[editedLogIndex] = {
+      ...savedEntry,
+      ...(original.itemId && { itemId: original.itemId }),
+      ...(original.createdAt != null && { createdAt: original.createdAt }),
+      updatedAt: now
     }
-    closeLogEdit()
-  } catch (error) {
-    // Error handling
-    console.error('Save log edit error:', error)
-    notifications.error(t('errors.save-log-failed'))
-  } finally {
-    if (editedLogItem.value === item) isSavingLog.value = false
+  } else {
+    // The typed total of a day without foods stays as an entry of its own
+    const dayTotal =
+      log.length === 0 ? dayTotalEntry(editedItem.value, t('food-search.source-manual')) : null
+    // The server assigns the item ids when it stores the log
+    editedItem.value.log = [
+      ...(dayTotal
+        ? [{ ...dayTotal, createdAt: editedItem.value.createdAt ?? now, updatedAt: now }]
+        : log),
+      { ...savedEntry, createdAt: now, updatedAt: now }
+    ]
   }
+  updateDayTotals()
+  notifications.success(t('common.saved'))
 }
 
 // End add/edit log
@@ -1214,7 +821,6 @@ const updateData = (timeline: string) => {
   selection.value = timeline
   const { min, max } = getZoomRange(timeline)
   chartRef.value?.chart?.zoomX(min, max)
-  chartRefKcal.value?.chart?.zoomX(min, max)
 }
 
 definePageMeta({
@@ -1355,24 +961,14 @@ defineOgImage('Default', {
         </div>
 
         <ClientOnly>
+          <!-- The key draws a new chart for the other metric, theme or color -->
           <VueApexCharts
-            v-if="shownChart === 'phe' || !hasKcal"
             ref="chartRef"
-            :key="`phe-${isDark}-${accentColor}`"
+            :key="`${chartMetric}-${isDark}-${accentColor}`"
             type="area"
             height="250"
             :options="chartOptions"
             :series="graph"
-            class="-mb-2"
-          />
-          <VueApexCharts
-            v-else
-            ref="chartRefKcal"
-            :key="`kcal-${isDark}-${accentColor}`"
-            type="area"
-            height="250"
-            :options="chartOptionsKcal"
-            :series="graphKcal"
             class="-mb-2"
           />
         </ClientOnly>
@@ -1578,79 +1174,7 @@ defineOgImage('Default', {
         <!-- Nested inside the day dialog (not a sibling) so headlessui's inject-based
              dialog stack registers it: the day dialog then ignores Esc/outside clicks
              while this one is on top, instead of closing itself in the background. -->
-        <ModalDialog
-          ref="dialog2"
-          :title="logFormTitle"
-          :meta="editedLogItemTime"
-          :emoji="editedLogIndex > -1 ? editedLogItem.emoji || '🍽' : ''"
-          :emoji-refreshable="showLogEmojiAction"
-          :emoji-refreshing="isRefreshingLogEmoji"
-          :loading="isSavingLog"
-          :buttons="[
-            { label: $t('common.save'), type: 'submit', visible: true },
-            { label: $t('common.delete'), type: 'delete', visible: editedLogIndex !== -1 },
-            { label: $t('common.cancel'), type: 'close', visible: true }
-          ]"
-          @refresh-emoji="refreshLogEmoji"
-          @submit="saveLogEdit"
-          @delete="deleteLogItem"
-          @close="closeLogEdit"
-        >
-          <NoteInput v-model="editedLogItem.note">
-            <TextInput
-              v-model="editedLogItem.name"
-              id-name="food"
-              :label="$t('common.food-name')"
-            />
-          </NoteInput>
-          <!-- Disclosure (edit mode only): reveals the per-100g reference inputs.
-               On a blank add the inputs are the entry form, so they show directly. -->
-          <button
-            v-if="editedLogIndex !== -1"
-            type="button"
-            class="mt-1 mb-3 flex w-full cursor-pointer items-center justify-between text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
-            :aria-expanded="showLogReferenceInputs"
-            @click="showLogReferenceInputs = !showLogReferenceInputs"
-          >
-            {{ $t('common.edit-per-100g') }}
-            <LucideChevronDown
-              class="h-4 w-4 transition-transform"
-              :class="showLogReferenceInputs ? 'rotate-180' : ''"
-            />
-          </button>
-          <FoodReferenceInputs
-            v-if="editedLogIndex === -1 || showLogReferenceInputs"
-            v-model:phe="editedLogItem.pheReference"
-            v-model:kcal="editedLogItem.kcalReference"
-            v-model:nutrients="editedLogItem.nutrients"
-            v-model:factor="editedLogItem.factor"
-            id-prefix="log-"
-            :expand-nutrients="editedLogIndex !== -1"
-          />
-          <NumberInput
-            v-model.number="editedLogItem.weight"
-            id-name="weight"
-            :label="$t('common.consumed-weight')"
-          />
-          <div class="flex gap-4 mt-4">
-            <span class="flex-1 ml-1">= {{ calculatePhe() }} mg Phe</span>
-            <span class="flex-1 ml-1">
-              <template v-if="calculateKcal() !== null">= {{ calculateKcal() }} kcal</template>
-            </span>
-          </div>
-
-          <!-- Nutrient breakdown for the entered weight, when the food was saved
-               with one. Only the nutrients the item actually carries are listed. -->
-          <div
-            v-if="logNutrientRows.length > 0"
-            class="mt-4 grid grid-cols-2 gap-x-6 gap-y-1 text-sm text-gray-600 dark:text-gray-400"
-          >
-            <div v-for="row in logNutrientRows" :key="row.key" class="flex justify-between">
-              <span>{{ row.label }}</span>
-              <span>{{ formatNumber(row.value) }} g</span>
-            </div>
-          </div>
-        </ModalDialog>
+        <DiaryEntryDialog ref="logDialog" :save="saveLogItem" @delete="deleteLogItem" />
       </ModalDialog>
 
       <SecondaryButton :text="$t('diet-report.export-food')" @click="exportAllFoodItems" />

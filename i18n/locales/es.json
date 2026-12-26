@@ -668,9 +668,7 @@
     },
     "restore-failed": "No se pudo restaurar el elemento. Por favor, añádelo manualmente.",
     "restore-entry-failed": "No se pudo restaurar la entrada. Por favor, añádela manualmente.",
-    "save-log-failed": "No se pudo guardar la entrada. Por favor, inténtalo de nuevo.",
     "emoji-update-failed": "No se pudo actualizar el emoji. Por favor, inténtalo de nuevo.",
-    "no-entry-selected": "Ninguna entrada seleccionada. Por favor, edita una entrada primero.",
     "validate-license-failed": "No se pudo validar la licencia. Por favor, inténtalo de nuevo.",
     "auth": {
       "default": "Error al iniciar sesión. Por favor, inténtalo de nuevo.",

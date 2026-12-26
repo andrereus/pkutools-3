@@ -7,12 +7,8 @@ import {
   type Settings
 } from '../stores/index'
 import { format, parseISO, subDays, addDays } from 'date-fns'
-import type { ApexOptions } from 'apexcharts'
-// Only inside <ClientOnly>, which keeps the library out of the server build
-import VueApexCharts from 'vue3-apexcharts'
-import type ModalDialog from '../components/ModalDialog.vue'
+import type DiaryEntryDialog from '../components/DiaryEntryDialog.vue'
 import type { NewDiaryFoodItem } from '../composables/useApi'
-import type { EditedDiaryEntry } from '../types/form'
 import {
   LucideCalendar,
   LucideSparkles,
@@ -22,29 +18,17 @@ import {
   LucideHeart,
   LucideZap
 } from '@lucide/vue'
-import {
-  scaleToWeight,
-  nutrientRows,
-  dayNutrientRows,
-  isReported,
-  parseReference,
-  pheContradictsConversion,
-  diaryProvenanceAfterEdit,
-  diaryEntryForServer,
-  emptyPheField,
-  enteredNutrients
-} from '../utils/nutrition'
-import { hasMaterialFoodChange, type MaterialFoodValues } from '#shared/utils/material-food'
+import { dayNutrientRows, isReported, diaryEntryForServer } from '../utils/nutrition'
 import { dayFromQuery } from '../utils/diary-day'
 
 // A food from the recent days, ranked by how often and how recently it was logged.
 type RecentFood = DiaryEntry & { score: number }
 
 const store = useStore()
-const { accentColor, accentPalette } = useAccentColor()
-const { t, locale } = useI18n()
+const { accentPalette } = useAccentColor()
+const { t } = useI18n()
 const { formatNumber } = useNumberFormat()
-const dialog2 = ref<InstanceType<typeof ModalDialog> | null>(null)
+const entryDialog = ref<InstanceType<typeof DiaryEntryDialog> | null>(null)
 const localePath = useLocalePath()
 const route = useRoute()
 const router = useRouter()
@@ -57,20 +41,10 @@ const {
   updateDiaryDay,
   updateGettingStarted
 } = useApi()
-const { ensureEmojiForLogEntry, fetchEmojiForFood } = useFoodEmoji()
+const { ensureEmojiForLogEntry } = useFoodEmoji()
 
 // Reactive state
-const editedIndex = ref(-1)
-const editedKey = ref<string | null>(null)
-// References are collapsed by default; the disclosure reveals the inputs
-const showReferenceInputs = ref(false)
-// The food name the current emoji was generated for; when the name is edited
-// away from this, a refresh button offers to regenerate the emoji
-const emojiBasisName = ref('')
-const isRefreshingEmoji = ref(false)
-// Premium users may replace an emoji they don't like once per opened dialog,
-// without having to change the food name
-const hasRerolledEmoji = ref(false)
+
 // A tool that saved to another day opens the diary on that day. The URL then
 // drops the day, so it doesn't stay behind once another day is shown.
 const date = ref(dayFromQuery(route.query.date))
@@ -82,25 +56,6 @@ onMounted(() => {
 })
 const visibleItems = ref(5)
 const ensuredOnboarding = ref(false)
-
-const defaultItem: EditedDiaryEntry = {
-  name: '',
-  emoji: null,
-  icon: null,
-  pheReference: null,
-  kcalReference: null,
-  weight: null,
-  phe: null,
-  kcal: null,
-  note: null,
-  nutrients: null,
-  factor: null,
-  source: null,
-  sourceId: null,
-  addedFrom: null
-}
-
-const editedItem = ref<EditedDiaryEntry>({ ...defaultItem })
 
 // Computed properties
 const userIsAuthenticated = computed(() => store.user !== null)
@@ -116,77 +71,6 @@ const tableHeaders = computed(() => [
   { key: 'weight', title: t('common.weight') },
   { key: shareMetric.value, title: t(`common.${shareMetric.value}`) }
 ])
-
-const formTitle = computed(() => {
-  return editedIndex.value === -1 ? t('common.add') : t('common.edit')
-})
-
-// Show the emoji-refresh button once the name is edited away from what the
-// current emoji represents (only when there is an emoji to replace)
-const showEmojiRefresh = computed(() => {
-  const name = editedItem.value.name?.trim()
-  return !!editedItem.value.emoji && !!name && name !== emojiBasisName.value.trim()
-})
-
-// Premium extra: one replacement per opened dialog for an emoji that fits the
-// name but isn't wanted. Free users get a new emoji by editing the name.
-const canRerollEmoji = computed(() => {
-  const name = editedItem.value.name?.trim()
-  return isPremium.value && !!editedItem.value.emoji && !!name && !hasRerolledEmoji.value
-})
-
-// The corner button generates an emoji for an entry that has none (legacy or a
-// failed generation), updates it after a name change, or spends the premium
-// reroll, as in Own Food
-const showEmojiAction = computed(() => {
-  if (editedIndex.value === -1 || !editedItem.value.name?.trim()) return false
-  return !editedItem.value.emoji || showEmojiRefresh.value || canRerollEmoji.value
-})
-
-const refreshEmoji = async () => {
-  const item = editedItem.value
-  const name = item.name?.trim()
-  if (!name) return
-
-  // Same name plus an existing emoji means the user wants a different emoji for
-  // the same food — the premium reroll. The button is hidden when that isn't
-  // allowed, so this only guards against a stale click.
-  const isReroll = !!editedItem.value.emoji && name === emojiBasisName.value.trim()
-  if (isReroll && !canRerollEmoji.value) return
-  const previousEmoji = isReroll ? editedItem.value.emoji : null
-
-  isRefreshingEmoji.value = true
-  try {
-    const emoji = await fetchEmojiForFood(name, previousEmoji)
-    // The dialog has closed, or shows another food
-    if (editedItem.value !== item) return
-    if (emoji && emoji !== previousEmoji) {
-      item.emoji = emoji
-      item.icon = null
-      // Advance the basis so the button hides until the name is edited again;
-      // on a failed fetch it stays so the user can retry
-      emojiBasisName.value = name
-      if (isReroll) hasRerolledEmoji.value = true
-    } else {
-      // Surface the failure so the user isn't left re-clicking a silent button.
-      // A reroll that came back with the same emoji isn't spent, so the retry
-      // this message offers is actually available.
-      notifications.error(t('errors.emoji-update-failed'))
-    }
-  } finally {
-    if (editedItem.value === item) isRefreshingEmoji.value = false
-  }
-}
-
-// Time the opened entry was logged, shown in the dialog's top-right corner.
-// Empty when adding a new item and for legacy entries without createdAt.
-const editedItemTime = computed(() => {
-  if (editedIndex.value === -1 || !editedItem.value.createdAt) return ''
-  return new Date(editedItem.value.createdAt).toLocaleTimeString(locale.value, {
-    hour: 'numeric',
-    minute: '2-digit'
-  })
-})
 
 const selectedDayLog = computed(() => {
   const entry = pheDiary.value.find((entry) => entry.date === date.value)
@@ -336,116 +220,9 @@ const totalRows = computed(() => {
   ]
 })
 
-const phePercent = computed(() =>
-  settings.value?.maxPhe ? Math.round((pheResult.value * 100) / settings.value.maxPhe) : 0
-)
-const kcalPercent = computed(() =>
-  settings.value?.maxKcal ? Math.round((kcalResult.value * 100) / settings.value.maxKcal) : 0
-)
-
 // Amount still left (positive) or over the limit (negative) for the circle captions
 const pheRemaining = computed(() => (settings.value?.maxPhe ?? 0) - pheResult.value)
 const kcalRemaining = computed(() => (settings.value?.maxKcal ?? 0) - kcalResult.value)
-
-// Reactive dark-mode flag (kept in sync with the <html> class by an observer in
-// onMounted). Reading the DOM class directly inside the options isn't reactive,
-// so without this the rings wouldn't re-theme until a page refresh.
-const isDark = ref(
-  typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
-)
-
-// Radial bar options shared by both circles, themed for the current color mode.
-// When over budget the track shows the full ring in the accent color (100%
-// reached) and the overage continues on top in a darker shade, conveying how
-// far past the limit.
-const buildCircleOptions = (
-  label: string,
-  percent: number,
-  total: number,
-  size: number
-): ApexOptions => {
-  const dark = isDark.value
-  const over = percent > 100
-  const small = size < 96
-  const accent = accentPalette.value.primary
-  // Over-budget overage colour: a darker shade of the same accent, used in both
-  // light and dark mode. The full accent ring + darker overage on top reads as
-  // "over budget" consistently.
-  const overColor = accentPalette.value.strong
-  return {
-    chart: {
-      type: 'radialBar',
-      background: 'transparent',
-      offsetY: 0
-    },
-    plotOptions: {
-      radialBar: {
-        // Smaller hollow on phones keeps the ring band thick on the small circle.
-        hollow: { size: small ? '46%' : '56%' },
-        track: { background: over ? accent : dark ? '#374151' : '#e5e7eb' },
-        dataLabels: {
-          // Metric name comes from the caption beside the chart, so only the
-          // day's total is shown in the centre (vertically centred); the ring
-          // itself already shows the share of the target.
-          name: { show: false },
-          value: {
-            offsetY: small ? 5 : 6,
-            fontSize: small ? '14px' : '17px',
-            fontWeight: 600,
-            color: dark ? '#f3f4f6' : '#111827',
-            formatter: () => formatNumber(total)
-          }
-        }
-      }
-    },
-    labels: [label],
-    colors: [over ? overColor : accent],
-    // Match the progress bars: neither a gradient nor the default 85% opacity.
-    fill: { type: 'solid', opacity: 1 },
-    stroke: { lineCap: 'round' },
-    theme: { mode: dark ? 'dark' : 'light' }
-  }
-}
-
-// Arc length to draw: under budget shows the actual %, over budget shows just
-// the overage (0–100) layered on top of the full accent-colored track.
-const circleSeries = (percent: number) => (percent > 100 ? Math.min(percent - 100, 100) : percent)
-
-const pheCircleOptions = computed(() =>
-  buildCircleOptions(t('common.phe'), phePercent.value, pheResult.value, circleSize.value)
-)
-const kcalCircleOptions = computed(() =>
-  buildCircleOptions(t('common.kcal'), kcalPercent.value, kcalResult.value, circleSize.value)
-)
-const pheCircleSeries = computed(() => circleSeries(phePercent.value))
-const kcalCircleSeries = computed(() => circleSeries(kcalPercent.value))
-
-// Circle diameter: smaller on phones so the two circles + their labels still fit
-// side by side, larger on wider screens. ApexCharts takes a fixed pixel size, so
-// we drive it from a media query rather than CSS.
-const circleSize = ref(
-  typeof window !== 'undefined' && !window.matchMedia('(min-width: 640px)').matches ? 88 : 92
-)
-let circleMq: MediaQueryList | null = null
-const applyCircleSize = () => {
-  if (circleMq) circleSize.value = circleMq.matches ? 92 : 88
-}
-let themeObserver: MutationObserver | null = null
-onMounted(() => {
-  circleMq = window.matchMedia('(min-width: 640px)')
-  applyCircleSize()
-  circleMq.addEventListener('change', applyCircleSize)
-
-  const root = document.documentElement
-  themeObserver = new MutationObserver(() => {
-    isDark.value = root.classList.contains('dark')
-  })
-  themeObserver.observe(root, { attributes: true, attributeFilter: ['class'] })
-})
-onUnmounted(() => {
-  if (circleMq) circleMq.removeEventListener('change', applyCircleSize)
-  themeObserver?.disconnect()
-})
 
 const setProgressStyle = (style: Settings['progressStyle']) => {
   // Transient: only changes what's shown this visit, not the saved default.
@@ -488,93 +265,39 @@ const showMoreItems = () => {
   visibleItems.value += 5
 }
 
-// The result of an entry stored without a reference (the earliest entries
-// stored only the result). A reference cleared in the dialog leaves no result:
-// the one stored with it belongs to the cleared value.
-const storedResult = (key: 'phe' | 'kcal') =>
-  openedMaterialValues.value?.[key] == null ? editedItem.value[key] : null
+// The entry in the dialog and its place in the day's log, null while a food is
+// added
+let editedEntry: { item: DiaryEntry; logIndex: number } | null = null
 
-// Without a reference there is nothing to calculate from, so a stored result
-// stays authoritative. A reference of 0 is a reference: spirits and oils really
-// do contain no Phe, and treating that as "missing" would keep the previous
-// total against the new 0.
-const calculatePhe = () => {
-  const reference = parseReference(editedItem.value.pheReference)
-  if (reference === null) return Math.round(Number(storedResult('phe'))) || 0
-  return scaleToWeight(reference, Number(editedItem.value.weight))
-}
+// Entries from older app versions have no id and are found by their place
+const itemLocator = ({ item, logIndex }: { item: DiaryEntry; logIndex: number }) =>
+  item.itemId ? { itemId: item.itemId } : { logIndex }
 
-// The same for kcal, except that an entry may have no kcal at all.
-const calculateKcal = () => {
-  const reference = parseReference(editedItem.value.kcalReference)
-  if (reference === null) {
-    const stored = parseReference(storedResult('kcal'))
-    return stored === null ? null : Math.round(stored)
-  }
-  return scaleToWeight(reference, Number(editedItem.value.weight))
-}
-
-const entryNutrientRows = computed(() =>
-  nutrientRows(editedItem.value.nutrients, Number(editedItem.value.weight), t)
-)
-
-const itemContradictsConversion = (item: EditedDiaryEntry) =>
-  pheContradictsConversion(item.pheReference, item.nutrients?.protein, item.factor)
-
-// Material edits are measured against the snapshot that opened the dialog.
-// Weight, notes and presentation fields are deliberately outside this shape.
-const materialValues = (item: EditedDiaryEntry): MaterialFoodValues => ({
-  name: item.name,
-  phe: parseReference(item.pheReference),
-  kcal: parseReference(item.kcalReference),
-  nutrients: item.nutrients,
-  factor: item.factor
-})
-const openedMaterialValues = ref<MaterialFoodValues | null>(null)
-
-const editItem = (item: DiaryEntry, index: number) => {
-  editedIndex.value = index
-  editedItem.value = JSON.parse(JSON.stringify(item))
-  openedMaterialValues.value = materialValues(editedItem.value)
-  // Expand inconsistent conversions automatically.
-  showReferenceInputs.value = itemContradictsConversion(editedItem.value)
-  emojiBasisName.value = editedItem.value.name || ''
-  hasRerolledEmoji.value = false
-  dialog2.value?.openDialog()
+const editItem = (item: DiaryEntry, logIndex: number) => {
+  editedEntry = { item, logIndex }
+  entryDialog.value?.edit(item)
 }
 
 const addLastAdded = (item: RecentFood) => {
-  editedItem.value = JSON.parse(JSON.stringify(item))
-  openedMaterialValues.value = materialValues(editedItem.value)
-  // Expand inconsistent conversions automatically.
-  showReferenceInputs.value = itemContradictsConversion(editedItem.value)
-  emojiBasisName.value = editedItem.value.name || ''
-  hasRerolledEmoji.value = false
-  dialog2.value?.openDialog()
+  editedEntry = null
+  entryDialog.value?.add(item)
 }
 
 const deleteItem = async () => {
-  if (!selectedDiaryEntry.value || editedIndex.value < 0) {
+  if (!selectedDiaryEntry.value || !editedEntry) {
     return
   }
 
-  // Capture values before closing (needed for API call and undo)
+  // Taken now, because the day changes with the deletion
   const entryKey = selectedDiaryEntry.value['.key']
-  const logIndex = editedIndex.value
   const entryDate = selectedDiaryEntry.value.date
   const entryIncomplete = selectedDiaryEntry.value.incomplete === true
-  const deletedItem: DiaryEntry = JSON.parse(
-    JSON.stringify(selectedDayLog.value[editedIndex.value])
-  )
-  const itemLocator = deletedItem.itemId ? { itemId: deletedItem.itemId } : { logIndex: logIndex }
-
-  // Close dialog immediately for instant feedback
-  close()
+  const { item: deletedItem, logIndex } = editedEntry
 
   try {
     const { deletedLogIndex } = await deleteFoodItemFromDiary({
       entryKey: entryKey,
-      ...itemLocator
+      ...itemLocator(editedEntry)
     })
 
     notifications.success(t('diary.item-deleted'), {
@@ -602,106 +325,29 @@ const deleteItem = async () => {
   }
 }
 
-const close = () => {
-  dialog2.value?.closeDialog()
-  editedItem.value = { ...defaultItem }
-  openedMaterialValues.value = null
-  editedIndex.value = -1
-  editedKey.value = null
-  showReferenceInputs.value = false
-  emojiBasisName.value = ''
-  isRefreshingEmoji.value = false
-  hasRerolledEmoji.value = false
-}
-
-const isSaving = ref(false)
-
-const save = async () => {
-  if (!store.user || store.settings.healthDataConsent !== true) {
-    notifications.error(t('health-consent.no-consent'))
-    return
-  }
-
-  // Without a reference the stored result counts, as in calculatePhe
-  const emptyField = emptyPheField(
-    parseReference(editedItem.value.pheReference) ?? storedResult('phe'),
-    editedItem.value.nutrients?.protein,
-    editedItem.value.factor
-  )
-  if (emptyField) {
-    notifications.error(
-      t('errors.validation.required', { field: t(`common.${emptyField}-per-100g`) })
-    )
-    return
-  }
-
-  // Capture state (needed to determine if editing or adding)
-  const isEditing = selectedDiaryEntry.value && editedIndex.value > -1
-  const entryKey = selectedDiaryEntry.value?.['.key']
-  const logIndex = editedIndex.value
-  const itemLocator = editedItem.value.itemId
-    ? { itemId: editedItem.value.itemId }
-    : { logIndex: logIndex }
+const saveItem = async (entry: NewDiaryFoodItem) => {
+  // Taken before the emoji lookup, which leaves time to close the dialog and
+  // open another day or food
+  const day = selectedDiaryEntry.value
   const entryDate = date.value
+  const edited = editedEntry
 
-  const pheReference = parseReference(editedItem.value.pheReference)
-  const kcalReference = parseReference(editedItem.value.kcalReference)
-  const materialChange =
-    openedMaterialValues.value !== null &&
-    hasMaterialFoodChange(openedMaterialValues.value, {
-      name: editedItem.value.name,
-      phe: pheReference,
-      kcal: kcalReference,
-      nutrients: editedItem.value.nutrients,
-      factor: editedItem.value.factor
+  const logEntry = await ensureEmojiForLogEntry(entry)
+
+  // Both requests are validated server-side with Zod
+  if (edited && day) {
+    await updateFoodItemInDiary({
+      entryKey: day['.key'],
+      ...itemLocator(edited),
+      entry: logEntry
     })
-
-  let newLogEntry: NewDiaryFoodItem = {
-    name: editedItem.value.name,
-    emoji: editedItem.value.emoji || null,
-    icon: editedItem.value.icon || null,
-    pheReference,
-    kcalReference,
-    weight: Number(editedItem.value.weight),
-    phe: calculatePhe(),
-    kcal: calculateKcal(),
-    note:
-      editedItem.value.note && editedItem.value.note.trim() !== ''
-        ? editedItem.value.note.trim()
-        : null,
-    nutrients: enteredNutrients(editedItem.value.nutrients),
-    // Original provenance and collection history survive; only the monotonic
-    // edit flag changes.
-    ...diaryProvenanceAfterEdit(editedItem.value, materialChange)
+  } else {
+    await addFoodItemToDiary({
+      date: entryDate,
+      ...logEntry
+    })
   }
-
-  isSaving.value = true
-  try {
-    newLogEntry = await ensureEmojiForLogEntry(newLogEntry)
-
-    if (isEditing && entryKey && logIndex > -1) {
-      // Update existing item - validates server-side with Zod
-      await updateFoodItemInDiary({
-        entryKey: entryKey,
-        ...itemLocator,
-        entry: newLogEntry
-      })
-    } else {
-      // Add new item - validates server-side with Zod
-      await addFoodItemToDiary({
-        date: entryDate,
-        ...newLogEntry
-      })
-    }
-    notifications.success(t('common.saved'))
-    // Close only on success so the user's input is preserved when it fails
-    close()
-  } catch (error) {
-    // Error shown by useApi composable; dialog stays open to fix the input
-    console.error('Save error:', error)
-  } finally {
-    isSaving.value = false
-  }
+  notifications.success(t('common.saved'))
 }
 
 const toggleIncomplete = async () => {
@@ -1014,22 +660,18 @@ defineOgImage('Default', {
               <div v-if="progressStyle === 'circles'" class="grid grid-cols-2 gap-2">
                 <div class="flex items-center gap-2 max-[400px]:gap-0 sm:justify-center sm:gap-6">
                   <template v-if="settings?.maxPhe">
-                    <!-- Sized like the fallback before ApexCharts has drawn, so a new
-                         day doesn't start with a lower row -->
-                    <ClientOnly>
-                      <VueApexCharts
-                        :key="`phe-${phePercent}-${pheResult}-${circleSize}-${isDark}-${accentColor}`"
-                        type="radialBar"
-                        :width="circleSize"
-                        :height="circleSize"
-                        :options="pheCircleOptions"
-                        :series="[pheCircleSeries]"
-                        class="h-22 w-22 shrink-0 sm:h-23 sm:w-23"
-                      />
-                      <template #fallback>
-                        <div class="h-22 w-22 sm:h-23 sm:w-23" />
-                      </template>
-                    </ClientOnly>
+                    <!-- The box holds the ring's place until it is drawn, so the row
+                         keeps its height -->
+                    <div class="h-22 w-22 shrink-0 sm:h-23 sm:w-23">
+                      <ClientOnly>
+                        <LazyProgressCircle
+                          :label="$t('common.phe')"
+                          :total="pheResult"
+                          :target="settings.maxPhe"
+                          :palette="accentPalette"
+                        />
+                      </ClientOnly>
+                    </div>
                     <div class="min-w-0 sm:w-24">
                       <p class="text-sm font-medium leading-tight text-gray-900 dark:text-gray-300">
                         {{ formatNumber(Math.abs(pheRemaining)) }} Phe
@@ -1048,20 +690,16 @@ defineOgImage('Default', {
                 </div>
                 <div class="flex items-center gap-2 max-[400px]:gap-0 sm:justify-center sm:gap-6">
                   <!-- Without a calorie requirement there is no ring, only the total -->
-                  <ClientOnly v-if="settings?.maxKcal">
-                    <VueApexCharts
-                      :key="`kcal-${kcalPercent}-${kcalResult}-${circleSize}-${isDark}-${accentColor}`"
-                      type="radialBar"
-                      :width="circleSize"
-                      :height="circleSize"
-                      :options="kcalCircleOptions"
-                      :series="[kcalCircleSeries]"
-                      class="h-22 w-22 shrink-0 sm:h-23 sm:w-23"
-                    />
-                    <template #fallback>
-                      <div class="h-22 w-22 sm:h-23 sm:w-23" />
-                    </template>
-                  </ClientOnly>
+                  <div v-if="settings?.maxKcal" class="h-22 w-22 shrink-0 sm:h-23 sm:w-23">
+                    <ClientOnly>
+                      <LazyProgressCircle
+                        :label="$t('common.kcal')"
+                        :total="kcalResult"
+                        :target="settings.maxKcal"
+                        :palette="accentPalette"
+                      />
+                    </ClientOnly>
+                  </div>
                   <div class="min-w-0 sm:w-24">
                     <template v-if="settings?.maxKcal">
                       <p class="text-sm font-medium leading-tight text-gray-900 dark:text-gray-300">
@@ -1325,72 +963,7 @@ defineOgImage('Default', {
         </Transition>
       </div>
 
-      <ModalDialog
-        ref="dialog2"
-        :title="formTitle"
-        :meta="editedItemTime"
-        :emoji="editedIndex > -1 ? editedItem.emoji || '🍽' : ''"
-        :emoji-refreshable="showEmojiAction"
-        :emoji-refreshing="isRefreshingEmoji"
-        :loading="isSaving"
-        :buttons="[
-          { label: $t('common.save'), type: 'submit', visible: true },
-          { label: $t('common.delete'), type: 'delete', visible: editedIndex !== -1 },
-          { label: $t('common.cancel'), type: 'close', visible: true }
-        ]"
-        @refresh-emoji="refreshEmoji"
-        @submit="save"
-        @delete="deleteItem"
-        @close="close"
-      >
-        <NoteInput v-model="editedItem.note">
-          <TextInput v-model="editedItem.name" id-name="food" :label="$t('common.food-name')" />
-        </NoteInput>
-        <!-- Disclosure: reveals the per-100g reference inputs -->
-        <button
-          type="button"
-          class="mt-1 mb-3 flex w-full cursor-pointer items-center justify-between text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
-          :aria-expanded="showReferenceInputs"
-          @click="showReferenceInputs = !showReferenceInputs"
-        >
-          {{ $t('common.edit-per-100g') }}
-          <LucideChevronDown
-            class="h-4 w-4 transition-transform"
-            :class="showReferenceInputs ? 'rotate-180' : ''"
-          />
-        </button>
-        <FoodReferenceInputs
-          v-if="showReferenceInputs"
-          v-model:phe="editedItem.pheReference"
-          v-model:kcal="editedItem.kcalReference"
-          v-model:nutrients="editedItem.nutrients"
-          v-model:factor="editedItem.factor"
-          expand-nutrients
-        />
-        <NumberInput
-          v-model.number="editedItem.weight"
-          id-name="weight"
-          :label="$t('common.consumed-weight')"
-        />
-        <div class="flex gap-4 mt-4">
-          <span class="flex-1 ml-1">= {{ calculatePhe() }} mg Phe</span>
-          <span class="flex-1 ml-1">
-            <template v-if="calculateKcal() !== null">= {{ calculateKcal() }} kcal</template>
-          </span>
-        </div>
-
-        <!-- Nutrient breakdown for the entered weight, when the food was saved
-             with one. Only the nutrients the entry actually carries are listed. -->
-        <div
-          v-if="entryNutrientRows.length > 0"
-          class="mt-4 grid grid-cols-2 gap-x-6 gap-y-1 text-sm text-gray-600 dark:text-gray-400"
-        >
-          <div v-for="row in entryNutrientRows" :key="row.key" class="flex justify-between">
-            <span>{{ row.label }}</span>
-            <span>{{ formatNumber(row.value) }} g</span>
-          </div>
-        </div>
-      </ModalDialog>
+      <DiaryEntryDialog ref="entryDialog" :save="saveItem" @delete="deleteItem" />
 
       <div v-if="lastAdded.length !== 0" class="mt-3">
         <h3
