@@ -19,9 +19,12 @@ let store: {
   user: { id: string } | null
   settings: typeof defaults
   settingsLoaded: boolean
+  labValues: object[]
+  labValuesLoaded: boolean
 }
 vi.mock('../app/stores/index', () => ({ useStore: () => store }))
 
+const confirm = vi.fn()
 const updateSettings = vi.fn()
 const success = vi.fn()
 const error = vi.fn()
@@ -39,7 +42,14 @@ const deferred = () => {
 }
 
 beforeEach(() => {
-  store = reactive({ user: { id: 'user-1' }, settings: { ...defaults }, settingsLoaded: true })
+  store = reactive({
+    user: { id: 'user-1' },
+    settings: { ...defaults },
+    settingsLoaded: true,
+    labValues: [],
+    labValuesLoaded: true
+  })
+  confirm.mockReset()
   updateSettings.mockReset().mockResolvedValue({ success: true })
   success.mockReset()
   error.mockReset()
@@ -48,6 +58,7 @@ beforeEach(() => {
   }
   vi.stubGlobal('useApi', () => ({ updateSettings }))
   vi.stubGlobal('useNotifications', () => ({ success, error }))
+  vi.stubGlobal('useConfirm', () => ({ confirm }))
   vi.stubGlobal('useI18n', () => ({ t: (key: string) => key }))
   scope = effectScope()
   form = scope.run(() => useSettingsForm())!
@@ -176,5 +187,59 @@ describe('separate customization and app settings saves', () => {
     expect(store.settings.maxPhe).toBe(300)
     expect(form.savingAppSettings.value).toBe(false)
     expect(success).not.toHaveBeenCalled()
+  })
+})
+
+describe('changing the blood value unit', () => {
+  beforeEach(() => {
+    store.settings = { ...defaults, bloodPheMin: 2, bloodPheMax: 6, bloodTyrMin: 1 }
+    form.appSettings.labUnit = 'umoll'
+  })
+
+  it('converts the targets that were not edited together with the unit', async () => {
+    confirm.mockResolvedValue(true)
+    form.appSettings.bloodPheMax = 360
+    await form.save()
+
+    expect(updateSettings).toHaveBeenCalledWith({
+      maxPhe: 300,
+      maxKcal: 2000,
+      bloodPheMin: 121,
+      bloodPheMax: 360,
+      bloodTyrMin: 55,
+      bloodTyrMax: null,
+      labUnit: 'umoll',
+      convertBloodValues: true
+    })
+  })
+
+  it('changes only the unit when the numbers are kept', async () => {
+    confirm.mockResolvedValue(false)
+    await form.save()
+
+    const [payload] = updateSettings.mock.calls[0]!
+    expect(payload).toMatchObject({ bloodPheMin: 2, bloodPheMax: 6, labUnit: 'umoll' })
+    expect(payload).not.toHaveProperty('convertBloodValues')
+  })
+
+  it('saves nothing when the question is dismissed', async () => {
+    confirm.mockResolvedValue(null)
+    await form.save()
+
+    expect(updateSettings).not.toHaveBeenCalled()
+    expect(success).not.toHaveBeenCalled()
+    expect(form.savingAppSettings.value).toBe(false)
+  })
+
+  it('asks only when there is something to convert', async () => {
+    store.settings = { ...defaults, bloodPheMin: null, bloodPheMax: null }
+    form.appSettings.labUnit = 'umoll'
+    await form.save()
+    expect(confirm).not.toHaveBeenCalled()
+
+    confirm.mockResolvedValue(true)
+    store.labValues = [{ date: '2026-01-01', phe: 2 }]
+    await form.save()
+    expect(confirm).toHaveBeenCalledOnce()
   })
 })

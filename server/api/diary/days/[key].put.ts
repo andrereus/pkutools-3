@@ -16,7 +16,10 @@ export default defineAuthedHandler(async ({ event, userId }) => {
     })
   }
 
-  const { date, phe, kcal, log, incomplete } = await validateBody(event, UpdateDaySchema)
+  const { date, phe, kcal, log, baseUpdatedAt, incomplete } = await validateBody(
+    event,
+    UpdateDaySchema
+  )
 
   const db = getAdminDatabase()
   const diaryEntryRef = db.ref(`/${userId}/pheDiary/${key}`)
@@ -27,6 +30,20 @@ export default defineAuthedHandler(async ({ event, userId }) => {
     throw createError({
       statusCode: 404,
       message: 'Diary entry not found'
+    })
+  }
+
+  // The log replaces the stored one, so a day that changed since the client read
+  // it is left as it is
+  if (
+    log !== undefined &&
+    baseUpdatedAt !== undefined &&
+    baseUpdatedAt !== (existingDiaryEntry.updatedAt ?? null)
+  ) {
+    throw createError({
+      statusCode: 409,
+      message: 'The diary day changed in the meantime',
+      data: { code: 'stale-diary-log' }
     })
   }
 

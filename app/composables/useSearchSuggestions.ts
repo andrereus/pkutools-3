@@ -6,7 +6,7 @@
 // "plat" suggests "plátano". Filler words such as "with" name no food, so they
 // are never suggested.
 
-import { FILLER_WORDS, foldForSearch } from '../utils/food-search'
+import { FILLER_WORDS, foldForSearch, spellOutLigatures } from '../utils/food-search'
 
 interface UsdaName {
   en: string
@@ -35,8 +35,9 @@ export const useSearchSuggestions = (
 
   // Each name as the search compares it, to match the words typed before, and
   // its distinct words: in lower case to show, and as compared. Composed
-  // accents keep a word as long as its compared form, so a suggestion can be
-  // cut where the typed text ends. The first word usually names the food.
+  // accents and ligatures written as two letters ("boeuf") keep a word as long
+  // as its compared form, so a suggestion can be cut where the typed text ends.
+  // The first word usually names the food.
   //
   // Beside them, the abbreviations and units of the names, which name no food:
   // words mostly written with a period after them, as in "mind. 45 % Fett
@@ -50,7 +51,7 @@ export const useSearchSuggestions = (
       const words = new Map<string, string>()
       for (const [, number, word = '', period] of text.matchAll(WORD_IN_NAME)) {
         const compared = foldForSearch(word, locale.value)
-        if (!words.has(compared)) words.set(compared, word)
+        if (!words.has(compared)) words.set(compared, spellOutLigatures(word))
         total.set(compared, (total.get(compared) ?? 0) + 1)
         if (period || (number && word.length <= 2)) {
           marked.set(compared, (marked.get(compared) ?? 0) + 1)
@@ -75,7 +76,11 @@ export const useSearchSuggestions = (
     // Empty after a space, before the next word's first letter
     const prefix = typed.match(/\p{L}*$/u)?.[0] ?? ''
     const typedBefore = typed.slice(0, typed.length - prefix.length)
-    const before = wordsOf(foldForSearch(typedBefore, locale.value))
+    // Without single letters, which the search leaves out too: the "à" of
+    // "pâte à t" would rule out every word with an "a"
+    const before = wordsOf(foldForSearch(typedBefore, locale.value)).filter(
+      (word) => word.length >= 2
+    )
     if (!prefix && (before.length === 0 || !/\s$/u.test(typed))) return []
 
     const comparedPrefix = foldForSearch(prefix, locale.value)

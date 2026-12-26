@@ -621,7 +621,8 @@ const deleteItem = async () => {
             tyrosine: deletedItem.tyrosine || null,
             note: deletedItem.note || null,
             createdAt: deletedItem.createdAt,
-            updatedAt: deletedItem.updatedAt
+            updatedAt: deletedItem.updatedAt,
+            restoreKey: entryKey
           })
         } catch (error) {
           console.error('Undo error:', error)

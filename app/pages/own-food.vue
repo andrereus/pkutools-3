@@ -33,6 +33,7 @@ import {
 } from '../utils/nutrition'
 import { toCsv, type CsvCell } from '../utils/csv'
 import { dayQuery } from '../utils/diary-day'
+import { searchableText } from '../utils/food-search'
 
 type ListedOwnFood = Listed<OwnFood>
 
@@ -124,7 +125,8 @@ const showIconAction = computed(() => {
 })
 
 const filteredOwnFood = computed(() => {
-  if (!search.value.trim()) {
+  const searched = searchableText(search.value)
+  if (!searched) {
     // Entries have no date field, but Firebase push keys are chronological,
     // so key-descending shows the newest foods first
     return [...ownFood.value].sort((a, b) => (a['.key'] < b['.key'] ? 1 : -1))
@@ -138,7 +140,7 @@ const filteredOwnFood = computed(() => {
     useExtendedSearch: true
   })
 
-  const results = fuse.search(search.value.trim())
+  const results = fuse.search(searched)
   return results.map((result) => result.item)
 })
 
@@ -295,6 +297,7 @@ const deleteItem = async () => {
             note: deletedItem.note || null,
             createdAt: deletedItem.createdAt,
             updatedAt: deletedItem.updatedAt,
+            restoreKey: entryKey,
             // Provenance has to travel with the restore: it cannot be
             // reconstructed
             nutrients: deletedItem.nutrients || null,
@@ -330,6 +333,7 @@ const closeModal = () => {
   editedIndex.value = -1
   editedKey.value = null
   emojiBasisName.value = ''
+  isGeneratingEmoji.value = false
   hasRerolledIcon.value = false
 }
 
@@ -562,7 +566,8 @@ const triggerDownload = (csv: string) => {
 }
 
 const generateIcon = async () => {
-  const name = editedItem.value.name?.trim()
+  const item = editedItem.value
+  const name = item.name?.trim()
   if (!name) return
 
   // Same name plus an existing emoji means the user wants a different emoji for
@@ -575,9 +580,11 @@ const generateIcon = async () => {
   isGeneratingEmoji.value = true
   try {
     const emoji = await fetchEmojiForFood(name, previousEmoji)
+    // The dialog has closed, or shows another food
+    if (editedItem.value !== item) return
     if (emoji && emoji !== previousEmoji) {
-      editedItem.value.emoji = emoji
-      editedItem.value.icon = null
+      item.emoji = emoji
+      item.icon = null
       // Advance the basis so the update button hides until the name is edited
       // again; on a failed fetch it stays so the user can retry
       emojiBasisName.value = name
@@ -589,7 +596,7 @@ const generateIcon = async () => {
       notifications.error(t('errors.emoji-update-failed'))
     }
   } finally {
-    isGeneratingEmoji.value = false
+    if (editedItem.value === item) isGeneratingEmoji.value = false
   }
 }
 

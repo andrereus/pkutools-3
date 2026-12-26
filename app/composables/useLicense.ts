@@ -1,17 +1,17 @@
 import { getAuth } from 'firebase/auth'
 import { useStore } from '../stores/index'
 
-// Module scope, not composable scope: every caller of useLicense() shares one
-// cache. validateLicense() reuses entries younger than CACHE_DURATION; only
-// sign-out and Settings clear it.
-const licenseCache = ref<{
+interface License {
   valid: boolean
   premium: boolean
   premiumAI?: boolean
-  timestamp: number
-} | null>(null)
+}
 
-const CACHE_DURATION = 5 * 60 * 1000 // 5 minutes
+// Module scope, not composable scope: every caller of useLicense() shares one
+// cache. It holds what the stored license key unlocks; only sign-out and
+// Settings clear it.
+const licenseCache = ref<License | null>(null)
+
 const isInitializing = ref(false)
 
 export const useLicense = () => {
@@ -22,21 +22,10 @@ export const useLicense = () => {
   const { $i18n } = useNuxtApp()
   const t = (key: string) => $i18n.t(key)
 
-  const validateLicense = async (
-    licenseKey: string
-  ): Promise<{ valid: boolean; premium: boolean; premiumAI?: boolean }> => {
+  // Asks the server what a key unlocks. The cache stays as it is, so a key can
+  // be checked before it replaces the stored one.
+  const checkLicense = async (licenseKey: string): Promise<License> => {
     try {
-      if (licenseCache.value) {
-        const age = Date.now() - licenseCache.value.timestamp
-        if (age < CACHE_DURATION) {
-          return {
-            valid: licenseCache.value.valid,
-            premium: licenseCache.value.premium,
-            premiumAI: licenseCache.value.premiumAI
-          }
-        }
-      }
-
       // Get auth token
       const auth = getAuth()
       const user = auth.currentUser
@@ -47,33 +36,25 @@ export const useLicense = () => {
       const token = await user.getIdToken()
 
       // Call license validation API
-      const response = await $fetch<{ valid: boolean; premium: boolean; premiumAI?: boolean }>(
-        '/api/license/validate',
-        {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${token}`
-          },
-          body: {
-            license: licenseKey
-          }
+      return (await $fetch<License>('/api/license/validate', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`
+        },
+        body: {
+          license: licenseKey
         }
-      )
-
-      // Cache the result
-      licenseCache.value = {
-        valid: response.valid,
-        premium: response.premium,
-        premiumAI: response.premiumAI,
-        timestamp: Date.now()
-      }
-
-      return response
+      })) as License
     } catch (error: unknown) {
       console.error('License validation error:', error)
       notifications.error(t('errors.validate-license-failed'))
       throw error
     }
+  }
+
+  // The license every page goes by from here on: the checked key is stored
+  const applyLicense = (license: License) => {
+    licenseCache.value = license
   }
 
   // Validate a stored license in the background when authenticated and uncached.
@@ -104,7 +85,7 @@ export const useLicense = () => {
     // Initialize in background (don't block UI)
     isInitializing.value = true
     try {
-      await validateLicense(licenseKey)
+      applyLicense(await checkLicense(licenseKey))
     } catch (error) {
       // Do not rethrow from background initialization; validation already
       // notified the user.
@@ -153,7 +134,8 @@ export const useLicense = () => {
   }
 
   return {
-    validateLicense,
+    checkLicense,
+    applyLicense,
     isPremium,
     isPremiumAI,
     clearCache,

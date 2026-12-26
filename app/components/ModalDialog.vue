@@ -63,6 +63,9 @@ const errorMessage = ref('')
 const initialFocusRef = ref(null)
 const notifications = useNotifications()
 let unregisterSink: (() => void) | null = null
+const confirm = useConfirm()
+const confirmHost = Symbol('dialog')
+let unregisterConfirmHost: (() => void) | null = null
 
 function openDialog() {
   show.value = true
@@ -84,19 +87,26 @@ defineExpose({ openDialog, closeDialog })
 
 // While open, route error notifications into an inline banner instead of a toast
 // layered over the dialog. The stack in useNotifications handles nested dialogs.
+// Questions asked meanwhile are shown inside the dialog too, see useConfirm.
 watch(show, (open) => {
   if (open) {
     errorMessage.value = ''
     unregisterSink = notifications.registerErrorSink((message) => {
       errorMessage.value = message
     })
+    unregisterConfirmHost = confirm.registerConfirmHost(confirmHost)
   } else {
     unregisterSink?.()
     unregisterSink = null
+    unregisterConfirmHost?.()
+    unregisterConfirmHost = null
   }
 })
 
-onUnmounted(() => unregisterSink?.())
+onUnmounted(() => {
+  unregisterSink?.()
+  unregisterConfirmHost?.()
+})
 
 const filteredButtons = computed(() => {
   const visible = props.buttons.filter((button) => button.visible !== false)
@@ -261,6 +271,16 @@ function handleButtonClick(button: DialogButton) {
           </HeadlessTransitionChild>
         </div>
       </div>
+
+      <!-- A question asked while this dialog is open and on top -->
+      <ConfirmDialog
+        v-if="confirm.confirmState.value && confirm.confirmHost.value === confirmHost"
+        v-bind="confirm.confirmState.value"
+        :show="confirm.showConfirm.value"
+        @confirm="confirm.handleConfirm"
+        @cancel="confirm.handleCancel"
+        @dismiss="confirm.handleDismiss"
+      />
     </HeadlessDialog>
   </HeadlessTransitionRoot>
 </template>

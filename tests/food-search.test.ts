@@ -130,6 +130,27 @@ describe('Food Search on the shipped databases', () => {
     }
   )
 
+  it.each([
+    ['fr', 'pâte à tarte', 'pâte tarte'],
+    ['es', 'arroz y leche', 'arroz leche'],
+    ['en', 'mac & cheese', 'mac cheese'],
+    ['de', 'Milch 3,5 %', 'Milch 3,5']
+  ] as [Locale, string, string][])(
+    '%s: "%s" searches without its single characters',
+    (locale, query, same) => {
+      const { search } = searchFor(locale)
+      expect(search(query).length).toBeGreaterThan(0)
+      expect(search(query)).toEqual(search(same))
+    }
+  )
+
+  it('keeps a number with its sign and finds nothing without a word', () => {
+    const { search } = searchFor('en')
+    expect(search('milk 2%').every((food) => food.name.includes('2%'))).toBe(true)
+    expect(search('&')).toEqual([])
+    expect(search(' ')).toEqual([])
+  })
+
   it('offers the words of a search that found nothing, without filler words', () => {
     const search = searchFor('es')
     expect(search.search('mermelada de fresa')).toEqual([])

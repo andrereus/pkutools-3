@@ -345,10 +345,12 @@ const toggleSource = (key: SourceKey) => {
   }
 }
 
-// Rebuild index when user data changes
+// Rebuild index when user data changes, and run the search on screen again: a
+// search from the address can finish before the own foods have loaded
 watch(ownFood, () => {
   if (cachedStaticFood.value) {
     buildFuseIndex()
+    if (searchedText.value.length >= 2) searchFood(searchedText.value)
   }
 })
 

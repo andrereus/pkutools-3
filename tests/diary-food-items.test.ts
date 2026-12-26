@@ -346,12 +346,13 @@ describe('free-tier diary limit', () => {
   // The limit counts days, not entries: filling in an existing day must keep
   // working once a free user has reached it.
   it('lets a free user add to an existing day', async () => {
-    seedDiary({ ...fullDiary(13), day1: { date: '2026-07-26', phe: 100, kcal: 500, log: [] } })
+    seedDiary({ ...fullDiary(14), day1: { date: '2026-07-26', phe: 100, kcal: 500, log: [] } })
 
     const result = await addFoodItem(requestEvent({ ...ENTRY, date: '2026-07-26' }))
 
     expect(result).toMatchObject({ key: 'day1', updated: true })
-    expect(day('day1').phe).toBe(27)
+    expect(day('day1').phe).toBe(127)
+    expect(Object.keys(diary())).toHaveLength(14)
   })
 
   it('lets a premium user start a new day past the limit', async () => {
@@ -362,5 +363,46 @@ describe('free-tier diary limit', () => {
 
     expect(result.updated).toBe(false)
     expect(Object.keys(diary())).toHaveLength(21)
+  })
+})
+
+// The Diet Report can record a day's total without foods. The total is then
+// data of its own, which the first food adds to.
+describe('adding a food item to a day entered by hand', () => {
+  it('keeps the typed total as an entry ahead of the food', async () => {
+    seedDiary({ day1: { date: '2026-07-26', phe: 250, kcal: 1200, createdAt: 1000 } })
+
+    await addFoodItem(
+      requestEvent({ ...ENTRY, date: '2026-07-26', dayTotalName: 'Manuell eingegeben' })
+    )
+
+    expect(day('day1')).toMatchObject({ phe: 277, kcal: 1278 })
+    expect(day('day1').log).toHaveLength(2)
+    expect(day('day1').log[0]).toMatchObject({
+      name: 'Manuell eingegeben',
+      phe: 250,
+      kcal: 1200,
+      source: 'manual',
+      createdAt: 1000
+    })
+    expect(day('day1').log[1]).toMatchObject({ name: 'Apple', phe: 27 })
+    expect(day('day1').log[1]).not.toHaveProperty('dayTotalName')
+  })
+
+  it('keeps an unknown kcal total unknown', async () => {
+    seedDiary({ day1: { date: '2026-07-26', phe: 250 } })
+
+    await addFoodItem(requestEvent({ ...ENTRY, date: '2026-07-26' }))
+
+    expect(day('day1').log[0]).toMatchObject({ name: 'Entered manually', phe: 250, kcal: null })
+    expect(day('day1')).toMatchObject({ phe: 277, kcal: 78 })
+  })
+
+  it('adds no entry for a day without a total', async () => {
+    seedDiary({ day1: { date: '2026-07-26', phe: 0, kcal: 0, log: [] } })
+
+    await addFoodItem(requestEvent({ ...ENTRY, date: '2026-07-26' }))
+
+    expect(day('day1').log).toHaveLength(1)
   })
 })

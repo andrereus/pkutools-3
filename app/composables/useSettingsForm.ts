@@ -1,4 +1,5 @@
 import { useStore } from '../stores/index'
+import { useLabUnitChange } from './useLabUnitChange'
 
 type AppSettings = {
   maxPhe: number | null
@@ -33,6 +34,7 @@ export const useSettingsForm = () => {
   const { updateSettings } = useApi()
   const notifications = useNotifications()
   const { t } = useI18n()
+  const { resolveLabUnit } = useLabUnitChange()
   const appSettings = reactive(
     Object.fromEntries(appSettingsFields.map((key) => [key, store.settings[key]])) as AppSettings
   )
@@ -100,14 +102,17 @@ export const useSettingsForm = () => {
     const userId = user()!.id
     savingAppSettings.value = true
     try {
-      await updateSettings({
-        maxPhe: appSettings.maxPhe || null,
-        maxKcal: appSettings.maxKcal || null,
+      const bloodSettings = await resolveLabUnit(appSettings.labUnit, {
         bloodPheMin: appSettings.bloodPheMin || null,
         bloodPheMax: appSettings.bloodPheMax || null,
         bloodTyrMin: appSettings.bloodTyrMin || null,
-        bloodTyrMax: appSettings.bloodTyrMax || null,
-        labUnit: appSettings.labUnit
+        bloodTyrMax: appSettings.bloodTyrMax || null
+      })
+      if (!bloodSettings || user()?.id !== userId) return
+      await updateSettings({
+        maxPhe: appSettings.maxPhe || null,
+        maxKcal: appSettings.maxKcal || null,
+        ...bloodSettings
       })
       if (user()?.id === userId) notifications.success(t('settings.saved'))
     } catch {

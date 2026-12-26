@@ -151,8 +151,10 @@ const refreshCameras = async () => {
         label: d.label || `${t('barcode-scanner.camera')} ${i + 1}`
       }))
     // A remembered camera can disappear (unplugged / id rotated) — fall back to default.
+    // Before permission is granted the ids are empty, so nothing is known about it yet.
     if (
       selectedCameraId.value &&
+      cameras.value.some((c) => c.deviceId) &&
       !cameras.value.some((c) => c.deviceId === selectedCameraId.value)
     ) {
       selectedCameraId.value = ''
@@ -227,6 +229,10 @@ const onReady = () => {
   refreshCameras()
 }
 
+// Counts up with every lookup and whenever the dialog opens or closes, so an
+// answer that arrives after that is dropped.
+let lookups = 0
+
 const onDetect = async (detectedCodes: DetectedBarcode[]) => {
   const scannedCode = detectedCodes[0]?.rawValue
   // Look up the first detected code immediately — a clean single-frame read is
@@ -234,20 +240,22 @@ const onDetect = async (detectedCodes: DetectedBarcode[]) => {
   // detect that races the pause.
   if (!scannedCode || looking.value) return
 
+  const lookup = ++lookups
   paused.value = true
   looking.value = true
   error.value = ''
-  code.value = scannedCode
 
   try {
     const response = await $fetch<OffLookup>(
       `https://world.openfoodfacts.org/api/v3/product/${scannedCode}.json?fields=product_name,nutriments,image_small_url,categories_tags`
     )
+    if (lookup !== lookups) return
     // v3 reports found products as "success" or "success_with_warnings", so
     // don't match on "success" alone. Keep result null on failure so the
     // template (and calc helpers) never deref result.product.
     if (response?.status?.startsWith('success') && response.product) {
       result.value = { ...response, code: scannedCode, product: response.product }
+      code.value = scannedCode
       // A new product is a new decision — the own-food option and the note start
       // over rather than carrying over from the product scanned before it.
       saveToOwnFood.value = false
@@ -273,6 +281,7 @@ const onDetect = async (detectedCodes: DetectedBarcode[]) => {
     }
     showLookupError(scannedCode, t('barcode-scanner.error-not-found'))
   } catch (err) {
+    if (lookup !== lookups) return
     // Open Food Facts returns 404 for unknown barcodes; treat anything else as
     // a real lookup/network failure.
     const failure = err as { statusCode?: number; response?: { status?: number } } | null
@@ -283,7 +292,7 @@ const onDetect = async (detectedCodes: DetectedBarcode[]) => {
     )
     console.error(err)
   } finally {
-    looking.value = false
+    if (lookup === lookups) looking.value = false
   }
 }
 
@@ -292,6 +301,7 @@ const onDetect = async (detectedCodes: DetectedBarcode[]) => {
 // automatic rescan: on difficult surfaces it tends to pick up misread numbers.
 const showLookupError = (scannedCode: string, message: string) => {
   result.value = null
+  code.value = ''
   error.value = message
   lastFailedCode.value = scannedCode
 }
@@ -347,6 +357,7 @@ const openDialog = async () => {
   loaded.value = false
   error.value = ''
   lastFailedCode.value = ''
+  lookups += 1
   looking.value = false
   // Show the dialog (and its loading spinner) immediately, then refresh the camera
   // list so the picker is pre-populated if permission was granted on a prior visit.
@@ -356,6 +367,8 @@ const openDialog = async () => {
 }
 
 const cancel = () => {
+  lookups += 1
+  looking.value = false
   paused.value = true
   loaded.value = false
   open.value = false

@@ -8,6 +8,7 @@ const localePath = useLocalePath()
 const notifications = useNotifications()
 const { updateConsent, updateGettingStarted, updateSettings } = useApi()
 const { handleError } = useErrorHandler()
+const { resolveLabUnit } = useLabUnitChange()
 
 const totalSteps = 5
 const currentStep = ref(1)
@@ -176,13 +177,19 @@ const saveTargets = async () => {
 const saveBloodValues = async () => {
   saving.value = true
   try {
-    await updateSettings({
-      labUnit: labUnit.value,
+    const bloodSettings = await resolveLabUnit(labUnit.value, {
       bloodPheMin: bloodPheMin.value || null,
       bloodPheMax: bloodPheMax.value || null,
       bloodTyrMin: bloodTyrMin.value || null,
       bloodTyrMax: bloodTyrMax.value || null
     })
+    if (!bloodSettings) return
+    await updateSettings(bloodSettings)
+    // Converted targets show in the new unit when going back to this step
+    bloodPheMin.value = bloodSettings.bloodPheMin
+    bloodPheMax.value = bloodSettings.bloodPheMax
+    bloodTyrMin.value = bloodSettings.bloodTyrMin
+    bloodTyrMax.value = bloodSettings.bloodTyrMax
     currentStep.value = 5
   } catch (error) {
     console.error('Save settings error:', error)

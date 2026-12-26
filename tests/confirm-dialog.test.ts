@@ -86,3 +86,37 @@ describe('asking two questions in a row', () => {
     await expect(replacement).resolves.toBe(true)
   })
 })
+
+describe('asking a question while a dialog is open', () => {
+  it('shows it in the dialog opened last, or in the layout when none is open', async () => {
+    const { confirm, confirmHost, registerConfirmHost, handleConfirm } = useConfirm()
+    const outer = Symbol('outer')
+    const inner = Symbol('inner')
+    const ask = async () => {
+      const answer = confirm(ASK)
+      const host = confirmHost.value
+      handleConfirm()
+      await answer
+      return host
+    }
+
+    expect(await ask()).toBeNull()
+    const closeOuter = registerConfirmHost(outer)
+    const closeInner = registerConfirmHost(inner)
+    expect(await ask()).toBe(inner)
+    closeInner()
+    expect(await ask()).toBe(outer)
+    closeOuter()
+    expect(await ask()).toBeNull()
+  })
+
+  it('dismisses the question when its dialog closes', async () => {
+    const { confirm, registerConfirmHost } = useConfirm()
+
+    const close = registerConfirmHost(Symbol('dialog'))
+    const answer = confirm(ASK)
+    close()
+
+    await expect(answer).resolves.toBeNull()
+  })
+})

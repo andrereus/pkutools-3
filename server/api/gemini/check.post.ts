@@ -1,6 +1,5 @@
 import { getAdminDatabase } from '../../utils/firebase-admin'
 import { ServerValue } from 'firebase-admin/database'
-import { format } from 'date-fns'
 import { defineAuthedHandler } from '../../utils/handler'
 import { licenseFlags } from '../../utils/license'
 
@@ -29,8 +28,9 @@ export default defineAuthedHandler(async ({ userId }) => {
     dailyLimit = BASE_DAILY_ESTIMATE_LIMIT
   }
 
-  // Get current estimation count for today
-  const today = format(new Date(), 'yyyy-MM-dd')
+  // Get current estimation count for today. The day is UTC, as in the AI
+  // Calculator, which shows how many estimates remain.
+  const today = new Date().toISOString().slice(0, 10)
   const estimateDate = settings.estimationDate
   const currentCount = estimateDate === today ? settings.estimationCount || 0 : 0
 

@@ -8,9 +8,13 @@ export const csvSeparator = (locale: string) => (decimalMark(locale) === ',' ? '
 
 export type CsvCell = string | number | null | undefined
 
+// Spreadsheets run a cell that starts with one of these as a formula. An
+// apostrophe in front keeps it text.
+const asText = (value: string) => (/^[=+\-@\t\r]/.test(value) ? `'${value}` : value)
+
 const csvCell = (value: CsvCell, locale: string) => {
   if (value === null || value === undefined) return ''
-  const text = typeof value === 'number' ? localizeNumber(value, locale) : value
+  const text = typeof value === 'number' ? localizeNumber(value, locale) : asText(value)
   return `"${text.replace(/"/g, '""')}"`
 }
 

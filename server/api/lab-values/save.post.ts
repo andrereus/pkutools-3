@@ -1,11 +1,12 @@
 import { getAdminDatabase } from '../../utils/firebase-admin'
-import { LabValueSchema } from '../../types/schemas'
+import { CreateLabValueSchema } from '../../types/schemas'
 import { defineAuthedHandler } from '../../utils/handler'
 import { validateBody } from '../../utils/validation'
 import { checkPremiumStatus } from '../../utils/license'
+import { creationOf, isUndoOfDeletion } from '../../utils/undo'
 
 export default defineAuthedHandler(async ({ event, userId }) => {
-  const validated = await validateBody(event, LabValueSchema)
+  const { restoreKey, ...validated } = await validateBody(event, CreateLabValueSchema)
 
   const db = getAdminDatabase()
   const isPremium = await checkPremiumStatus(userId)
@@ -26,7 +27,10 @@ export default defineAuthedHandler(async ({ event, userId }) => {
   // Reject creation when a free user already has 30 entries
   if (!isPremium) {
     const labValuesSnapshot = await labValuesRef.limitToFirst(31).once('value')
-    if (labValuesSnapshot.numChildren() >= 30) {
+    if (
+      labValuesSnapshot.numChildren() >= 30 &&
+      !(await isUndoOfDeletion(userId, 'labValues', restoreKey))
+    ) {
       throw createError({
         statusCode: 403,
         message: 'Lab values limit reached. Upgrade to premium for unlimited entries.',
@@ -39,15 +43,17 @@ export default defineAuthedHandler(async ({ event, userId }) => {
   // not reached). Timestamps are server-owned; client values are honored only
   // so undo-restore can keep the original ones.
   const now = Date.now()
-  const newRef = labValuesRef.push()
-  await newRef.set({
-    ...validated,
-    createdAt: validated.createdAt ?? now,
-    updatedAt: validated.updatedAt ?? now
-  })
+  const newKey = labValuesRef.push().key!
+  await db.ref(`/${userId}`).update(
+    creationOf('labValues', newKey, {
+      ...validated,
+      createdAt: validated.createdAt ?? now,
+      updatedAt: validated.updatedAt ?? now
+    })
+  )
 
   return {
     success: true,
-    key: newRef.key
+    key: newKey
   }
 })

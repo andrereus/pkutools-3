@@ -83,3 +83,30 @@ describe('a day with no items', () => {
     expect((day() as unknown as { log: unknown[] }).log).toHaveLength(1)
   })
 })
+
+// The Diet Report sends the whole log of the day it opened, so a food logged
+// elsewhere since then would be missing from it.
+describe('a day that changed since it was opened', () => {
+  const save = (baseUpdatedAt?: number | null) =>
+    put({ phe: 27, log: [ITEM('Apple', 27, 78)], baseUpdatedAt })
+  const stale = { statusCode: 409, data: { code: 'stale-diary-log' } }
+
+  it('is left as it is', async () => {
+    seed({ date: '2026-07-28', phe: 100, updatedAt: 2000, log: [ITEM('Bread', 100, 500)] })
+
+    await expect(save(1000)).rejects.toMatchObject(stale)
+    await expect(save(null)).rejects.toMatchObject(stale)
+    expect(day()).toMatchObject({ phe: 100, updatedAt: 2000 })
+  })
+
+  it('is saved when the opened state is the stored one', async () => {
+    seed({ date: '2026-07-28', phe: 100, updatedAt: 2000, log: [ITEM('Bread', 100, 500)] })
+    await save(2000)
+    expect(day()).toMatchObject({ phe: 27 })
+
+    // Days from older app versions have no updatedAt
+    seed({ date: '2026-07-28', phe: 100, log: [ITEM('Bread', 100, 500)] })
+    await save(null)
+    expect(day()).toMatchObject({ phe: 27 })
+  })
+})

@@ -15,3 +15,22 @@ export const sumOfKnown = (values: readonly unknown[]): number | null => {
   }
   return total
 }
+
+// A day entered by hand has a total and no foods. Once a food is added, the
+// total is the sum of the log, so the typed one goes into the log as an entry
+// of its own. At 100 g, its values per 100 g are the total. Null for a day
+// without a total to keep.
+export const dayTotalEntry = (day: { phe?: unknown; kcal?: unknown }, name: string) => {
+  const phe = sumOfKnown([day.phe]) ?? 0
+  const kcal = sumOfKnown([day.kcal])
+  if (phe <= 0 && (kcal ?? 0) <= 0) return null
+  return {
+    name,
+    weight: 100,
+    pheReference: phe,
+    kcalReference: kcal,
+    phe,
+    kcal,
+    source: 'manual' as const
+  }
+}

@@ -71,12 +71,24 @@ const namesBrand = (name: string) =>
 
 // Ligatures as two letters, the way most keyboards type them: "boeuf" finds "bœuf"
 const LIGATURES: Record<string, string> = { œ: 'oe', Œ: 'Oe', æ: 'ae', Æ: 'Ae' }
-const spellOutLigatures = (text: string) => text.replace(/[œŒæÆ]/g, (letter) => LIGATURES[letter]!)
+export const spellOutLigatures = (text: string) =>
+  text.replace(/[œŒæÆ]/g, (letter) => LIGATURES[letter]!)
+
+const withoutAccents = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '')
 
 // Text as the search compares it: in lower case without accents or ligatures,
 // so "Äpfel" is "apfel" and "platano" finds "Plátano"
 export const foldForSearch = (text: string, locale: string) =>
-  spellOutLigatures(text.toLocaleLowerCase(locale)).normalize('NFD').replace(/\p{M}/gu, '')
+  withoutAccents(spellOutLigatures(text.toLocaleLowerCase(locale)))
+
+// The part of a query that Fuse can search for. A name has to match every part
+// of it, and a match has at least two characters, so single ones are left out:
+// "pâte à tarte", "mac & cheese", "Milch 3,5 %". Empty when nothing is left.
+export const searchableText = (query: string) =>
+  spellOutLigatures(query)
+    .split(/\s+/)
+    .filter((part) => withoutAccents(part).length >= 2 && /[\p{L}\p{N}]/u.test(part))
+    .join(' ')
 
 // The words of a text as the search compares them. A hyphenated compound stays
 // one word, as it names another food: "Apfel-Streuselkuchen" is a cake.
@@ -178,8 +190,11 @@ export const createFoodSearch = <T extends { name: string }>(
   }
 
   const search = (query: string): T[] => {
-    const searched = wordsOf(query, locale).filter((word) => !fillers.includes(word))
-    const results = fuse.search(spellOutLigatures(query))
+    const text = searchableText(query)
+    // Fuse returns every food for an empty search
+    if (!text) return []
+    const searched = wordsOf(text, locale).filter((word) => !fillers.includes(word))
+    const results = fuse.search(text)
     // Without a word, as in a search for a number, Fuse's order stands
     if (searched.length === 0) return results.map((result) => result.item)
     return results

@@ -30,7 +30,14 @@ const formatConsentDate = (dateString: string | null) => {
 
 // Reactive state
 const selectedTheme = ref('system')
-const username = ref('')
+// The field shows the stored name until it is edited.
+const usernameDraft = ref<string | null>(null)
+const username = computed({
+  get: () => usernameDraft.value ?? store.user?.name ?? '',
+  set: (value) => {
+    usernameDraft.value = value
+  }
+})
 const customizationControls = ref<HTMLElement | null>(null)
 
 // Computed properties
@@ -54,6 +61,13 @@ const unitOptions = computed(() => [
 
 // Methods
 const { handleError } = useErrorHandler()
+const { checkLicense, applyLicense, clearCache, isPremium, isPremiumAI } = useLicense()
+
+// The tier of the stored license key, not of a key being typed
+const activeTier = computed(() => {
+  if (isPremiumAI.value) return 'tier-premium-ai'
+  return isPremium.value ? 'tier-unlimited' : 'tier-basic'
+})
 
 const handleCustomizationChange = async <K extends keyof Customization>(
   key: K,
@@ -77,36 +91,37 @@ const handleCustomizationChange = async <K extends keyof Customization>(
 }
 
 const saveLicense = async () => {
+  // A pasted key often brings a space along
+  const key = appSettings.license?.trim() || null
+  appSettings.license = key
+
   try {
-    // First validate the license via server API
-    const { validateLicense, clearCache } = useLicense()
-
-    // Clear cache before validating to ensure fresh validation
-    clearCache()
-
-    const validation = await validateLicense(appSettings.license || '')
-
-    // Then save to Firebase via server API
-    await updateSettings({
-      license: appSettings.license || ''
-    })
-
-    if (validation.valid) {
-      // Determine which plan is active
-      const planName = validation.premiumAI
-        ? t('settings.tier-premium-ai')
-        : t('settings.tier-unlimited')
-      notifications.success(t('settings.license-active') + ' ' + planName + ' 🎉')
-    } else {
-      notifications.info(t('settings.license-inactive'))
-      // Clear cache for invalid licenses to ensure UI reflects invalid state
+    // An emptied field removes the key
+    if (!key) {
+      await updateSettings({ license: null })
       clearCache()
+      notifications.success(t('settings.saved'))
+      return
     }
+
+    // Only a key that works is saved, so a mistyped one never replaces it
+    const license = await checkLicense(key)
+    if (!license.valid) {
+      if (key === store.settings.license) clearCache()
+      notifications.info(t('settings.license-inactive'))
+      return
+    }
+
+    await updateSettings({ license: key })
+    applyLicense(license)
+
+    // Determine which plan is active
+    const planName = license.premiumAI
+      ? t('settings.tier-premium-ai')
+      : t('settings.tier-unlimited')
+    notifications.success(t('settings.license-active') + ' ' + planName + ' 🎉')
   } catch (error) {
     console.error('License save error:', error)
-    // Clear cache on error to ensure UI doesn't show stale premium status
-    const { clearCache } = useLicense()
-    clearCache()
   }
 }
 
@@ -292,8 +307,6 @@ const handleThemeChange = () => {
 // Lifecycle hooks
 onMounted(() => {
   selectedTheme.value = localStorage.getItem('theme') || 'system'
-  // Initialize username from store (handle null/undefined as empty string for input)
-  username.value = store.user?.name || ''
 })
 
 definePageMeta({
@@ -574,7 +587,7 @@ defineOgImage('Default', {
         class="rounded-xl bg-white dark:bg-gray-900 p-6 shadow-sm ring-1 ring-gray-200 dark:ring-gray-700 mb-8"
       >
         <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-6">PKU Tools Premium</h3>
-        <TiersCard align="left" class="mb-6" />
+        <TiersCard align="left" :active-tier="activeTier" class="mb-6" />
 
         <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-6">
           {{ $t('settings.license-heading') }}

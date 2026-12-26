@@ -137,7 +137,8 @@ const dailyEstimateLimit = computed(() => {
 })
 
 const remainingEstimates = computed(() => {
-  const today = format(new Date(), 'yyyy-MM-dd')
+  // The server counts estimates by UTC day
+  const today = new Date().toISOString().slice(0, 10)
   const estimateDate = settings.value.estimationDate
   const currentCount = estimateDate === today ? settings.value.estimationCount || 0 : 0
   return Math.max(0, dailyEstimateLimit.value - currentCount)
@@ -446,15 +447,19 @@ const parseEstimatedFood = (foodData: Record<string, unknown>): AiFood => {
   }
 }
 
-const estimateFoodValues = async () => {
+// With a correction, the result on screen is estimated again and stays if that
+// fails.
+const estimateFoodValues = async (correction = '') => {
   if (isBusy.value) return
 
   isEstimating.value = true
   const previousResult = result.value
   const previousSplitResult = splitResult.value
+  const sanitizedCorrection = sanitizePromptInput(correction)
+  const hasCorrection =
+    sanitizedCorrection !== '' && (previousResult !== null || previousSplitResult !== null)
   result.value = null
   splitResult.value = null
-  resetSaveOptions()
 
   try {
     const hasText = description.value && description.value.trim() !== ''
@@ -466,9 +471,6 @@ const estimateFoodValues = async () => {
     }
 
     const sanitizedText = sanitizePromptInput(description.value)
-    const sanitizedCorrection = sanitizePromptInput(correctionHint.value)
-    const hasCorrection =
-      sanitizedCorrection !== '' && (previousResult !== null || previousSplitResult !== null)
     // A correction redoes the result on screen, so it keeps that result's
     // shape whatever the switch is set to now
     const split = hasCorrection ? previousSplitResult !== null : splitIntoIngredients.value
@@ -578,14 +580,17 @@ Return JSON:
       weight.value = food.weightInGrams || 100
     }
 
-    // Clear correction hint after a successful re-estimate
-    correctionHint.value = ''
+    resetSaveOptions()
 
     notifications.success(t('phe-calculator.estimate-success'))
   } catch (error) {
     console.error('Error estimating food values:', error)
     notifyAiError(error)
   } finally {
+    if (hasCorrection && !result.value && !splitResult.value) {
+      result.value = previousResult
+      splitResult.value = previousSplitResult
+    }
     isEstimating.value = false
   }
 }
@@ -675,7 +680,6 @@ const onLabelImageSelected = async (event: Event) => {
     return
   }
   labelImageFile.value = file
-  correctionHint.value = ''
   await readLabel()
 }
 
@@ -688,7 +692,7 @@ const submitCorrection = async () => {
   if (!correctionHint.value || correctionHint.value.trim() === '') return
   if (isCorrectionTooLong.value) return
   correctionDialog.value?.closeDialog()
-  await estimateFoodValues()
+  await estimateFoodValues(correctionHint.value)
 }
 
 // Nothing is saved yet, but getting a removed ingredient back would take a new
@@ -1103,7 +1107,7 @@ defineOgImage('Default', {
             isDescriptionTooLong ||
             remainingEstimates === 0
           "
-          @click="estimateFoodValues"
+          @click="estimateFoodValues()"
         >
           <span v-if="isEstimating">{{ $t('phe-calculator.estimating') }}</span>
           <span v-else>{{ $t('phe-calculator.estimate') }}</span>

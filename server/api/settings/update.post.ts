@@ -2,6 +2,13 @@ import { getAdminDatabase } from '../../utils/firebase-admin'
 import { defineAuthedHandler } from '../../utils/handler'
 import { validateBody } from '../../utils/validation'
 import { SettingsUpdateSchema } from '../../types/schemas'
+import { storedNumberOrZero } from '../../utils/numeric'
+import { convertBloodValue } from '../../../shared/utils/blood-units'
+
+interface LabValueNumbers {
+  phe?: unknown
+  tyrosine?: unknown
+}
 
 export default defineAuthedHandler(async ({ event, userId }) => {
   const settings = await validateBody(event, SettingsUpdateSchema)
@@ -42,6 +49,32 @@ export default defineAuthedHandler(async ({ event, userId }) => {
   if (settings.license !== undefined) {
     updateData.license = settings.license ?? null
   }
+
+  if (settings.convertBloodValues && settings.labUnit !== undefined) {
+    const storedUnit = (await db.ref(`/${userId}/settings/labUnit`).once('value')).val() ?? 'mgdl'
+    // A repeated request finds the unit already changed and converts nothing
+    if (storedUnit !== settings.labUnit) {
+      const labValues = (await db.ref(`/${userId}/labValues`).once('value')).val() ?? {}
+      // One write for the unit and every value, so they always belong together
+      const updates: Record<string, unknown> = {}
+      for (const [field, value] of Object.entries(updateData)) updates[`settings/${field}`] = value
+      for (const [key, entry] of Object.entries(labValues as Record<string, LabValueNumbers>)) {
+        for (const substance of ['phe', 'tyrosine'] as const) {
+          const value = storedNumberOrZero(entry[substance])
+          if (value > 0) {
+            updates[`labValues/${key}/${substance}`] = convertBloodValue(
+              value,
+              substance,
+              settings.labUnit
+            )
+          }
+        }
+      }
+      await db.ref(`/${userId}`).update(updates)
+      return { success: true }
+    }
+  }
+
   await settingsRef.update(updateData)
 
   return { success: true }

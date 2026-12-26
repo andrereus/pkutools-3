@@ -144,7 +144,8 @@ const showEmojiAction = computed(() => {
 })
 
 const refreshEmoji = async () => {
-  const name = editedItem.value.name?.trim()
+  const item = editedItem.value
+  const name = item.name?.trim()
   if (!name) return
 
   // Same name plus an existing emoji means the user wants a different emoji for
@@ -157,9 +158,11 @@ const refreshEmoji = async () => {
   isRefreshingEmoji.value = true
   try {
     const emoji = await fetchEmojiForFood(name, previousEmoji)
+    // The dialog has closed, or shows another food
+    if (editedItem.value !== item) return
     if (emoji && emoji !== previousEmoji) {
-      editedItem.value.emoji = emoji
-      editedItem.value.icon = null
+      item.emoji = emoji
+      item.icon = null
       // Advance the basis so the button hides until the name is edited again;
       // on a failed fetch it stays so the user can retry
       emojiBasisName.value = name
@@ -171,7 +174,7 @@ const refreshEmoji = async () => {
       notifications.error(t('errors.emoji-update-failed'))
     }
   } finally {
-    isRefreshingEmoji.value = false
+    if (editedItem.value === item) isRefreshingEmoji.value = false
   }
 }
 
@@ -255,13 +258,16 @@ const selectedDiaryEntry = computed(
   () => pheDiary.value.find((entry) => entry.date === date.value) || null
 )
 
-const pheResult = computed(() => {
-  return selectedDayLog.value.reduce((sum, item) => sum + (Number(item.phe) || 0), 0)
-})
+// The sum of the log, or the typed total of a day entered by hand in the Diet
+// Report, which has no log
+const dayResult = (key: 'phe' | 'kcal') =>
+  selectedDayLog.value.length > 0
+    ? selectedDayLog.value.reduce((sum, item) => sum + (Number(item[key]) || 0), 0)
+    : Number(selectedDiaryEntry.value?.[key]) || 0
 
-const kcalResult = computed(() => {
-  return selectedDayLog.value.reduce((sum, item) => sum + (Number(item.kcal) || 0), 0)
-})
+const pheResult = computed(() => dayResult('phe'))
+
+const kcalResult = computed(() => dayResult('kcal'))
 
 // Which value the table's last column and the share bars show, Phe or Kcal.
 // Transient per visit like `viewStyle`, so the diary always opens on Phe.
@@ -313,9 +319,12 @@ const viewStyle = ref<Settings['progressStyle'] | null>(null)
 const progressStyle = computed(() => viewStyle.value ?? settings.value?.progressStyle ?? 'bars')
 
 // The totals view. Phe and kcal are the same totals as in the other views, kcal
-// marked as a minimum when a food has none.
+// marked as a minimum when a food, or a day entered by hand, has none.
 const totalRows = computed(() => {
-  const kcalKnown = selectedDayLog.value.every((item) => isReported(item.kcal))
+  const kcalKnown =
+    selectedDayLog.value.length > 0 || !selectedDiaryEntry.value
+      ? selectedDayLog.value.every((item) => isReported(item.kcal))
+      : isReported(selectedDiaryEntry.value.kcal)
   return [
     { key: 'phe', label: t('common.phe'), value: `${pheResult.value} mg` },
     {
@@ -479,13 +488,19 @@ const showMoreItems = () => {
   visibleItems.value += 5
 }
 
-// Without a reference there is nothing to calculate from — the stored result
-// stays authoritative (the earliest entries stored only the result). A
-// reference of 0 is a reference: spirits and oils really do contain no Phe, and
-// treating that as "missing" would keep the previous total against the new 0.
+// The result of an entry stored without a reference (the earliest entries
+// stored only the result). A reference cleared in the dialog leaves no result:
+// the one stored with it belongs to the cleared value.
+const storedResult = (key: 'phe' | 'kcal') =>
+  openedMaterialValues.value?.[key] == null ? editedItem.value[key] : null
+
+// Without a reference there is nothing to calculate from, so a stored result
+// stays authoritative. A reference of 0 is a reference: spirits and oils really
+// do contain no Phe, and treating that as "missing" would keep the previous
+// total against the new 0.
 const calculatePhe = () => {
   const reference = parseReference(editedItem.value.pheReference)
-  if (reference === null) return Math.round(Number(editedItem.value.phe)) || 0
+  if (reference === null) return Math.round(Number(storedResult('phe'))) || 0
   return scaleToWeight(reference, Number(editedItem.value.weight))
 }
 
@@ -493,7 +508,7 @@ const calculatePhe = () => {
 const calculateKcal = () => {
   const reference = parseReference(editedItem.value.kcalReference)
   if (reference === null) {
-    const stored = parseReference(editedItem.value.kcal)
+    const stored = parseReference(storedResult('kcal'))
     return stored === null ? null : Math.round(stored)
   }
   return scaleToWeight(reference, Number(editedItem.value.weight))
@@ -547,6 +562,7 @@ const deleteItem = async () => {
   const entryKey = selectedDiaryEntry.value['.key']
   const logIndex = editedIndex.value
   const entryDate = selectedDiaryEntry.value.date
+  const entryIncomplete = selectedDiaryEntry.value.incomplete === true
   const deletedItem: DiaryEntry = JSON.parse(
     JSON.stringify(selectedDayLog.value[editedIndex.value])
   )
@@ -569,7 +585,10 @@ const deleteItem = async () => {
           await addFoodItemToDiary({
             date: entryDate,
             ...diaryEntryForServer(deletedItem),
-            logIndex: deletedLogIndex ?? logIndex
+            logIndex: deletedLogIndex ?? logIndex,
+            // For a day that was deleted with its last entry
+            incomplete: entryIncomplete,
+            restoreKey: entryKey
           })
         } catch (error) {
           console.error('Undo error:', error)
@@ -605,7 +624,7 @@ const save = async () => {
 
   // Without a reference the stored result counts, as in calculatePhe
   const emptyField = emptyPheField(
-    parseReference(editedItem.value.pheReference) ?? editedItem.value.phe,
+    parseReference(editedItem.value.pheReference) ?? storedResult('phe'),
     editedItem.value.nutrients?.protein,
     editedItem.value.factor
   )

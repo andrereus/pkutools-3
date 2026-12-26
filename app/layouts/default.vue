@@ -757,15 +757,11 @@ const handleCookieConsent = (consent: 'yes' | 'no') => {
       @undo="notifications.close"
     />
 
-    <!-- Global confirm dialog -->
+    <!-- Global confirm dialog. An open ModalDialog shows the question itself -->
     <ConfirmDialog
-      v-if="confirm.confirmState.value"
+      v-if="confirm.confirmState.value && confirm.confirmHost.value === null"
+      v-bind="confirm.confirmState.value"
       :show="confirm.showConfirm.value"
-      :title="confirm.confirmState.value.title"
-      :message="confirm.confirmState.value.message"
-      :confirm-label="confirm.confirmState.value.confirmLabel"
-      :cancel-label="confirm.confirmState.value.cancelLabel"
-      :variant="confirm.confirmState.value.variant || 'destructive'"
       @confirm="confirm.handleConfirm"
       @cancel="confirm.handleCancel"
       @dismiss="confirm.handleDismiss"

@@ -51,8 +51,16 @@ export type NewDiaryFoodItem = Provenance & {
   updatedAt?: number
 }
 
+// Only for undo-restore, when the day was deleted with its last entry: the flag
+// the day had, and the key it had, which lets the restore pass the free limit
+interface RestoredDay {
+  incomplete?: boolean
+  restoreKey?: string
+}
+
 export const useApi = () => {
   const errorHandler = useErrorHandler()
+  const { t } = useI18n()
 
   // ============================================================================
   // Helper Functions
@@ -104,24 +112,35 @@ export const useApi = () => {
     date: string
     phe: number
     kcal?: number | null
+    incomplete?: boolean
     createdAt?: number // Only for undo-restore: preserves the original timestamps
     updatedAt?: number
+    restoreKey?: string
   }): Promise<{ success: boolean; key?: string }> =>
     request('/api/diary/days', 'Create diary day', 'POST', data)
 
+  // The first food of a day entered by hand turns the typed total into an entry
+  // of its own, which the server can't name in the user's language
+  const dayTotalName = () => t('food-search.source-manual')
+
   const addFoodItemToDiary = (
     // logIndex is only for undo-restore: the entry goes back to its old position
-    data: NewDiaryFoodItem & { date?: string; logIndex?: number }
+    data: NewDiaryFoodItem & { date?: string; logIndex?: number } & RestoredDay
   ): Promise<{ success: boolean; key?: string; updated?: boolean }> =>
-    request('/api/diary/food-items', 'Add food item to diary', 'POST', data)
+    request('/api/diary/food-items', 'Add food item to diary', 'POST', {
+      ...data,
+      dayTotalName: dayTotalName()
+    })
 
   // Several entries for the same day, written together: either all of them are
   // added or none are
-  const addFoodItemsToDiary = (data: {
-    date?: string
-    items: NewDiaryFoodItem[]
-  }): Promise<{ success: boolean; key?: string; updated?: boolean }> =>
-    request('/api/diary/food-items', 'Add food items to diary', 'POST', data)
+  const addFoodItemsToDiary = (
+    data: { date?: string; items: NewDiaryFoodItem[] } & RestoredDay
+  ): Promise<{ success: boolean; key?: string; updated?: boolean }> =>
+    request('/api/diary/food-items', 'Add food items to diary', 'POST', {
+      ...data,
+      dayTotalName: dayTotalName()
+    })
 
   const updateDiaryDay = (data: {
     entryKey: string
@@ -129,6 +148,9 @@ export const useApi = () => {
     phe: number
     kcal?: number | null
     log?: NewDiaryFoodItem[]
+    // With a log: the updatedAt of the day it is based on, null if it had none.
+    // The server rejects the log when the day has changed since.
+    baseUpdatedAt?: number | null
     incomplete?: boolean
   }): Promise<{ success: boolean; key?: string; updated?: boolean }> =>
     request(`/api/diary/days/${data.entryKey}`, 'Update diary day', 'PUT', {
@@ -136,6 +158,7 @@ export const useApi = () => {
       phe: data.phe,
       kcal: data.kcal,
       log: data.log,
+      baseUpdatedAt: data.baseUpdatedAt,
       incomplete: data.incomplete
     })
 
@@ -183,6 +206,7 @@ export const useApi = () => {
     note?: string | null
     createdAt?: number // Only for undo-restore: preserves the original timestamps
     updatedAt?: number
+    restoreKey?: string
   }): Promise<{ success: boolean; key?: string }> =>
     request('/api/lab-values/save', 'Save lab value', 'POST', data)
 
@@ -223,6 +247,7 @@ export const useApi = () => {
       note?: string | null
       createdAt?: number // Only for undo-restore: preserves the original timestamps
       updatedAt?: number
+      restoreKey?: string
     },
     options?: { silent?: boolean }
   ): Promise<{
@@ -275,6 +300,8 @@ export const useApi = () => {
     bloodTyrMin?: number | null
     bloodTyrMax?: number | null
     labUnit?: 'mgdl' | 'umoll'
+    // Converts the stored blood values to a new labUnit in the same write
+    convertBloodValues?: boolean
     progressStyle?: 'bars' | 'circles' | 'totals'
     preferredTool?: 'food-search' | 'barcode-scanner' | 'ai-calculator' | 'phe-calculator'
     license?: string | null

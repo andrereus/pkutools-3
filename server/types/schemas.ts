@@ -35,6 +35,9 @@ const timestampFields = {
   updatedAt: z.number().int().nonnegative().optional()
 }
 
+// For undo-restore only: the key the entry had before it was deleted
+export const RestoreKeySchema = z.string().min(1).max(200).optional()
+
 // Common nutrients per 100 g, kept at the precision the source publishes them.
 // Every field is optional because sources carry different subsets: BLS has all
 // of them, a scanned product often only protein. Consumed amounts are never
@@ -142,6 +145,8 @@ export const LabValueSchema = z
     path: ['phe'] // Point to phe field for error
   })
 
+export const CreateLabValueSchema = LabValueSchema.safeExtend({ restoreKey: RestoreKeySchema })
+
 export const OwnFoodSchema = z.object({
   name: z.string().min(1, 'Food name is required').max(200, 'Food name is too long'),
   icon: z.string().nullable().optional(),
@@ -152,6 +157,8 @@ export const OwnFoodSchema = z.object({
   ...provenanceFields,
   ...timestampFields
 })
+
+export const CreateOwnFoodSchema = OwnFoodSchema.extend({ restoreKey: RestoreKeySchema })
 
 // ============================================================================
 // News Schemas
@@ -175,6 +182,8 @@ export const CreateDaySchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date format'),
   phe: numeric(z.number().nonnegative('Phe value must be non-negative')),
   kcal: optionalKcal,
+  incomplete: z.boolean().optional(),
+  restoreKey: RestoreKeySchema,
   ...timestampFields
 })
 
@@ -186,6 +195,9 @@ export const UpdateDaySchema = z.object({
   phe: numeric(z.number().nonnegative('Phe value must be non-negative')),
   kcal: optionalKcal,
   log: z.array(DiaryEntrySchema).optional(), // Optional whole log, with items added, edited or deleted - validate structure
+  // The updatedAt of the day the sent log is based on, null if it had none. A
+  // log based on an older state of the day is rejected.
+  baseUpdatedAt: z.number().nullable().optional(),
   incomplete: z.boolean().optional() // When true, the day is flagged as incomplete (not every food was logged) and hidden from chart + stats
 })
 
@@ -261,6 +273,8 @@ export const SettingsUpdateSchema = z.object({
     z.number().nonnegative('Max tyrosine must be non-negative').nullable().optional()
   ),
   labUnit: z.enum(['mgdl', 'umoll']).optional(),
+  // Not a setting: with a new labUnit, the stored blood values are converted
+  convertBloodValues: z.boolean().optional(),
   progressStyle: z.enum(['bars', 'circles', 'totals']).optional(),
   preferredTool: z
     .enum(['food-search', 'barcode-scanner', 'ai-calculator', 'phe-calculator'])

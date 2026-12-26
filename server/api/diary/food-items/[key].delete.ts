@@ -4,6 +4,7 @@ import { validateBody } from '../../../utils/validation'
 import { DeleteFoodItemSchema } from '../../../types/schemas'
 import { resolveDiaryItemIndex } from '../../../utils/diary-item'
 import { storedNumberOrZero } from '../../../utils/numeric'
+import { deletionOf } from '../../../utils/undo'
 import { sumOfKnown } from '../../../../shared/utils/day-total'
 
 export default defineAuthedHandler(async ({ event, userId }) => {
@@ -41,7 +42,7 @@ export default defineAuthedHandler(async ({ event, userId }) => {
   // A day comes into existence with its first food, so it goes with its last
   // one. Kept, it would be a day of 0 mg Phe that nobody logged.
   if (currentLog.length === 0) {
-    await diaryEntryRef.remove()
+    await db.ref(`/${userId}`).update(deletionOf('pheDiary', key))
     return { success: true, key: key, deletedLogIndex: resolvedLogIndex }
   }
 

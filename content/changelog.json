@@ -1,5 +1,26 @@
 [
   {
+    "revision": 145,
+    "publishedAt": "2026-12-26T15:06:43.000Z",
+    "category": "improved",
+    "en": {
+      "title": "Multiple updates",
+      "body": "Blood values and target ranges can now be converted when you change the unit. A day's total entered in the Diet Report is kept when you add foods. Settings show your active plan. Some bugs were also fixed."
+    },
+    "de": {
+      "title": "Mehrere Updates",
+      "body": "Blutwerte und Zielbereiche können beim Wechsel der Einheit jetzt umgerechnet werden. Eine im Diätbericht eingetragene Tagessumme bleibt erhalten, wenn du Lebensmittel hinzufügst. Die Einstellungen zeigen deinen aktiven Plan. Außerdem wurden einige Fehler behoben."
+    },
+    "es": {
+      "title": "Varias novedades",
+      "body": "Los valores de sangre y los rangos objetivo ahora se pueden convertir al cambiar la unidad. El total de un día introducido en el Informe de dieta se conserva cuando añades alimentos. La configuración muestra tu plan activo. Además, se han corregido algunos errores."
+    },
+    "fr": {
+      "title": "Plusieurs mises à jour",
+      "body": "Les valeurs sanguines et les plages cibles peuvent maintenant être converties quand tu changes d'unité. Le total d'une journée saisi dans le Rapport de régime est conservé quand tu ajoutes des aliments. Les paramètres affichent ton plan actif. Quelques erreurs ont aussi été corrigées."
+    }
+  },
+  {
     "revision": 144,
     "publishedAt": "2026-12-24T14:58:08.890Z",
     "category": "improved",

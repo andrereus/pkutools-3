@@ -46,7 +46,7 @@ import {
   isReported
 } from '../utils/nutrition'
 import { csvChartDate, csvSeparator, toCsv, type CsvCell } from '../utils/csv'
-import { sumOfKnown } from '#shared/utils/day-total'
+import { dayTotalEntry, sumOfKnown } from '#shared/utils/day-total'
 import { hasMaterialFoodChange, type MaterialFoodValues } from '#shared/utils/material-food'
 
 type ListedDay = Listed<DiaryDay>
@@ -667,7 +667,9 @@ const deleteItem = async () => {
           if (deletedItem.log && deletedItem.log.length > 0) {
             await addFoodItemsToDiary({
               date: deletedItem.date,
-              items: deletedItem.log.map((logItem) => diaryEntryForServer(logItem))
+              items: deletedItem.log.map((logItem) => diaryEntryForServer(logItem)),
+              incomplete: deletedItem.incomplete === true,
+              restoreKey: entryKey
             })
           } else {
             // A day without log items is restored with createDiaryDay, so it
@@ -676,8 +678,10 @@ const deleteItem = async () => {
               date: deletedItem.date,
               phe: deletedItem.phe || 0,
               kcal: deletedItem.kcal,
+              incomplete: deletedItem.incomplete === true,
               createdAt: deletedItem.createdAt,
-              updatedAt: deletedItem.updatedAt
+              updatedAt: deletedItem.updatedAt,
+              restoreKey: entryKey
             })
           }
         } catch (error) {
@@ -746,6 +750,7 @@ const save = async () => {
         phe: pheValue,
         kcal: kcalValue,
         log: entryLog.map(diaryEntryForServer),
+        baseUpdatedAt: editedItem.value.updatedAt ?? null,
         incomplete: entryIncomplete
       })
     } else {
@@ -754,7 +759,8 @@ const save = async () => {
       await createDiaryDay({
         date: entryDate,
         phe: pheValue,
-        kcal: kcalValue
+        kcal: kcalValue,
+        incomplete: entryIncomplete
       })
     }
     notifications.success(t('common.saved'))
@@ -779,6 +785,8 @@ const showLogReferenceInputs = ref(false)
 // away from this, a refresh button offers to regenerate the emoji
 const logEmojiBasisName = ref('')
 const isRefreshingLogEmoji = ref(false)
+// While the emoji for a saved log item is fetched, before it joins the log
+const isSavingLog = ref(false)
 // Premium users may replace an emoji they don't like once per opened dialog,
 // without having to change the food name
 const hasRerolledLogEmoji = ref(false)
@@ -829,7 +837,8 @@ const showLogEmojiAction = computed(() => {
 })
 
 const refreshLogEmoji = async () => {
-  const name = editedLogItem.value.name?.trim()
+  const item = editedLogItem.value
+  const name = item.name?.trim()
   if (!name) return
 
   // Same name plus an existing emoji means the user wants a different emoji for
@@ -842,9 +851,11 @@ const refreshLogEmoji = async () => {
   isRefreshingLogEmoji.value = true
   try {
     const emoji = await fetchEmojiForFood(name, previousEmoji)
+    // The dialog has closed, or shows another food
+    if (editedLogItem.value !== item) return
     if (emoji && emoji !== previousEmoji) {
-      editedLogItem.value.emoji = emoji
-      editedLogItem.value.icon = null
+      item.emoji = emoji
+      item.icon = null
       // Advance the basis so the button hides until the name is edited again;
       // on a failed fetch it stays so the user can retry
       logEmojiBasisName.value = name
@@ -856,7 +867,7 @@ const refreshLogEmoji = async () => {
       notifications.error(t('errors.emoji-update-failed'))
     }
   } finally {
-    isRefreshingLogEmoji.value = false
+    if (editedLogItem.value === item) isRefreshingLogEmoji.value = false
   }
 }
 
@@ -870,13 +881,19 @@ const editedLogItemTime = computed(() => {
   })
 })
 
-// Without a reference there is nothing to calculate from — the stored result
-// stays authoritative (the earliest entries stored only the result). A
-// reference of 0 is a reference: spirits and oils really do contain no Phe, and
-// treating that as "missing" would keep the previous total against the new 0.
+// The result of an entry stored without a reference (the earliest entries
+// stored only the result). A reference cleared in the dialog leaves no result:
+// the one stored with it belongs to the cleared value.
+const storedLogResult = (key: 'phe' | 'kcal') =>
+  openedLogMaterialValues.value?.[key] == null ? editedLogItem.value[key] : null
+
+// Without a reference there is nothing to calculate from, so a stored result
+// stays authoritative. A reference of 0 is a reference: spirits and oils really
+// do contain no Phe, and treating that as "missing" would keep the previous
+// total against the new 0.
 const calculatePhe = () => {
   const reference = parseReference(editedLogItem.value.pheReference)
-  if (reference === null) return Math.round(Number(editedLogItem.value.phe)) || 0
+  if (reference === null) return Math.round(Number(storedLogResult('phe'))) || 0
   return scaleToWeight(reference, Number(editedLogItem.value.weight))
 }
 
@@ -884,7 +901,7 @@ const calculatePhe = () => {
 const calculateKcal = () => {
   const reference = parseReference(editedLogItem.value.kcalReference)
   if (reference === null) {
-    const stored = parseReference(editedLogItem.value.kcal)
+    const stored = parseReference(storedLogResult('kcal'))
     return stored === null ? null : Math.round(stored)
   }
   return scaleToWeight(reference, Number(editedLogItem.value.weight))
@@ -953,6 +970,7 @@ const closeLogEdit = () => {
   logEmojiBasisName.value = ''
   isRefreshingLogEmoji.value = false
   hasRerolledLogEmoji.value = false
+  isSavingLog.value = false
 }
 
 const openAddLogItem = () => {
@@ -977,7 +995,7 @@ const saveLogEdit = async () => {
 
   // Without a reference the stored result counts, as in calculatePhe
   const emptyField = emptyPheField(
-    parseReference(editedLogItem.value.pheReference) ?? editedLogItem.value.phe,
+    parseReference(editedLogItem.value.pheReference) ?? storedLogResult('phe'),
     editedLogItem.value.nutrients?.protein,
     editedLogItem.value.factor
   )
@@ -1017,8 +1035,12 @@ const saveLogEdit = async () => {
     ...diaryProvenanceAfterEdit(editedLogItem.value, materialChange)
   }
 
+  const item = editedLogItem.value
+  isSavingLog.value = true
   try {
     updatedItem = await ensureEmojiForLogEntry(updatedItem)
+    // Cancelled while the emoji was on its way
+    if (editedLogItem.value !== item) return
     if (editedLogIndex.value > -1) {
       // Update existing log item - only update local state
       // Changes will be saved when the main dialog is saved
@@ -1057,7 +1079,17 @@ const saveLogEdit = async () => {
       // stable item id when it processes the log.
       const now = Date.now()
       const currentLog = editedItem.value.log || []
-      const log = [...currentLog, { ...updatedItem, createdAt: now, updatedAt: now }]
+      // The typed total of a day without foods stays as an entry of its own
+      const dayTotal =
+        currentLog.length === 0
+          ? dayTotalEntry(editedItem.value, t('food-search.source-manual'))
+          : null
+      const log: DiaryEntry[] = [
+        ...(dayTotal
+          ? [{ ...dayTotal, createdAt: editedItem.value.createdAt ?? now, updatedAt: now }]
+          : currentLog),
+        { ...updatedItem, createdAt: now, updatedAt: now }
+      ]
       editedItem.value.log = log
 
       // Recalculate totals
@@ -1072,6 +1104,8 @@ const saveLogEdit = async () => {
     // Error handling
     console.error('Save log edit error:', error)
     notifications.error(t('errors.save-log-failed'))
+  } finally {
+    if (editedLogItem.value === item) isSavingLog.value = false
   }
 }
 
@@ -1551,6 +1585,7 @@ defineOgImage('Default', {
           :emoji="editedLogIndex > -1 ? editedLogItem.emoji || '🍽' : ''"
           :emoji-refreshable="showLogEmojiAction"
           :emoji-refreshing="isRefreshingLogEmoji"
+          :loading="isSavingLog"
           :buttons="[
             { label: $t('common.save'), type: 'submit', visible: true },
             { label: $t('common.delete'), type: 'delete', visible: editedLogIndex !== -1 },

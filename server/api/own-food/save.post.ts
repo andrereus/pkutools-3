@@ -1,13 +1,14 @@
 import { getAdminDatabase } from '../../utils/firebase-admin'
-import { OwnFoodSchema } from '../../types/schemas'
+import { CreateOwnFoodSchema } from '../../types/schemas'
 import { defineAuthedHandler } from '../../utils/handler'
 import { validateBody } from '../../utils/validation'
 import { checkPremiumStatus } from '../../utils/license'
 import { storedNumberEquals } from '../../utils/numeric'
+import { creationOf, isUndoOfDeletion } from '../../utils/undo'
 import { normalizeFoodName } from '../../../shared/utils/material-food'
 
 export default defineAuthedHandler(async ({ event, userId }) => {
-  const foodData = await validateBody(event, OwnFoodSchema)
+  const { restoreKey, ...foodData } = await validateBody(event, CreateOwnFoodSchema)
 
   const db = getAdminDatabase()
   const isPremium = await checkPremiumStatus(userId)
@@ -61,7 +62,12 @@ export default defineAuthedHandler(async ({ event, userId }) => {
     }
   }
 
-  if (!isPremium && existingFoods && Object.keys(existingFoods).length >= 50) {
+  if (
+    !isPremium &&
+    existingFoods &&
+    Object.keys(existingFoods).length >= 50 &&
+    !(await isUndoOfDeletion(userId, 'ownFood', restoreKey))
+  ) {
     throw createError({
       statusCode: 403,
       message: 'Own food limit reached. Upgrade to premium for unlimited entries.',
@@ -72,15 +78,17 @@ export default defineAuthedHandler(async ({ event, userId }) => {
   // Timestamps are server-owned; client values are honored only so undo-restore
   // can keep the original ones.
   const now = Date.now()
-  const newRef = ownFoodRef.push()
-  await newRef.set({
-    ...foodData,
-    createdAt: foodData.createdAt ?? now,
-    updatedAt: foodData.updatedAt ?? now
-  })
+  const newKey = ownFoodRef.push().key!
+  await db.ref(`/${userId}`).update(
+    creationOf('ownFood', newKey, {
+      ...foodData,
+      createdAt: foodData.createdAt ?? now,
+      updatedAt: foodData.updatedAt ?? now
+    })
+  )
 
   return {
     success: true,
-    key: newRef.key
+    key: newKey
   }
 })

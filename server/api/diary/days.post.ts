@@ -2,10 +2,14 @@ import { getAdminDatabase } from '../../utils/firebase-admin'
 import { defineAuthedHandler } from '../../utils/handler'
 import { validateBody } from '../../utils/validation'
 import { checkPremiumStatus } from '../../utils/license'
+import { creationOf, isUndoOfDeletion } from '../../utils/undo'
 import { CreateDaySchema } from '../../types/schemas'
 
 export default defineAuthedHandler(async ({ event, userId }) => {
-  const { date, phe, kcal, createdAt, updatedAt } = await validateBody(event, CreateDaySchema)
+  const { date, phe, kcal, incomplete, restoreKey, createdAt, updatedAt } = await validateBody(
+    event,
+    CreateDaySchema
+  )
 
   const db = getAdminDatabase()
   const isPremium = await checkPremiumStatus(userId)
@@ -27,7 +31,10 @@ export default defineAuthedHandler(async ({ event, userId }) => {
   // Reject creation when a free user already has 14 entries
   if (!isPremium) {
     const diarySnapshot = await diaryRef.limitToFirst(15).once('value')
-    if (diarySnapshot.numChildren() >= 14) {
+    if (
+      diarySnapshot.numChildren() >= 14 &&
+      !(await isUndoOfDeletion(userId, 'pheDiary', restoreKey))
+    ) {
       throw createError({
         statusCode: 403,
         message: 'Diary limit reached. Upgrade to premium for unlimited entries.',
@@ -39,19 +46,23 @@ export default defineAuthedHandler(async ({ event, userId }) => {
   // Create a new day entry. Timestamps are server-owned; client values are
   // honored only so undo-restore can keep the original ones.
   const now = Date.now()
-  const newEntryRef = diaryRef.push()
-  await newEntryRef.set({
-    date,
-    phe,
-    // null leaves the field out: a day entered without kcal has none
-    kcal: kcal ?? null,
-    log: [], // Empty log array - this is a day entry, not a food item entry
-    createdAt: createdAt ?? now,
-    updatedAt: updatedAt ?? now
-  })
+  const newKey = diaryRef.push().key!
+  await db.ref(`/${userId}`).update(
+    creationOf('pheDiary', newKey, {
+      date,
+      phe,
+      // null leaves the field out: a day entered without kcal has none
+      kcal: kcal ?? null,
+      log: [], // Empty log array - this is a day entry, not a food item entry
+      // Only a day flagged as incomplete has the field, as in the day update
+      incomplete: incomplete ? true : null,
+      createdAt: createdAt ?? now,
+      updatedAt: updatedAt ?? now
+    })
+  )
 
   return {
     success: true,
-    key: newEntryRef.key
+    key: newKey
   }
 })

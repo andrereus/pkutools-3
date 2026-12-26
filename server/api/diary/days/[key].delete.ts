@@ -1,5 +1,6 @@
 import { getAdminDatabase } from '../../../utils/firebase-admin'
 import { defineAuthedHandler } from '../../../utils/handler'
+import { deletionOf } from '../../../utils/undo'
 
 export default defineAuthedHandler(async ({ event, userId }) => {
   const key = getRouterParam(event, 'key')
@@ -22,7 +23,7 @@ export default defineAuthedHandler(async ({ event, userId }) => {
     })
   }
 
-  await diaryEntryRef.remove()
+  await db.ref(`/${userId}`).update(deletionOf('pheDiary', key))
 
   return { success: true, key: key }
 })
