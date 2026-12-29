@@ -32,6 +32,10 @@ export default defineNuxtPlugin((nuxtApp) => {
   }
   document.addEventListener('visibilitychange', check)
 
+  // A browser that restores a closed tab can start the app from its saved copy
+  // without asking the server, so it also checks once after the start.
+  onNuxtReady(check)
+
   // Covers the page while the new one loads, so the tap shows it was taken
   let loading: HTMLElement | null = null
   const showLoading = () => {
