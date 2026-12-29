@@ -172,6 +172,8 @@
     "scan-product": "For products: scan the barcode",
     "estimate-with-ai": "Estimate \"{text}\" with AI",
     "search-info": "Sources: USDA (fdc.nal.usda.gov) and BLS (Max Rubner-Institut)",
+    "product-link": "This app version is outdated.",
+    "not-found-link": "Please reload the app.",
     "own-food": "Own",
     "own-food-badge": "Own",
     "own-food-indicator": "This is your own food",
@@ -278,6 +280,7 @@
     "item-deleted": "Food deleted",
     "diary-only": "Saved to the diary. Not saved to Own Food: {reason}",
     "diary-partly": "Saved to the diary. Not all saved to Own Food: {reason}",
+    "share-hint": "This app version is outdated. Please reload the app.",
     "already-saved": "Saved to the diary. This food is already in Own Food."
   },
   "diary": {
@@ -294,6 +297,7 @@
     "progress-totals": "Show totals of all nutrients",
     "item-deleted": "Entry deleted",
     "note": "Note/Description",
+    "note-placeholder": "Please reload the app",
     "entry-deleted": "Entry deleted",
     "empty-state": {
       "friend": "friend",

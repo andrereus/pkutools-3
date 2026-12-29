@@ -172,6 +172,8 @@
     "scan-product": "Für Produkte: Barcode scannen",
     "estimate-with-ai": "\"{text}\" mit KI schätzen",
     "search-info": "Quellen: USDA (fdc.nal.usda.gov) und BLS (Max Rubner-Institut)",
+    "product-link": "Diese App-Version ist veraltet.",
+    "not-found-link": "Bitte lade die App neu.",
     "own-food": "Eigene",
     "own-food-badge": "Eigenes",
     "own-food-indicator": "Dies ist dein eigenes Lebensmittel",
@@ -278,6 +280,7 @@
     "item-deleted": "Lebensmittel gelöscht",
     "diary-only": "Im Tagebuch gespeichert. Nicht unter „Eigene Lebensmittel“ gespeichert: {reason}",
     "diary-partly": "Im Tagebuch gespeichert. Nicht alle unter „Eigene Lebensmittel“ gespeichert: {reason}",
+    "share-hint": "Diese App-Version ist veraltet. Bitte lade die App neu.",
     "already-saved": "Im Tagebuch gespeichert. Dieses Lebensmittel ist bereits unter „Eigene Lebensmittel“ vorhanden."
   },
   "diary": {
@@ -294,6 +297,7 @@
     "progress-totals": "Summen aller Nährwerte anzeigen",
     "item-deleted": "Eintrag gelöscht",
     "note": "Notiz/Beschreibung",
+    "note-placeholder": "Bitte App neu laden",
     "entry-deleted": "Eintrag gelöscht",
     "empty-state": {
       "friend": "Freund",

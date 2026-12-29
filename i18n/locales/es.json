@@ -172,6 +172,8 @@
     "scan-product": "Para productos: escanear el código de barras",
     "estimate-with-ai": "Estimar \"{text}\" con IA",
     "search-info": "Fuentes: USDA (fdc.nal.usda.gov) y BLS (Max Rubner-Institut)",
+    "product-link": "Esta versión de la aplicación está desactualizada.",
+    "not-found-link": "Recarga la aplicación.",
     "own-food": "Mis alimentos",
     "own-food-badge": "Mi alimento",
     "own-food-indicator": "Este es tu propio alimento",
@@ -278,6 +280,7 @@
     "item-deleted": "Alimento eliminado",
     "diary-only": "Guardado en el diario. No se guardó en Alimentos propios: {reason}",
     "diary-partly": "Guardado en el diario. No todos se guardaron en Alimentos propios: {reason}",
+    "share-hint": "Esta versión de la aplicación está desactualizada. Recarga la aplicación.",
     "already-saved": "Guardado en el diario. Este alimento ya está en Alimentos propios."
   },
   "diary": {
@@ -294,6 +297,7 @@
     "progress-totals": "Mostrar los totales de todos los nutrientes",
     "item-deleted": "Entrada eliminada",
     "note": "Nota/Descripción",
+    "note-placeholder": "Recarga la app",
     "entry-deleted": "Entrada eliminada",
     "empty-state": {
       "friend": "amigo",
